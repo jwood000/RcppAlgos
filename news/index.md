@@ -2,6 +2,8 @@
 
 ## RcppAlgos 2.10.4
 
+CRAN release: 2026-11-23
+
 Includes the changes listed under unreleased version 2.10.3, with
 further reductions in package build and check overhead.
 

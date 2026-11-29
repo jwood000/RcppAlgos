@@ -980,7 +980,7 @@ system.time(one_thread  <- partitionsGeneral(80, 10, TRUE))
 #>   0.004   0.008   0.012 
 system.time(two_threads <- partitionsGeneral(80, 10, TRUE, nThreads = 2))
 #>    user  system elapsed 
-#>   0.006   0.007   0.007 
+#>   0.005   0.008   0.007 
 identical(one_thread, two_threads)
 #> [1] TRUE
 ```
