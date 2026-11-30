@@ -55,3 +55,11 @@ computational mathematics.
 ## Author
 
 Joseph Wood
+
+## Use of Generative AI
+
+OpenAI Codex contributes to the ongoing development and maintenance of
+RcppAlgos, including algorithm exploration, software implementation,
+code review, testing, and technical documentation. These contributions
+are made under the direction and review of the package author, who
+retains responsibility for the software and its documentation.

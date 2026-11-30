@@ -299,6 +299,17 @@ which provides a lightweight interface to R’s C API. While the package
 no longer depends on `Rcpp`, the project owes much to the excellent work
 of the `Rcpp` community.
 
+## Use of Generative AI
+
+Generative AI tools, particularly OpenAI Codex, are used in the
+development and maintenance of `RcppAlgos`. Their contributions include
+algorithm exploration, implementation, code review, testing, and the
+generation of technical documentation.
+
+AI-generated contributions are subject to human review and validation.
+The package maintainer retains responsibility for the design,
+correctness, and quality of the software and its documentation.
+
 ## Contact
 
 If you would like to report a bug, have a question, or have suggestions

@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RcppAlgos</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.10.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.10.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,7 +74,7 @@
                         <h4 data-toc-skip class="author">Joseph
 Wood</h4>
             
-            <h4 data-toc-skip class="date">2026-11-18</h4>
+            <h4 data-toc-skip class="date">2026-11-30</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jwood000/RcppAlgos/blob/main/vignettes/GeneralCombinatorics.Rmd" class="external-link"><code>vignettes/GeneralCombinatorics.Rmd</code></a></small>
       <div class="d-none name"><code>GeneralCombinatorics.Rmd</code></div>
@@ -175,7 +175,7 @@ integer <em>n</em> and it will be converted to the sequence
 <span><span class="co">## They are very efficient...</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/combinatoricsGeneral.html">comboGeneral</a></span><span class="op">(</span><span class="fl">25</span>, <span class="fl">12</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.046   0.007   0.053</span></span>
+<span><span class="co">#&gt;   0.047   0.006   0.053</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/combinatoricsCount.html">comboCount</a></span><span class="op">(</span><span class="fl">25</span>, <span class="fl">12</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 5200300</span></span>
@@ -200,7 +200,7 @@ integer <em>n</em> and it will be converted to the sequence
 <span><span class="co">## And for permutations... over 8 million instantly</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/combinatoricsGeneral.html">permuteGeneral</a></span><span class="op">(</span><span class="fl">13</span>, <span class="fl">7</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.017   0.008   0.025</span></span>
+<span><span class="co">#&gt;   0.017   0.008   0.026</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/combinatoricsCount.html">permuteCount</a></span><span class="op">(</span><span class="fl">13</span>, <span class="fl">7</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 8648640</span></span>
@@ -347,7 +347,7 @@ Observe:</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">test</span> <span class="op">&lt;-</span> <span class="fu">getPermsWithSpecificRepetition</span><span class="op">(</span><span class="va">a</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.041   0.003   0.045</span></span></code></pre></div>
+<span><span class="co">#&gt;   0.040   0.004   0.045</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="enter-freqs">Enter <code>freqs</code><a class="anchor" aria-label="anchor" href="#enter-freqs"></a>
 </h3>
@@ -418,8 +418,8 @@ we can generate combinations/permutations with greater efficiency.</p>
 <span><span class="co">#&gt; accurate nanosecond times to avoid potential integer overflows</span></span>
 <span><span class="co">#&gt; Unit: relative</span></span>
 <span><span class="co">#&gt;      expr        min         lq       mean     median        uq       max neval</span></span>
-<span><span class="co">#&gt;     combn 148.967091 149.510129 112.629019 141.558913 83.734350 84.100671    10</span></span>
-<span><span class="co">#&gt;  serAlgos   3.178061   3.178255   2.707246   3.324717  2.251064  2.287895    10</span></span>
+<span><span class="co">#&gt;     combn 152.504681 152.693933 120.177574 148.692321 83.920557 84.159567    10</span></span>
+<span><span class="co">#&gt;  serAlgos   3.149343   3.147816   2.720037   3.088821  2.144769  2.142765    10</span></span>
 <span><span class="co">#&gt;  parAlgos   1.000000   1.000000   1.000000   1.000000  1.000000  1.000000    10</span></span>
 <span></span>
 <span><span class="co">## Using 7 cores w/ Parallel = TRUE</span></span>
@@ -429,9 +429,9 @@ we can generate combinations/permutations with greater efficiency.</p>
 <span>    unit <span class="op">=</span> <span class="st">"relative"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Unit: relative</span></span>
-<span><span class="co">#&gt;      expr     min       lq     mean   median       uq      max neval</span></span>
-<span><span class="co">#&gt;    serial 3.41302 3.354193 3.018305 2.937722 2.886236 3.334796   100</span></span>
-<span><span class="co">#&gt;  parallel 1.00000 1.000000 1.000000 1.000000 1.000000 1.000000   100</span></span></code></pre></div>
+<span><span class="co">#&gt;      expr      min      lq     mean   median       uq      max neval</span></span>
+<span><span class="co">#&gt;    serial 3.391954 3.37304 3.034242 3.340394 2.830397 1.407746   100</span></span>
+<span><span class="co">#&gt;  parallel 1.000000 1.00000 1.000000 1.000000 1.000000 1.000000   100</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="using-arguments-lower-and-upper">Using arguments <code>lower</code> and <code>upper</code><a class="anchor" aria-label="anchor" href="#using-arguments-lower-and-upper"></a>
 </h3>
@@ -487,7 +487,7 @@ post</a> for a real use case). Observe:</p>
 <span>     <span class="va">x</span></span>
 <span><span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;  22.536   5.819  28.367</span></span>
+<span><span class="co">#&gt;  22.470   6.371  28.854</span></span>
 <span></span>
 <span><span class="co">## Enter parallel</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">parallel</span><span class="op">)</span></span>
@@ -497,7 +497,7 @@ post</a> for a real use case). Observe:</p>
 <span>     <span class="va">x</span></span>
 <span><span class="op">}</span>, mc.cores <span class="op">=</span> <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;  14.744   5.406   6.905</span></span></code></pre></div>
+<span><span class="co">#&gt;  24.495   9.658   7.058</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -520,7 +520,7 @@ number of results is large:</p>
 <span>                              lower <span class="op">=</span> <span class="fl">1e15</span> <span class="op">+</span> <span class="fl">1</span>,</span>
 <span>                              upper <span class="op">=</span> <span class="fl">1e15</span> <span class="op">+</span> <span class="fl">1e5</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.002   0.001   0.003</span></span>
+<span><span class="co">#&gt;   0.002   0.002   0.003</span></span>
 <span></span>
 <span><span class="va">b</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="fl">45</span><span class="op">:</span><span class="fl">50</span><span class="op">]</span></span>
 <span><span class="co">#&gt;           [,1]      [,2]      [,3]     [,4]      [,5]       [,6]</span></span>
@@ -551,9 +551,9 @@ no effect when <code>FUN</code> is employed).</p>
 <span><span class="fu"><a href="https://rdrr.io/pkg/microbenchmark/man/microbenchmark.html" class="external-link">microbenchmark</a></span><span class="op">(</span>f1 <span class="op">=</span> <span class="fu">funCustomComb</span><span class="op">(</span><span class="fl">15</span>, <span class="fl">8</span><span class="op">)</span>,</span>
 <span>               f2 <span class="op">=</span> <span class="fu"><a href="../reference/combinatoricsGeneral.html">comboGeneral</a></span><span class="op">(</span><span class="fl">15</span>, <span class="fl">8</span>, FUN <span class="op">=</span> <span class="va">cumprod</span><span class="op">)</span>, unit <span class="op">=</span> <span class="st">"relative"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Unit: relative</span></span>
-<span><span class="co">#&gt;  expr      min      lq     mean   median       uq      max neval</span></span>
-<span><span class="co">#&gt;    f1 5.361036 5.29817 5.169643 5.277775 5.148283 2.921143   100</span></span>
-<span><span class="co">#&gt;    f2 1.000000 1.00000 1.000000 1.000000 1.000000 1.000000   100</span></span>
+<span><span class="co">#&gt;  expr      min       lq     mean   median       uq      max neval</span></span>
+<span><span class="co">#&gt;    f1 5.368559 5.286506 5.304726 5.222549 5.158055 6.251804   100</span></span>
+<span><span class="co">#&gt;    f2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000   100</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/combinatoricsGeneral.html">comboGeneral</a></span><span class="op">(</span><span class="fl">15</span>, <span class="fl">8</span>, FUN <span class="op">=</span> <span class="va">cumprod</span>, upper <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [[1]]</span></span>

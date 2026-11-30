@@ -25,7 +25,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RcppAlgos</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.10.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.10.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,7 +74,7 @@
                         <h4 data-toc-skip class="author">Joseph
 Wood</h4>
             
-            <h4 data-toc-skip class="date">2026-11-18</h4>
+            <h4 data-toc-skip class="date">2026-11-30</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/jwood000/RcppAlgos/blob/main/vignettes/ComputationalMathematics.Rmd" class="external-link"><code>vignettes/ComputationalMathematics.Rmd</code></a></small>
       <div class="d-none name"><code>ComputationalMathematics.Rmd</code></div>
@@ -105,25 +105,25 @@ facilitates use of the cache.</p>
 <span><span class="co">#&gt; Warning in microbenchmark(primeSieve(1000000)): less accurate nanosecond times to avoid</span></span>
 <span><span class="co">#&gt; potential integer overflows</span></span>
 <span><span class="co">#&gt; Unit: microseconds</span></span>
-<span><span class="co">#&gt;               expr     min       lq     mean  median       uq     max neval</span></span>
-<span><span class="co">#&gt;  primeSieve(1e+06) 161.909 165.2915 168.8085 166.706 170.2115 239.153   100</span></span>
+<span><span class="co">#&gt;               expr     min      lq     mean  median      uq    max neval</span></span>
+<span><span class="co">#&gt;  primeSieve(1e+06) 164.328 166.091 170.1106 166.911 169.371 307.91   100</span></span>
 <span></span>
 <span><span class="co">## Single threaded primes under a billion!!!</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/primeSieve.html">primeSieve</a></span><span class="op">(</span><span class="fl">10</span><span class="op">^</span><span class="fl">9</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.367   0.017   0.384</span></span>
+<span><span class="co">#&gt;   0.372   0.019   0.391</span></span>
 <span></span>
 <span><span class="co">## Using 8 threads we can get under 0.5 seconds!!!</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/primeSieve.html">primeSieve</a></span><span class="op">(</span><span class="fl">10</span><span class="op">^</span><span class="fl">9</span>, nThreads <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.488   0.019   0.088</span></span>
+<span><span class="co">#&gt;   0.467   0.024   0.087</span></span>
 <span></span>
 <span><span class="co">## Quickly generate large primes over small interval. N.B. The</span></span>
 <span><span class="co">## order for the bounds does not matter.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>scipen <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">myPs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/primeSieve.html">primeSieve</a></span><span class="op">(</span><span class="fl">10</span><span class="op">^</span><span class="fl">13</span> <span class="op">+</span> <span class="fl">10</span><span class="op">^</span><span class="fl">3</span>, <span class="fl">10</span><span class="op">^</span><span class="fl">13</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.000   0.000   0.002</span></span>
+<span><span class="co">#&gt;   0.001   0.000   0.001</span></span>
 <span></span>
 <span><span class="va">myPs</span></span>
 <span><span class="co">#&gt;  [1] 10000000000037 10000000000051 10000000000099 10000000000129 10000000000183</span></span>
@@ -147,19 +147,19 @@ Oliveira</a>.</p>
 <code class="sourceCode R"><span><span class="co">## Version &lt;= 2.2.0.. i.e. older versions</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">old</span> <span class="op">&lt;-</span> <span class="fu">RcppAlgos220</span><span class="fu">::</span><span class="fu">primeSieve</span><span class="op">(</span><span class="fl">1e15</span>, <span class="fl">1e15</span> <span class="op">+</span> <span class="fl">1e9</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   1.977   0.026   2.008</span></span>
+<span><span class="co">#&gt;   2.380   0.031   2.431</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/gc.html" class="external-link">gc</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">## v2.3.0+ is faster</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/primeSieve.html">primeSieve</a></span><span class="op">(</span><span class="fl">1e15</span>, <span class="fl">1e15</span> <span class="op">+</span> <span class="fl">1e9</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.743   0.019   0.762</span></span>
+<span><span class="co">#&gt;   0.758   0.019   0.778</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/gc.html" class="external-link">gc</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">## And using nThreads is much much faster</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/primeSieve.html">primeSieve</a></span><span class="op">(</span><span class="fl">1e15</span>, <span class="fl">1e15</span> <span class="op">+</span> <span class="fl">1e9</span>, nThreads <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   1.350   0.048   0.221</span></span>
+<span><span class="co">#&gt;   1.345   0.051   0.229</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">old</span>, <span class="va">a</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
@@ -194,7 +194,7 @@ of threads is limited by the available hardware and useful work.</p>
 <code class="sourceCode R"><span><span class="co">## Count the primes less than or equal to a trillion</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">underOneTrillion</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/primeCount.html">primeCount</a></span><span class="op">(</span><span class="fl">10</span><span class="op">^</span><span class="fl">12</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.056   0.001   0.056</span></span>
+<span><span class="co">#&gt;   0.057   0.001   0.058</span></span>
 <span></span>
 <span><span class="va">underOneTrillion</span></span>
 <span><span class="co">#&gt; [1] 37607912018</span></span>
@@ -211,29 +211,29 @@ of threads is limited by the available hardware and useful work.</p>
 <span><span class="co">## and rely on auto choice for the method</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/microbenchmark/man/microbenchmark.html" class="external-link">microbenchmark</a></span><span class="op">(</span><span class="fu"><a href="../reference/primeCount.html">primeCount</a></span><span class="op">(</span><span class="fl">10</span><span class="op">^</span><span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Unit: microseconds</span></span>
-<span><span class="co">#&gt;               expr     min       lq     mean   median      uq      max neval</span></span>
-<span><span class="co">#&gt;  primeCount(10^10) 791.259 797.0605 832.4226 833.1815 839.188 1932.781   100</span></span>
+<span><span class="co">#&gt;               expr     min       lq     mean   median       uq      max neval</span></span>
+<span><span class="co">#&gt;  primeCount(10^10) 787.528 799.1515 851.3363 805.1375 898.3715 1944.835   100</span></span>
 <span></span>
 <span><span class="co">## Use multiple threads for larger inputs</span></span>
 <span><span class="co">## again relying on auto choice for the method</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">underOneHundredTrillion</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/primeCount.html">primeCount</a></span><span class="op">(</span><span class="fl">1e14</span>, nThreads <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   2.163   0.007   0.317</span></span>
+<span><span class="co">#&gt;   2.204   0.010   0.330</span></span>
 <span></span>
 <span><span class="va">underOneHundredTrillion</span></span>
 <span><span class="co">#&gt; [1] 3204941750802</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/primeCount.html">primeCount</a></span><span class="op">(</span><span class="fl">1e14</span>, nThreads <span class="op">=</span> <span class="fl">8</span>, method <span class="op">=</span> <span class="st">"legendre"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed</span></span>
-<span><span class="co">#&gt;   3.316   0.026   0.572</span></span>
+<span><span class="co">#&gt;   3.465   0.026   0.602</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/primeCount.html">primeCount</a></span><span class="op">(</span><span class="fl">1e14</span>, nThreads <span class="op">=</span> <span class="fl">8</span>, method <span class="op">=</span> <span class="st">"meissel"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed</span></span>
-<span><span class="co">#&gt;   1.755   0.015   0.291</span></span>
+<span><span class="co">#&gt;   1.789   0.018   0.301</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu"><a href="../reference/primeCount.html">primeCount</a></span><span class="op">(</span><span class="fl">1e14</span>, nThreads <span class="op">=</span> <span class="fl">8</span>, method <span class="op">=</span> <span class="st">"lehmer"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed</span></span>
-<span><span class="co">#&gt;   1.932   0.006   0.283</span></span>
+<span><span class="co">#&gt;   1.967   0.010   0.295</span></span>
 <span></span>
 <span><span class="co">## Still not as fast as Kim Walisch's primecount library:</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span></span>
@@ -241,14 +241,14 @@ of threads is limited by the available hardware and useful work.</p>
 <span>    collapse <span class="op">=</span> <span class="st">"\n"</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; 3204941750802</span></span>
-<span><span class="co">#&gt; Seconds: 0.212</span></span>
+<span><span class="co">#&gt; Seconds: 0.225</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/system.html" class="external-link">system</a></span><span class="op">(</span><span class="st">"primecount 1e14 --meissel --time"</span>, intern <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
 <span>    collapse <span class="op">=</span> <span class="st">"\n"</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; 3204941750802</span></span>
-<span><span class="co">#&gt; Seconds: 0.087</span></span>
+<span><span class="co">#&gt; Seconds: 0.088</span></span>
 <span></span>
 <span><span class="co">## For some reason, lehmer's method is not as efficient as the other</span></span>
 <span><span class="co">## methods in the primecount library</span></span>
@@ -257,7 +257,7 @@ of threads is limited by the available hardware and useful work.</p>
 <span>    collapse <span class="op">=</span> <span class="st">"\n"</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; 3204941750802</span></span>
-<span><span class="co">#&gt; Seconds: 0.404</span></span></code></pre></div>
+<span><span class="co">#&gt; Seconds: 0.413</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="nthprime">
@@ -307,10 +307,10 @@ between them with <code>primeSieve</code>:</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">by_position</span> <span class="op">&lt;-</span> <span class="fu">primes_by_position</span><span class="op">(</span><span class="va">first</span>, <span class="va">last</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed</span></span>
-<span><span class="co">#&gt;   2.691   0.003   2.693</span></span>
+<span><span class="co">#&gt;   2.703   0.039   2.743</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">by_interval</span> <span class="op">&lt;-</span> <span class="fu">primes_by_interval</span><span class="op">(</span><span class="va">first</span>, <span class="va">last</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed</span></span>
-<span><span class="co">#&gt;   0.007   0.000   0.007</span></span>
+<span><span class="co">#&gt;   0.006   0.000   0.006</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">by_position</span>, <span class="va">by_interval</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
@@ -334,7 +334,7 @@ components up to a number or between two bounds.</p>
 <span><span class="co">## If you want the complete factorization from 1 to n, use divisorsList</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">allFacs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/divisorsSieve.html">divisorsSieve</a></span><span class="op">(</span><span class="fl">10</span><span class="op">^</span><span class="fl">5</span>, namedList <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.019   0.005   0.024</span></span>
+<span><span class="co">#&gt;   0.020   0.004   0.024</span></span>
 <span></span>
 <span><span class="va">allFacs</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4339</span>, <span class="fl">15613</span>, <span class="fl">22080</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $`4339`</span></span>
@@ -379,12 +379,12 @@ components up to a number or between two bounds.</p>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eulerPhiSieve.html">eulerPhiSieve</a></span><span class="op">(</span><span class="fl">1e12</span>, <span class="fl">1e12</span> <span class="op">+</span> <span class="fl">1e7</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.216   0.007   0.223</span></span>
+<span><span class="co">#&gt;   0.220   0.007   0.227</span></span>
 <span></span>
 <span><span class="co">## Using nThreads for greater efficiency</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/eulerPhiSieve.html">eulerPhiSieve</a></span><span class="op">(</span><span class="fl">1e12</span>, <span class="fl">1e12</span> <span class="op">+</span> <span class="fl">1e7</span>, nThreads <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.745   0.036   0.108</span></span>
+<span><span class="co">#&gt;   0.731   0.038   0.109</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
@@ -439,12 +439,12 @@ factoring (<code>divisorsRcpp</code>, <code>isPrimeRcpp</code>,
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/primeFactorize.html">primeFactorize</a></span><span class="op">(</span><span class="fl">1e12</span><span class="op">:</span><span class="op">(</span><span class="fl">1e12</span> <span class="op">+</span> <span class="fl">1e5</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.497   0.006   0.503</span></span>
+<span><span class="co">#&gt;   0.492   0.005   0.498</span></span>
 <span></span>
 <span><span class="co">## Using nThreads for greater efficiency</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/primeFactorize.html">primeFactorize</a></span><span class="op">(</span><span class="fl">1e12</span><span class="op">:</span><span class="op">(</span><span class="fl">1e12</span> <span class="op">+</span> <span class="fl">1e5</span><span class="op">)</span>, nThreads <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    user  system elapsed </span></span>
-<span><span class="co">#&gt;   0.698   0.006   0.112</span></span>
+<span><span class="co">#&gt;   0.688   0.006   0.121</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>

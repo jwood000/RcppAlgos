@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RcppAlgos</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.10.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.10.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,6 +51,20 @@
       <small>Source: <a href="https://github.com/jwood000/RcppAlgos/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.10.5" id="rcppalgos-2105">RcppAlgos 2.10.5<a class="anchor" aria-label="anchor" href="#rcppalgos-2105"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-2-10-5">Bug Fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-2-10-5"></a></h3>
+<ul><li>Fixed a compilation failure on musl-based Linux systems caused by a <code>PAGE_SIZE</code> macro collision in the prime-counting cache.</li>
+<li>Empty <code>grpSizes</code> now produce an error instead of crashing <code><a href="../reference/comboGroups.html">comboGroups()</a></code>, <code><a href="../reference/comboGroupsCount.html">comboGroupsCount()</a></code>, <code><a href="../reference/comboGroupsSample.html">comboGroupsSample()</a></code>, and <code><a href="../reference/comboGroupsIterator.html">comboGroupsIter()</a></code> (<a href="https://github.com/jwood000/RcppAlgos/issues/94" class="external-link">Issue </a><a href="https://github.com/jwood000/RcppAlgos/issues/94" class="external-link">#94</a>). This also eliminates the <code>-Wfree-nonheap-object</code> warnings reproduced with GCC 15.2/C++20 on musl.</li>
+<li>Fixed undefined behavior in <code><a href="../reference/primeSieve.html">primeSieve()</a></code> for intervals containing no primes (<a href="https://github.com/jwood000/RcppAlgos/issues/93" class="external-link">Issue </a><a href="https://github.com/jwood000/RcppAlgos/issues/93" class="external-link">#93</a>).</li>
+<li>Fixed uninitialized constraint state in partition and composition counting and design paths, detected by Valgrind.</li>
+<li>Fixed empty-input handling in <code><a href="../reference/primeFactorize.html">primeFactorize()</a></code>, <code><a href="../reference/divisorsRcpp.html">divisorsRcpp()</a></code>, <code><a href="../reference/isPrimeRcpp.html">isPrimeRcpp()</a></code>, <code><a href="../reference/expandGrid.html">expandGrid()</a></code>, and <code><a href="../reference/expandGridIterator.html">expandGridIter()</a></code>.</li>
+<li>Empty sampling and iterator index vectors now produce clear errors.</li>
+<li>Fixed validation of combination and permutation widths for empty logical inputs.</li>
+<li>Fixed <code>bigz</code> decoding and prevented unsafe memory access from malformed inputs.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.10.4" id="rcppalgos-2104">RcppAlgos 2.10.4<a class="anchor" aria-label="anchor" href="#rcppalgos-2104"></a></h2><p class="text-muted">CRAN release: 2026-11-23</p>
 <p>Includes the changes listed under unreleased version 2.10.3, with further reductions in package build and check overhead.</p>

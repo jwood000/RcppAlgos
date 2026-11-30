@@ -13,13 +13,13 @@ Source:
 [`inst/CITATION`](https://github.com/jwood000/RcppAlgos/blob/main/inst/CITATION)
 
 Wood J (2026). RcppAlgos: High Performance Tools for Combinatorics and
-Computational Mathematics. RcppAlgos package version 2.10.4.
+Computational Mathematics. RcppAlgos package version 2.10.5.
 https://jwood000.github.io/RcppAlgos/
 
     @Manual{,
       title = {RcppAlgos: High Performance Tools for Combinatorics and Computational Mathematics},
       author = {Joseph Wood},
       year = {2026},
-      note = {RcppAlgos package version 2.10.4},
+      note = {RcppAlgos package version 2.10.5},
       url = {https://jwood000.github.io/RcppAlgos/},
     }
