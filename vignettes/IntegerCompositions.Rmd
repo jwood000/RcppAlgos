@@ -1,7 +1,7 @@
 ---
 title: "Integer Compositions in RcppAlgos"
 author: "Joseph Wood"
-date: "2026-11-18"
+date: "2026-11-30"
 output:
   prettydoc::html_pretty:
     theme: architect
@@ -59,7 +59,7 @@ library(RcppAlgos)
 options(width = 90)
 
 packageVersion("RcppAlgos")
-#> [1] '2.10.3'
+#> [1] '2.10.5'
 
 cat(paste(capture.output(sessionInfo())[1:3], collapse = "\n"))
 #> R version 4.6.1 (2026-06-24)
@@ -463,7 +463,7 @@ Supported `compositionsGeneral` calls can use parallel generation. Partition-the
 ## compositions of 25
 system.time(compositionsGeneral(0:25, repetition = TRUE))
 #>    user  system elapsed 
-#>   1.172   0.051   1.224
+#>   1.208   0.054   1.262
 
 compositionsCount(0:25, repetition = TRUE)
 #> [1] 16777216
@@ -472,14 +472,14 @@ compositionsCount(0:25, repetition = TRUE)
 ## over 16 million compositions instantly
 system.time(compositionsGeneral(0:25, repetition = TRUE, nThreads = 4))
 #>    user  system elapsed 
-#>   1.372   0.058   0.379
+#>   1.394   0.064   0.396
 
 
 ## weak compositions of 12 using nThreads = 4
 system.time(weakComp12 <- compositionsGeneral(0:12, repetition = TRUE,
                                               weak = TRUE, nThreads = 4))
 #>    user  system elapsed 
-#>   0.008   0.003   0.004
+#>   0.009   0.004   0.003
 
 ## And using permuteGeneral
 system.time(weakPerm12 <- permuteGeneral(0:12, 12, repetition = TRUE,
@@ -487,7 +487,7 @@ system.time(weakPerm12 <- permuteGeneral(0:12, 12, repetition = TRUE,
                                          comparisonFun = "==",
                                          limitConstraints = 12))
 #>    user  system elapsed 
-#>   0.009   0.002   0.011
+#>   0.010   0.002   0.011
 
 dim(weakPerm12)
 #> [1] 1352078      12
@@ -499,7 +499,7 @@ identical(weakPerm12[do.call(order, as.data.frame(weakPerm12)), ],
 ## Distinct Parts
 system.time(compositionsGeneral(55, 8))
 #>    user  system elapsed 
-#>   0.627   0.016   0.644
+#>   0.629   0.017   0.646
 
 compositionsCount(55, 8)
 #> [1] 14192640
@@ -507,7 +507,7 @@ compositionsCount(55, 8)
 ## Similar to above... using 4 threads gets us the result instantly
 system.time(compositionsGeneral(55, 8, nThreads = 4))
 #>    user  system elapsed 
-#>   0.712   0.016   0.201
+#>   0.664   0.018   0.204
 
 ## General compositions with varying multiplicities
 system.time(comp25_gen <- permuteGeneral(25, 10, freqs = rep(4:8, 5),
@@ -515,7 +515,7 @@ system.time(comp25_gen <- permuteGeneral(25, 10, freqs = rep(4:8, 5),
                                          comparisonFun = "==",
                                          limitConstraints = 25))
 #>    user  system elapsed 
-#>   0.005   0.001   0.006
+#>   0.006   0.001   0.006
 
 dim(comp25_gen)
 #> [1] 946092     10
