@@ -3,7 +3,7 @@
 ## Bug Fixes
 
 * Fixed a compilation failure on musl-based Linux systems caused by a `PAGE_SIZE` macro collision in the prime-counting cache.
-* Empty `grpSizes` now produce an error instead of crashing `comboGroups()`, `comboGroupsCount()`, `comboGroupsSample()`, and `comboGroupsIter()` ([Issue #94](<https://github.com/jwood000/RcppAlgos/issues/94>)).
+* Empty `grpSizes` now produce an error instead of crashing `comboGroups()`, `comboGroupsCount()`, `comboGroupsSample()`, and `comboGroupsIter()` ([Issue #94](<https://github.com/jwood000/RcppAlgos/issues/94>)). This also eliminates the `-Wfree-nonheap-object` warnings reproduced with GCC 15.2/C++20 on musl.
 * Fixed undefined behavior in `primeSieve()` for intervals containing no primes ([Issue #93](<https://github.com/jwood000/RcppAlgos/issues/93>)).
 * Fixed uninitialized constraint state in partition and composition counting and design paths, detected by Valgrind.
 * Fixed empty-input handling in `primeFactorize()`, `divisorsRcpp()`, `isPrimeRcpp()`, `expandGrid()`, and `expandGridIter()`.

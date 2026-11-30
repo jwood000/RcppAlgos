@@ -32,8 +32,8 @@ logs are retained at
 The reported GCC warning refers to destruction of the independent `grpUni`
 vector after valid copy/sort/unique/erase operations. Review found no invalid
 deallocation in those operations; a compiler false positive is likely, but
-was not confirmed with GCC 15.2. The empty-vector access is a real defect;
-whether excluding that path changes GCC's diagnostic remains untested.
+was not confirmed in the initial investigation. The empty-vector access is a
+real defect; its effect on GCC's diagnostic was initially untested.
 Starting Docker for a matching compiler was declined. The initial investigation
 did not include a full package build or cross-platform reproduction.
 
@@ -48,7 +48,18 @@ build passed all 818 expectations in `testErrors.R`, `testComboGroups.R`, and
 R 4.6.1 / Apple Clang on macOS arm64 and at most two algorithm workers.
 Logs and source hashes are in `/tmp/rcppalgos-empty-grpsizes-643ddmux`.
 Full `R CMD check`, a sanitizer package rebuild, and GCC 15.2/musl validation
-were not run for this guard-only change; its effect on the warning is unknown.
+were not run during that initial guard-only validation.
+
+The subsequent [GCC 15 musl reproduction](check-reproductions/musl-gcc15-combogroups-reproduction.md)
+reproduced both `-Wfree-nonheap-object` warnings with GCC 15.2/C++20 and
+`-O2 -mtune=native` on the 2.10.4 source. The 2.10.5 source compiled without
+diagnostics under the same targeted compiler flags; the retained hot-fix
+transcript records exit status zero. The empty-vector guard is the only
+change to `ComboGroupsTemplate.cpp` between those versions. This establishes
+that the reproduced warnings disappear with the existing fix; it does not
+establish whether the original allocator diagnostics were false positives or
+genuine invalid deallocations. The experiment compiles that translation unit
+only and does not establish a full GCC 15/C++20 package build or runtime check.
 
 The local deferred records contain no duplicate. A GitHub issue search could
 not complete because network escalation was declined, so remote duplicate

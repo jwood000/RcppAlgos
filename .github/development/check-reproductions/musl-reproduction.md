@@ -76,7 +76,7 @@ Expected result: `* DONE (RcppAlgos)`.
 - The hot-fix log includes a warning when copying `/usr/share/doc/R/html/R.css` (`No such file or directory`). Installation still finished with `* DONE (RcppAlgos)`.
 - Local environment: Alpine 3.22, x86-64, musl, GCC 14.2.0, GNU C++17, `-O2`.
 - CRAN used GCC 15.2.0 and GNU C++20; this is a reproduction of the defect, not an exact replica of the CRAN environment.
-- CRAN also emitted separate `-Wfree-nonheap-object` warnings in `ComboGroupsTemplate.cpp`; the local build does not establish whether those warnings are resolved.
+- CRAN also emitted separate `-Wfree-nonheap-object` warnings in `ComboGroupsTemplate.cpp`. The [GCC 15/C++20 reproduction](musl-gcc15-combogroups-reproduction.md) subsequently reproduced both warnings in 2.10.4 and confirmed diagnostic-free compilation with exit status zero for the 2.10.5 hot-fix under the same targeted compiler flags. That single-file check is separate from the full GCC 14.2 package installation recorded here.
 - Runtime tests are not required for the specific `PAGE_SIZE` compilation defect.
 
 The commands write new logs to the mounted repository root; move those outputs outside the package source tree before building a release tarball. The retained logs linked above are stored beside this guide under `.github/`, which `.Rbuildignore` excludes from package distributions.

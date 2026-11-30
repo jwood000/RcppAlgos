@@ -1,0 +1,62 @@
+/RSource/RcppAlgos/src # g++ -std=gnu++20 \
+>   -I"/usr/include/R" \
+>   -DNDEBUG \
+>   -I../inst/include/ \
+>   -I"/usr/lib/R/library/cpp11/include" \
+>   -I/usr/local/include \
+>   -fpic \
+>   -O2 \
+>   -mtune=native \
+>   -Wno-ignored-attributes \
+>   -c ComboGroupsTemplate.cpp \
+>   -o /tmp/ComboGroupsTemplate.o
+In file included from /usr/include/c++/15.2.0/x86_64-alpine-linux-musl/bits/c++allocator.h:33,
+                 from /usr/include/c++/15.2.0/bits/allocator.h:46,
+                 from /usr/include/c++/15.2.0/string:45,
+                 from /usr/lib/R/library/cpp11/include/cpp11/strings.hpp:4,
+                 from ../inst/include/ComboGroups/ComboGroupsTemplate.h:3,
+                 from ../inst/include/ComboGroups/ComboGroupsGeneral.h:3,
+                 from ComboGroupsTemplate.cpp:1:
+In member function 'void std::__new_allocator<_Tp>::deallocate(_Tp*, size_type) [with _Tp = int]',
+    inlined from 'constexpr void std::allocator< <template-parameter-1-1> >::deallocate(_Tp*, std::size_t) [with _Tp = int]' at /usr/include/c++/15.2.0/bits/allocator.h:215:35,
+    inlined from 'static constexpr void std::allocator_traits<std::allocator<_CharT> >::deallocate(allocator_type&, pointer, size_type) [with _Tp = int]' at /usr/include/c++/15.2.0/bits/alloc_traits.h:649:23,
+    inlined from 'constexpr void std::_Vector_base<_Tp, _Alloc>::_M_deallocate(pointer, std::size_t) [with _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:396:19,
+    inlined from 'constexpr void std::_Vector_base<_Tp, _Alloc>::_M_deallocate(pointer, std::size_t) [with _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:392:7,
+    inlined from 'constexpr std::_Vector_base<_Tp, _Alloc>::~_Vector_base() [with _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:375:15,
+    inlined from 'constexpr std::vector<_Tp, _Alloc>::~vector() [with _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:805:7,
+    inlined from 'std::unique_ptr<ComboGroupsTemplate> GroupPrep(SEXP, SEXP, SEXP, int)' at ComboGroupsTemplate.cpp:90:5:
+/usr/include/c++/15.2.0/bits/new_allocator.h:172:66: warning: 'void operator delete(void*, std::size_t)' called on pointer '<unknown>' with nonzero offset [1, 9223372036854775804] [-Wfree-nonheap-object]
+  172 |         _GLIBCXX_OPERATOR_DELETE(_GLIBCXX_SIZED_DEALLOC(__p, __n));
+      |                                                                  ^
+In member function '_Tp* std::__new_allocator<_Tp>::allocate(size_type, const void*) [with _Tp = int]',
+    inlined from 'constexpr _Tp* std::allocator< <template-parameter-1-1> >::allocate(std::size_t) [with _Tp = int]' at /usr/include/c++/15.2.0/bits/allocator.h:203:40,
+    inlined from 'static constexpr _Tp* std::allocator_traits<std::allocator<_CharT> >::allocate(allocator_type&, size_type) [with _Tp = int]' at /usr/include/c++/15.2.0/bits/alloc_traits.h:614:28,
+    inlined from 'constexpr std::_Vector_base<_Tp, _Alloc>::pointer std::_Vector_base<_Tp, _Alloc>::_M_allocate(std::size_t) [with _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:387:33,
+    inlined from 'constexpr void std::vector<_Tp, _Alloc>::_M_range_initialize_n(_Iterator, _Sentinel, size_type) [with _Iterator = __gnu_cxx::__normal_iterator<const int*, std::vector<int> >; _Sentinel = __gnu_cxx::__normal_iterator<const int*, std::vector<int> >; _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:1985:23,
+    inlined from 'constexpr std::vector<_Tp, _Alloc>::vector(_InputIterator, _InputIterator, const allocator_type&) [with _InputIterator = __gnu_cxx::__normal_iterator<const int*, std::vector<int> >; <template-parameter-2-2> = void; _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:746:29,
+    inlined from 'std::unique_ptr<ComboGroupsTemplate> GroupPrep(SEXP, SEXP, SEXP, int)' at ComboGroupsTemplate.cpp:80:67:
+/usr/include/c++/15.2.0/bits/new_allocator.h:151:73: note: returned from 'void* operator new(std::size_t)'
+  151 |         return static_cast<_Tp*>(_GLIBCXX_OPERATOR_NEW(__n * sizeof(_Tp)));
+      |                                                                         ^
+In member function 'void std::__new_allocator<_Tp>::deallocate(_Tp*, size_type) [with _Tp = int]',
+    inlined from 'constexpr void std::allocator< <template-parameter-1-1> >::deallocate(_Tp*, std::size_t) [with _Tp = int]' at /usr/include/c++/15.2.0/bits/allocator.h:215:35,
+    inlined from 'static constexpr void std::allocator_traits<std::allocator<_CharT> >::deallocate(allocator_type&, pointer, size_type) [with _Tp = int]' at /usr/include/c++/15.2.0/bits/alloc_traits.h:649:23,
+    inlined from 'constexpr void std::_Vector_base<_Tp, _Alloc>::_M_deallocate(pointer, std::size_t) [with _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:396:19,
+    inlined from 'constexpr void std::_Vector_base<_Tp, _Alloc>::_M_deallocate(pointer, std::size_t) [with _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:392:7,
+    inlined from 'constexpr std::_Vector_base<_Tp, _Alloc>::~_Vector_base() [with _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:375:15,
+    inlined from 'constexpr std::vector<_Tp, _Alloc>::~vector() [with _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:805:7,
+    inlined from 'std::unique_ptr<ComboGroupsTemplate> GroupPrep(SEXP, SEXP, SEXP, int)' at ComboGroupsTemplate.cpp:90:5:
+/usr/include/c++/15.2.0/bits/new_allocator.h:172:66: warning: 'void operator delete(void*, std::size_t)' called on pointer '<unknown>' with nonzero offset [1, 9223372036854775804] [-Wfree-nonheap-object]
+  172 |         _GLIBCXX_OPERATOR_DELETE(_GLIBCXX_SIZED_DEALLOC(__p, __n));
+      |                                                                  ^
+In member function '_Tp* std::__new_allocator<_Tp>::allocate(size_type, const void*) [with _Tp = int]',
+    inlined from 'constexpr _Tp* std::allocator< <template-parameter-1-1> >::allocate(std::size_t) [with _Tp = int]' at /usr/include/c++/15.2.0/bits/allocator.h:203:40,
+    inlined from 'static constexpr _Tp* std::allocator_traits<std::allocator<_CharT> >::allocate(allocator_type&, size_type) [with _Tp = int]' at /usr/include/c++/15.2.0/bits/alloc_traits.h:614:28,
+    inlined from 'constexpr std::_Vector_base<_Tp, _Alloc>::pointer std::_Vector_base<_Tp, _Alloc>::_M_allocate(std::size_t) [with _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:387:33,
+    inlined from 'constexpr void std::vector<_Tp, _Alloc>::_M_range_initialize_n(_Iterator, _Sentinel, size_type) [with _Iterator = __gnu_cxx::__normal_iterator<const int*, std::vector<int> >; _Sentinel = __gnu_cxx::__normal_iterator<const int*, std::vector<int> >; _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:1985:23,
+    inlined from 'constexpr std::vector<_Tp, _Alloc>::vector(_InputIterator, _InputIterator, const allocator_type&) [with _InputIterator = __gnu_cxx::__normal_iterator<const int*, std::vector<int> >; <template-parameter-2-2> = void; _Tp = int; _Alloc = std::allocator<int>]' at /usr/include/c++/15.2.0/bits/stl_vector.h:746:29,
+    inlined from 'std::unique_ptr<ComboGroupsTemplate> GroupPrep(SEXP, SEXP, SEXP, int)' at ComboGroupsTemplate.cpp:80:67:
+/usr/include/c++/15.2.0/bits/new_allocator.h:151:73: note: returned from 'void* operator new(std::size_t)'
+  151 |         return static_cast<_Tp*>(_GLIBCXX_OPERATOR_NEW(__n * sizeof(_Tp)));
+      |                                                                         ^
+/RSource/RcppAlgos/src #
