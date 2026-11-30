@@ -100,7 +100,7 @@ head(permuteGeneral(v))
 ## They are very efficient...
 system.time(comboGeneral(25, 12))
 #>    user  system elapsed 
-#>   0.046   0.007   0.053
+#>   0.047   0.006   0.053
 
 comboCount(25, 12)
 #> [1] 5200300
@@ -125,7 +125,7 @@ ht(comboGeneral(25, 12))
 ## And for permutations... over 8 million instantly
 system.time(permuteGeneral(13, 7))
 #>    user  system elapsed 
-#>   0.017   0.008   0.025
+#>   0.017   0.008   0.026
 
 permuteCount(13, 7)
 #> [1] 8648640
@@ -275,7 +275,7 @@ a <- as.integer(c(1, 1, 1, 1, 2, 2, 2, 7, 7, 7, 7, 7))
 
 system.time(test <- getPermsWithSpecificRepetition(a, 6))
 #>    user  system elapsed 
-#>   0.041   0.003   0.045
+#>   0.040   0.004   0.045
 ```
 
 ### Enter `freqs`
@@ -353,8 +353,8 @@ microbenchmark(combn = combn(26, 13),
 #> accurate nanosecond times to avoid potential integer overflows
 #> Unit: relative
 #>      expr        min         lq       mean     median        uq       max neval
-#>     combn 148.967091 149.510129 112.629019 141.558913 83.734350 84.100671    10
-#>  serAlgos   3.178061   3.178255   2.707246   3.324717  2.251064  2.287895    10
+#>     combn 152.504681 152.693933 120.177574 148.692321 83.920557 84.159567    10
+#>  serAlgos   3.149343   3.147816   2.720037   3.088821  2.144769  2.142765    10
 #>  parAlgos   1.000000   1.000000   1.000000   1.000000  1.000000  1.000000    10
 
 ## Using 7 cores w/ Parallel = TRUE
@@ -364,9 +364,9 @@ microbenchmark(
     unit = "relative"
 )
 #> Unit: relative
-#>      expr     min       lq     mean   median       uq      max neval
-#>    serial 3.41302 3.354193 3.018305 2.937722 2.886236 3.334796   100
-#>  parallel 1.00000 1.000000 1.000000 1.000000 1.000000 1.000000   100
+#>      expr      min      lq     mean   median       uq      max neval
+#>    serial 3.391954 3.37304 3.034242 3.340394 2.830397 1.407746   100
+#>  parallel 1.000000 1.00000 1.000000 1.000000 1.000000 1.000000   100
 ```
 
 ### Using arguments `lower` and `upper`
@@ -425,7 +425,7 @@ system.time(lapply(seq(1, 3247943160, 10086780), function(x) {
      x
 }))
 #>    user  system elapsed 
-#>  22.536   5.819  28.367
+#>  22.470   6.371  28.854
 
 ## Enter parallel
 library(parallel)
@@ -435,7 +435,7 @@ system.time(mclapply(seq(1, 3247943160, 10086780), function(x) {
      x
 }, mc.cores = 6))
 #>    user  system elapsed 
-#>  14.744   5.406   6.905
+#>  24.495   9.658   7.058
 ```
 
 ## GMP Support
@@ -458,7 +458,7 @@ system.time(b <- comboGeneral(myVec, 50, TRUE,
                               lower = 1e15 + 1,
                               upper = 1e15 + 1e5))
 #>    user  system elapsed 
-#>   0.002   0.001   0.003
+#>   0.002   0.002   0.003
 
 b[1:5, 45:50]
 #>           [,1]      [,2]      [,3]     [,4]      [,5]       [,6]
@@ -490,9 +490,9 @@ identical(funCustomComb(15, 8), comboGeneral(15, 8, FUN = cumprod))
 microbenchmark(f1 = funCustomComb(15, 8),
                f2 = comboGeneral(15, 8, FUN = cumprod), unit = "relative")
 #> Unit: relative
-#>  expr      min      lq     mean   median       uq      max neval
-#>    f1 5.361036 5.29817 5.169643 5.277775 5.148283 2.921143   100
-#>    f2 1.000000 1.00000 1.000000 1.000000 1.000000 1.000000   100
+#>  expr      min       lq     mean   median       uq      max neval
+#>    f1 5.368559 5.286506 5.304726 5.222549 5.158055 6.251804   100
+#>    f2 1.000000 1.000000 1.000000 1.000000 1.000000 1.000000   100
 
 comboGeneral(15, 8, FUN = cumprod, upper = 3)
 #> [[1]]
