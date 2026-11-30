@@ -1,0 +1,153 @@
+# RcppAlgos 2.10.4 (original CRAN release)
+# Valgrind Memcheck with --track-origins=yes
+# Platform: Linux x86_64 (Docker on Apple Silicon)
+# Approximate wall-clock duration: 15 hours
+#
+# Duration was observed manually, not captured programmatically.
+# The original test and Valgrind output follows unmodified.
+#
+# Here is the command that we will use in the future:
+#
+# {
+#     date
+#     time RDvalgrind -d valgrind --vanilla \
+#         -e 'testthat::test_local(reporter = "progress")'
+#     date
+# } > testthat-valgrind.Rout 2>&1
+#
+
+==7061== Memcheck, a memory error detector
+==7061== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==7061== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==7061== Command: /usr/local/RDvalgrind/lib/R/bin/exec/R --vanilla -e testthat::test_package("RcppAlgos",~+~reporter~+~=~+~"summary")
+==7061==
+
+R Under development (unstable) (2025-08-08 r88534) -- "Unsuffered Consequences"
+Copyright (C) 2025 The R Foundation for Statistical Computing
+Platform: x86_64-pc-linux-gnu
+
+R is free software and comes with ABSOLUTELY NO WARRANTY.
+You are welcome to redistribute it under certain conditions.
+Type 'license()' or 'licence()' for distribution details.
+
+  Natural language support but running in an English locale
+
+R is a collaborative project with many contributors.
+Type 'contributors()' for more information and
+'citation()' on how to cite R or R packages in publications.
+
+Type 'demo()' for some demos, 'help()' for on-line help, or
+'help.start()' for an HTML browser interface to help.
+Type 'q()' to quit R.
+
+> testthat::test_package("RcppAlgos", reporter = "summary")
+testCartesianClass:
+testing expandGridIter: ....................................
+testComboClass:
+testing comboIter & permuteIter: .......................................................................................................
+testComboGeneral:
+testing comboGeneral: ..................................................................................................................................................................................................................................................................................
+testComboGrid:
+testing comboGrid: ...................
+testComboGroups:
+testing comboGroup: ........................................................................
+testComboGroupsClass: ..............................
+testCombPermParallel:
+testing comboGeneral and permuteGeneral Parallel: ..................................................
+testCombPermRank:
+testing comboRank and permuteRank: ......................................
+testCombPermResults:
+testing comboGeneral and permuteGeneral results: .............................................
+testCombPermSample:
+testing comboSample and permuteSample: .............................................................
+testConstraintsClass:
+testing ConstraintsClass: .............................................................................................................................................................
+testCorrectVersion: .
+testDivisorsRcpp:
+testing divisorsRcpp: ..............
+testDivisorsSieve:
+testing divisorsSieve: .................
+testErrors:
+testing errors in all functions: ...............................................................................................................................................................................................................
+testEulerPhiSieve:
+testing eulerPhiSieve: ...............
+testExpandGrid:
+testing expandGrid: ...................................................................................
+testGmpConvert: .........
+testIsPrimeRcpp:
+testing isPrimeRcpp: ...............
+testMultisetEnumeration: .................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+testNthPrime:
+testing nthPrime: ................................................................................................
+testNumDivisorSieve:
+testing numDivisorSieve: ..............
+testNumericConstraints: ............................................................................................
+testParallelIterators: ....................................................................................
+testPartialSieve:
+testing partial prime sieves: .................................................................................................................................................................................................................................................................................................................................................................................
+testPartitionsClass: ............................................S........................................................................................................................................................................
+testPartitionsDesign:
+testing partitionsDesign: ....................
+testPartitionsGmp:
+testing partitionGeneral GMP: ................................................................................................................................................................................................
+testPartitionsMultisetCount:
+testing partitions multiset count: ...............................................................................................................................................................................................................................
+testPartitionsMultisetRank: ..................................
+testPartitionsMultisetUnrank: ....................................................................................................
+testPartitionsParallel:
+testing partitionGeneral Parallel: ..............................................................................................................................................................
+testPartitionsSampleRank:
+testing partitionsSample and compositionsSample: .............................................................................................................................
+testPartitionTypeRefactor: ..................................................................................................................................................................==7061== Conditional jump or move depends on uninitialised value(s)
+==7061==    at 0x1A56DDF5: SetConstraintType(std::vector<double, std::allocator<double> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, PartDesign&, ConstraintType&, bool) (ConstraintsUtils.cpp:108)
+==7061==    by 0x1A56F61B: ConstraintSetup(std::vector<double, std::allocator<double> > const&, std::vector<int, std::allocator<int> > const&, std::vector<double, std::allocator<double> >&, std::vector<int, std::allocator<int> >&, std::vector<int, std::allocator<int> >&, double (*)(std::vector<double, std::allocator<double> > const&, int), PartDesign&, ConstraintType&, int, int, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, VecType&, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*) (ConstraintsUtils.cpp:411)
+==7061==    by 0x1A506197: PartitionsCount(SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*) (CombinatoricsCount.cpp:89)
+==7061==    by 0x1A69343D: _RcppAlgos_PartitionsCount (cpp11.cpp:40)
+==7061==    by 0x495BF48: R_doDotCall (dotcode.c:807)
+==7061==    by 0x49CFE24: bcEval_loop (eval.c:8668)
+==7061==    by 0x49B8BA1: bcEval (eval.c:7501)
+==7061==    by 0x49A8C4B: Rf_eval (eval.c:1167)
+==7061==    by 0x49ABC8F: R_execClosure (eval.c:2393)
+==7061==    by 0x49AB8BB: applyClosure_core (eval.c:2306)
+==7061==    by 0x49AB9AA: Rf_applyClosure (eval.c:2328)
+==7061==    by 0x49A946D: Rf_eval (eval.c:1280)
+==7061==  Uninitialised value was created by a stack allocation
+==7061==    at 0x1A505D5B: PartitionsCount(SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*) (CombinatoricsCount.cpp:53)
+==7061==
+................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+testPermuteGeneral:
+testing permuteGeneral: .....................................................................................................................................................................................................................................................................................................................................................
+testPrimeCount:
+testing primeCount: ..................................................................................................................
+testPrimeFactorize:
+testing primeFactorize: .................
+testPrimeFactorizeSieve:
+testing primeFactorizeSieve: .............
+testPrimeSieve:
+testing primeSieve: ..................................................................................................................................................................................................................
+testSpecialSubsetSum:
+testing special subset sum: ...........................................................................................................................................................................................................................................
+testZeroPartitions: ...........................................................
+
+══ Skipped ═════════════════════════════════════════════════════════════════════
+1. partitionsGeneral and partitionsIter produces empty matrix when there are no partitions ('testPartitionsClass.R:219:5') - Reason: Multiset compositions not implemented yet; kept as a spec for future work.
+
+══ DONE ════════════════════════════════════════════════════════════════════════
+>
+==7061==
+==7061== HEAP SUMMARY:
+==7061==     in use at exit: 277,187,501 bytes in 41,649 blocks
+==7061==   total heap usage: 149,215,922 allocs, 149,174,273 frees, 39,322,185,267 bytes allocated
+==7061==
+==7061== LEAK SUMMARY:
+==7061==    definitely lost: 0 bytes in 0 blocks
+==7061==    indirectly lost: 0 bytes in 0 blocks
+==7061==      possibly lost: 0 bytes in 0 blocks
+==7061==    still reachable: 277,187,501 bytes in 41,649 blocks
+==7061==                       of which reachable via heuristic:
+==7061==                         newarray           : 4,264 bytes in 1 blocks
+==7061==         suppressed: 0 bytes in 0 blocks
+==7061== Rerun with --leak-check=full to see details of leaked memory
+==7061==
+==7061== For lists of detected and suppressed errors, rerun with: -s
+==7061== ERROR SUMMARY: 4 errors from 1 contexts (suppressed: 0 from 0)

@@ -1,0 +1,44 @@
+/RSource/RcppAlgos/src #
+/RSource/RcppAlgos/src # cat /etc/os-release
+NAME="Alpine Linux"
+ID=alpine
+VERSION_ID=3.23.8
+PRETTY_NAME="Alpine Linux v3.23"
+HOME_URL="https://alpinelinux.org/"
+BUG_REPORT_URL="https://gitlab.alpinelinux.org/alpine/aports/-/issues"
+/RSource/RcppAlgos/src # g++ --version
+g++ (Alpine 15.2.0) 15.2.0
+Copyright (C) 2025 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+/RSource/RcppAlgos/src # R --version
+R version 4.5.2 (2025-10-31) -- "[Not] Part in a Rumble"
+Copyright (C) 2025 The R Foundation for Statistical Computing
+Platform: x86_64-pc-linux-musl
+
+R is free software and comes with ABSOLUTELY NO WARRANTY.
+You are welcome to redistribute it under the terms of the
+GNU General Public License versions 2 or 3.
+For more information about these matters see
+https://www.gnu.org/licenses/.
+
+/RSource/RcppAlgos/src # Rscript --vanilla -e 'packageVersion("cpp11"); packageVersion("gmp")'
+[1] ‘0.5.5’
+[1] ‘0.7.5.1’
+/RSource/RcppAlgos/src # g++ -std=gnu++20 \
+>   -I"/usr/include/R" \
+>   -DNDEBUG \
+>   -I../inst/include/ \
+>   -I"/usr/lib/R/library/cpp11/include" \
+>   -I/usr/local/include \
+>   -fpic \
+>   -O2 \
+>   -mtune=native \
+>   -Wno-ignored-attributes \
+>   -c ComboGroupsTemplate.cpp \
+>   -o /tmp/ComboGroupsTemplate.o
+/RSource/RcppAlgos/src # compile_status=$?
+/RSource/RcppAlgos/src # printf 'Compiler exit status: %s\n' "$compile_status"
+Compiler exit status: 0
+/RSource/RcppAlgos/src #

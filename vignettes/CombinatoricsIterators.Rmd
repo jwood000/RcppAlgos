@@ -1,7 +1,7 @@
 ---
 title: "Combinatorial Iterators in RcppAlgos"
 author: "Joseph Wood"
-date: "2026-11-18"
+date: "2026-11-30"
 output:
   prettydoc::html_pretty:
     theme: architect
@@ -466,8 +466,8 @@ microbenchmark(v243 = test_nextIter(15, 8))
 #> Warning in microbenchmark(v243 = test_nextIter(15, 8)): less accurate nanosecond times to
 #> avoid potential integer overflows
 #> Unit: milliseconds
-#>  expr      min       lq     mean   median       uq      max neval
-#>  v243 16.41127 16.96211 18.34503 17.24909 17.50868 115.3261   100
+#>  expr      min      lq     mean   median       uq      max neval
+#>  v243 16.71418 17.2561 18.77803 17.45831 17.88213 135.1577   100
 
 identical(test_nextIter(15, 8, get_val = TRUE),
           comboGeneral(15, 8))
@@ -478,7 +478,7 @@ comboCount(25, 10)
 
 system.time(test_nextIter(25, 10))
 #>    user  system elapsed 
-#>   8.661   0.018   8.683
+#>   8.992   0.018   9.013
 
 Rprof("Version243.out", memory.profiling = TRUE)
 test_nextIter(25, 10)
@@ -486,43 +486,43 @@ Rprof(NULL)
 lapply(summaryRprof("Version243.out", memory = "both"), head)
 #> $by.self
 #>                  self.time self.pct total.time total.pct mem.total
-#> "$"                   2.48    30.92       6.22     77.56    1145.5
-#> "as.environment"      2.46    30.67       2.46     30.67     346.1
-#> "test_nextIter"       0.88    10.97       8.02    100.00    1357.1
-#> ".External"           0.74     9.23       0.74      9.23     107.9
-#> "exists"              0.70     8.73       0.70      8.73     167.0
-#> "get"                 0.56     6.98       0.56      6.98     119.4
+#> "$"                   2.36    31.13       5.88     77.57    1059.6
+#> "as.environment"      2.28    30.08       2.28     30.08     315.6
+#> "test_nextIter"       0.86    11.35       7.58    100.00    1363.6
+#> "exists"              0.64     8.44       0.64      8.44      74.2
+#> "get"                 0.54     7.12       0.54      7.12      62.4
+#> ".External"           0.46     6.07       0.46      6.07      69.9
 #> 
 #> $by.total
 #>                             total.time total.pct mem.total self.time self.pct
-#> "test_nextIter"                   8.02       100    1357.1      0.88    10.97
-#> "<Anonymous>"                     8.02       100    1357.1      0.00     0.00
-#> "base::do.call"                   8.02       100    1357.1      0.00     0.00
-#> "base::saveRDS"                   8.02       100    1357.1      0.00     0.00
-#> "base::tryCatch"                  8.02       100    1357.1      0.00     0.00
-#> "base::withCallingHandlers"       8.02       100    1357.1      0.00     0.00
+#> "test_nextIter"                   7.58       100    1363.6      0.86    11.35
+#> "<Anonymous>"                     7.58       100    1363.6      0.00     0.00
+#> "base::do.call"                   7.58       100    1363.6      0.00     0.00
+#> "base::saveRDS"                   7.58       100    1363.6      0.00     0.00
+#> "base::tryCatch"                  7.58       100    1363.6      0.00     0.00
+#> "base::withCallingHandlers"       7.58       100    1363.6      0.00     0.00
 #> 
 #> $sample.interval
 #> [1] 0.02
 #> 
 #> $sampling.time
-#> [1] 8.02
+#> [1] 7.58
 ```
 
-### Version `2.10.3` (No `Rcpp`)
+### Version `2.10.5` (No `Rcpp`)
 
 ``` r
 curr_version <- as.integer(gsub("\\.", "", packageVersion("RcppAlgos")))
 curr_version
-#> [1] 2103
+#> [1] 2105
 microbenchmark(curr_v = test_nextIter(15, 8, v = curr_version))
 #> Unit: milliseconds
-#>    expr      min       lq     mean   median       uq      max neval
-#>  curr_v 1.933642 1.966585 2.016382 1.992846 2.029357 2.575374   100
+#>    expr      min       lq     mean   median       uq     max neval
+#>  curr_v 1.907853 1.973658 2.036142 2.001989 2.034318 2.77406   100
 
 system.time(test_nextIter(25, 10, v = curr_version))
 #>    user  system elapsed 
-#>   0.974   0.002   0.975
+#>   0.982   0.002   0.984
 
 identical(test_nextIter(15, 8, get_val = TRUE, v = curr_version),
           comboGeneral(15, 8))
@@ -535,24 +535,24 @@ Rprof(NULL)
 lapply(summaryRprof(curr_file_out, memory = "both"), head)
 #> $by.self
 #>                 self.time self.pct total.time total.pct mem.total
-#> "<Anonymous>"        0.48    54.55       0.88    100.00     410.9
-#> ".Call"              0.32    36.36       0.32     36.36      91.4
-#> "test_nextIter"      0.08     9.09       0.88    100.00     410.9
+#> ".Call"              0.38    46.34       0.38     46.34     199.8
+#> "<Anonymous>"        0.22    26.83       0.82    100.00     350.9
+#> "test_nextIter"      0.22    26.83       0.82    100.00     350.9
 #> 
 #> $by.total
 #>                             total.time total.pct mem.total self.time self.pct
-#> "<Anonymous>"                     0.88       100     410.9      0.48    54.55
-#> "test_nextIter"                   0.88       100     410.9      0.08     9.09
-#> "base::do.call"                   0.88       100     410.9      0.00     0.00
-#> "base::saveRDS"                   0.88       100     410.9      0.00     0.00
-#> "base::tryCatch"                  0.88       100     410.9      0.00     0.00
-#> "base::withCallingHandlers"       0.88       100     410.9      0.00     0.00
+#> "<Anonymous>"                     0.82       100     350.9      0.22    26.83
+#> "test_nextIter"                   0.82       100     350.9      0.22    26.83
+#> "base::do.call"                   0.82       100     350.9      0.00     0.00
+#> "base::saveRDS"                   0.82       100     350.9      0.00     0.00
+#> "base::tryCatch"                  0.82       100     350.9      0.00     0.00
+#> "base::withCallingHandlers"       0.82       100     350.9      0.00     0.00
 #> 
 #> $sample.interval
 #> [1] 0.02
 #> 
 #> $sampling.time
-#> [1] 0.88
+#> [1] 0.82
 ```
 
 ### Caching Results w/ 2.4.3
@@ -560,11 +560,11 @@ lapply(summaryRprof(curr_file_out, memory = "both"), head)
 ``` r
 microbenchmark(v243cache = test_nextIter(15, 8, caching = TRUE))
 #> Unit: milliseconds
-#>       expr      min       lq    mean   median       uq      max neval
-#>  v243cache 2.146555 2.193357 2.31914 2.227346 2.296246 4.612295   100
+#>       expr      min       lq     mean   median       uq      max neval
+#>  v243cache 2.259674 2.346266 2.511696 2.403359 2.477056 5.574811   100
 system.time(test_nextIter(25, 10, caching = TRUE))
 #>    user  system elapsed 
-#>   1.127   0.003   1.129
+#>   1.202   0.004   1.211
 
 identical(test_nextIter(15, 8, get_val = TRUE, caching = TRUE),
           comboGeneral(15, 8))
@@ -576,37 +576,37 @@ Rprof(NULL)
 lapply(summaryRprof("Version243cache.out", memory = "both"), head)
 #> $by.self
 #>                 self.time self.pct total.time total.pct mem.total
-#> ".External"          0.64       64       0.64        64     145.7
-#> "f"                  0.30       30       0.94        94     198.6
-#> "test_nextIter"      0.06        6       1.00       100     204.4
+#> ".External"          0.70    68.63       0.70     68.63     120.6
+#> "f"                  0.26    25.49       0.96     94.12     208.0
+#> "test_nextIter"      0.06     5.88       1.02    100.00     235.7
 #> 
 #> $by.total
 #>                             total.time total.pct mem.total self.time self.pct
-#> "test_nextIter"                      1       100     204.4      0.06        6
-#> "<Anonymous>"                        1       100     204.4      0.00        0
-#> "base::do.call"                      1       100     204.4      0.00        0
-#> "base::saveRDS"                      1       100     204.4      0.00        0
-#> "base::tryCatch"                     1       100     204.4      0.00        0
-#> "base::withCallingHandlers"          1       100     204.4      0.00        0
+#> "test_nextIter"                   1.02       100     235.7      0.06     5.88
+#> "<Anonymous>"                     1.02       100     235.7      0.00     0.00
+#> "base::do.call"                   1.02       100     235.7      0.00     0.00
+#> "base::saveRDS"                   1.02       100     235.7      0.00     0.00
+#> "base::tryCatch"                  1.02       100     235.7      0.00     0.00
+#> "base::withCallingHandlers"       1.02       100     235.7      0.00     0.00
 #> 
 #> $sample.interval
 #> [1] 0.02
 #> 
 #> $sampling.time
-#> [1] 1
+#> [1] 1.02
 ```
 
-### Caching Results w/ `2.10.3`
+### Caching Results w/ `2.10.5`
 
 ``` r
 microbenchmark(curr_v = test_nextIter(15, 8, v = curr_version,
                                       caching = TRUE))
 #> Unit: milliseconds
-#>    expr      min       lq     mean   median       uq      max neval
-#>  curr_v 1.837538 1.875033 1.948598 1.897337 1.926631 4.697698   100
+#>    expr      min       lq     mean   median       uq     max neval
+#>  curr_v 1.830322 1.872019 1.956939 1.906049 1.928538 4.99954   100
 system.time(test_nextIter(25, 10, v = curr_version, caching = TRUE))
 #>    user  system elapsed 
-#>   0.907   0.002   0.910
+#>   0.933   0.002   0.936
 
 identical(test_nextIter(15, 8, get_val = TRUE,
                         v = curr_version, caching = TRUE),
@@ -620,24 +620,25 @@ Rprof(NULL)
 lapply(summaryRprof(curr_file_cache_out, memory = "both"), head)
 #> $by.self
 #>                 self.time self.pct total.time total.pct mem.total
-#> "g"                  0.44    50.00       0.80     90.91     369.4
-#> ".Call"              0.36    40.91       0.36     40.91     219.9
-#> "test_nextIter"      0.08     9.09       0.88    100.00     394.2
+#> "g"                  0.38    48.72       0.70     89.74     327.5
+#> ".Call"              0.32    41.03       0.32     41.03     224.6
+#> "test_nextIter"      0.06     7.69       0.76     97.44     327.5
+#> ".External2"         0.02     2.56       0.02      2.56      25.4
 #> 
 #> $by.total
 #>                             total.time total.pct mem.total self.time self.pct
-#> "test_nextIter"                   0.88       100     394.2      0.08     9.09
-#> "<Anonymous>"                     0.88       100     394.2      0.00     0.00
-#> "base::do.call"                   0.88       100     394.2      0.00     0.00
-#> "base::saveRDS"                   0.88       100     394.2      0.00     0.00
-#> "base::tryCatch"                  0.88       100     394.2      0.00     0.00
-#> "base::withCallingHandlers"       0.88       100     394.2      0.00     0.00
+#> "<Anonymous>"                     0.78       100       353         0        0
+#> "base::do.call"                   0.78       100       353         0        0
+#> "base::saveRDS"                   0.78       100       353         0        0
+#> "base::tryCatch"                  0.78       100       353         0        0
+#> "base::withCallingHandlers"       0.78       100       353         0        0
+#> "block_exec"                      0.78       100       353         0        0
 #> 
 #> $sample.interval
 #> [1] 0.02
 #> 
 #> $sampling.time
-#> [1] 0.88
+#> [1] 0.78
 ```
 
 ### Access Efficiency Conclusions
@@ -654,45 +655,45 @@ v243 <- summaryRprof("Version243.out", memory = "stats", index = 1)
 v243
 #> index: "base::tryCatch"
 #>      vsize.small  max.vsize.small      vsize.large  max.vsize.large            nodes 
-#>           185244          5547968            18262          7322920          3522528
+#>           196240          5316664            19322          7322904          3731975
 #>        max.nodes     duplications tot.duplications          samples 
-#>         58219728            24443          9801712              401
+#>         53668944            25832          9790264              379
 
 ## Current version
 vCurr <- summaryRprof(curr_file_out, memory = "stats", index = 1)
 vCurr
 #> index: "base::tryCatch"
 #>      vsize.small  max.vsize.small      vsize.large  max.vsize.large            nodes 
-#>          1963121          6211448           168136          7397976          9166602
+#>          1970334         12332504           205498          8425408          9309739
 #>        max.nodes     duplications tot.duplications          samples 
-#>         52605336                2               84               44
+#>         82225248                2               84               41
 
 ## Version 2.4.3 with caching
 v243Cache <- summaryRprof("Version243cache.out", memory = "stats", index = 1)
 v243Cache
 #> index: "base::tryCatch"
 #>      vsize.small  max.vsize.small      vsize.large  max.vsize.large            nodes 
-#>          1333772         15766272           148000          7399992          4904844
+#>          1449231         15195632           145097          7399968          5263094
 #>        max.nodes     duplications tot.duplications          samples 
-#>         81866400            64512          3225620               50
+#>         80035200            63388          3232805               51
 
 ## Current version with caching
 vCurrCache <- summaryRprof(curr_file_cache_out, memory = "stats", index = 1)
 vCurrCache
 #> index: "base::tryCatch"
 #>      vsize.small  max.vsize.small      vsize.large  max.vsize.large            nodes 
-#>          2023358         12121832           191565          8428872          9494698
+#>          1926662          6667392           190702          7401384          9081572
 #>        max.nodes     duplications tot.duplications          samples 
-#>         81303656                2               84               44
+#>         52963344                2               88               39
 ```
 
-The duplication statistics reveal a clear pattern across the four cases. In version `2.4.3` without caching, the profiler records `9801712` total duplications. By comparison, the current version records only `84` duplications.
+The duplication statistics reveal a clear pattern across the four cases. In version `2.4.3` without caching, the profiler records `9790264` total duplications. By comparison, the current version records only `84` duplications.
 
 To better isolate the source of this difference, we repeat the experiment while caching the accessor. Instead of repeatedly resolving `a$nextIter()` inside the loop, we bind the method once (e.g. `f <- a$nextIter`) and call `f()` repeatedly.
 
-With caching enabled, the duplication count for version `2.4.3` drops to `3225620`. This substantial reduction indicates that a large portion of the work in earlier versions was associated with repeatedly resolving the accessor rather than executing the underlying combinatorial routine itself.
+With caching enabled, the duplication count for version `2.4.3` drops to `3232805`. This substantial reduction indicates that a large portion of the work in earlier versions was associated with repeatedly resolving the accessor rather than executing the underlying combinatorial routine itself.
 
-In contrast, caching has little effect on the current implementation: the duplication counts remain essentially unchanged (`84` versus `84`). This suggests that the accessor overhead has largely been eliminated in `2.5.0+`, where iterator methods are exposed through `S4` slots backed by external pointers.
+In contrast, caching has little effect on the current implementation: the duplication counts remain essentially unchanged (`88` versus `84`). This suggests that the accessor overhead has largely been eliminated in `2.5.0+`, where iterator methods are exposed through `S4` slots backed by external pointers.
 
 For reference, `comboCount(25, 10) = 3,268,760`. The duplication counts observed in version `2.4.3` therefore imply that multiple internal copies were being triggered per iteration in the original benchmark.
 
@@ -953,7 +954,7 @@ time_all <- system.time({
 #> [1] 38935252
 time_all
 #>    user  system elapsed 
-#>   1.258   0.754   2.041
+#>   1.293   0.741   2.035
 
 ## Over 4 GBs of results
 (38935252 * 15 * 8) / 2^30
@@ -989,14 +990,14 @@ time_iter <- system.time({
 #> [1] NA
 time_iter
 #>    user  system elapsed 
-#>   0.976   0.178   1.153
+#>   0.960   0.198   1.158
 
 ## Only 1 MBs per iteration
 (1e4 * 15 * 8) / 2^20
 #> [1] 1.144409
 ```
 
-Wow! Using the iterator approach is not only easier on your RAM, but faster as well (`2.041 / 1.153 ~= 1.7702`)! Our gains came strictly from memory efficiency (From over 4 GBs to just over 1 MB) as the underlying algorithm is exactly the same.
+Wow! Using the iterator approach is not only easier on your RAM, but faster as well (`2.035 / 1.158 ~= 1.7573`)! Our gains came strictly from memory efficiency (From over 4 GBs to just over 1 MB) as the underlying algorithm is exactly the same.
 
 Lastly, using iterators make some problems possible that would otherwise be intractable because of hardware. For instance, using the example above, if we changed the `limitConstraints` from 83 to 81 and tried the first approach your computer will most certainly become unusable (at least mine did). My memory usage shot up to over 30 GB and R became unresponsive. After a restart, I tried the second approach and obtained my result in just over 10 seconds barely noticing any jumps in memory:
 
@@ -1037,7 +1038,7 @@ system.time({
 #> $totalRemaining
 #> [1] NA
 #>    user  system elapsed 
-#>   6.712   1.303   8.015
+#>   6.721   1.571   8.294
 ```
 
 ## Iterating over Partitions of Groups

@@ -1,7 +1,7 @@
 ---
 title: "Cartesian Products and Partitions of Groups"
 author: "Joseph Wood"
-date: "2026-11-18"
+date: "2026-11-30"
 output:
   prettydoc::html_pretty:
     theme: architect
@@ -179,8 +179,8 @@ microbenchmark(
 #> integer overflows
 #> Unit: relative
 #>           expr   min    lq  mean median    uq   max neval
-#>          baseR 9.142 8.252 5.493  7.701 7.096 2.278   100
-#>  RcppAlgos_Ser 3.338 2.977 2.099  2.872 2.718 1.441   100
+#>          baseR 9.498 8.566 6.305  7.830 6.938 2.245   100
+#>  RcppAlgos_Ser 3.401 3.210 2.408  3.039 2.778 1.404   100
 #>  RcppAlgos_Par 1.000 1.000 1.000  1.000 1.000 1.000   100
 ```
 
@@ -377,7 +377,7 @@ prod(lengths(pools))
 ## With comboGrid, this is no problem
 system.time(myCombs <- comboGrid(pools))
 #>    user  system elapsed 
-#>   0.204   0.014   0.218
+#>   0.212   0.014   0.226
 
 print(object.size(myCombs), unit = "Mb")
 #> 92 Mb
@@ -403,7 +403,7 @@ ht(myCombs)
 ## Generating keys, then filtering will take much more time
 system.time(cartProd <- expand.grid(pools))
 #>    user  system elapsed 
-#>   2.432   0.473   2.906
+#>   2.453   0.487   2.941
 
 ## Creates huge object
 print(object.size(cartProd), unit = "Mb")
@@ -516,7 +516,7 @@ The algorithm in `comboGroups` avoids all of this duplication by implementing a 
 ``` r
 system.time(comboGroups(12, numGroups = 3))
 #>    user  system elapsed 
-#>       0       0       0
+#>   0.000   0.001   0.001
 
 ht(comboGroups(12, numGroups = 3))
 #> head -->
@@ -547,21 +547,21 @@ system.time(a1 <- comboGroups(30, numGroups = 6,
                               lower = "123378675000000000",
                               upper = "123378675005000000"))
 #>    user  system elapsed 
-#>   0.098   0.018   0.116
+#>   0.099   0.021   0.120
 
 ## Use specific number of threads
 system.time(a2 <- comboGroups(30, numGroups = 6,
                               lower = "123378675000000000",
                               upper = "123378675005000000", nThreads = 4))
 #>    user  system elapsed 
-#>   0.103   0.037   0.040
+#>   0.103   0.034   0.037
 
 ## Use n - 1 number of threads (in this case, there are 7)
 system.time(a3 <- comboGroups(30, numGroups = 6,
                               lower = "123378675000000000",
                               upper = "123378675005000000", Parallel = TRUE))
 #>    user  system elapsed 
-#>   0.129   0.080   0.064
+#>   0.141   0.087   0.053
 
 identical(a1, a2)
 #> [1] TRUE
@@ -577,7 +577,7 @@ As of `2.8.+` we can generate partitions of groups of varying sizes. For example
 ``` r
 system.time(a4 <- comboGroups(15, grpSizes = c(3, 3, 4, 5)))
 #>    user  system elapsed 
-#>   0.099   0.017   0.115
+#>   0.100   0.013   0.113
 
 ht(a4)
 #> head -->
@@ -611,7 +611,7 @@ All of the flexibility offered with groups of equal size are present with groups
 ``` r
 system.time(a5 <- comboGroups(15, grpSizes = c(3, 3, 4, 5), nThreads = 4))
 #>    user  system elapsed 
-#>   0.108   0.029   0.062
+#>   0.102   0.018   0.031
 
 identical(a4, a5)
 #> [1] TRUE

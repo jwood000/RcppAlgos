@@ -10,7 +10,8 @@ enum rcppType {
     tFac = 4,
     tCpx = 5,
     tRaw = 6,
-    N_TYPES = 7
+    N_TYPES = 7,
+    tInvalid = N_TYPES // Sentinel outside the supported type indices.
 };
 
 // Non-finite values, including NaN and +/-Inf, are considered beyond the bound.
@@ -56,6 +57,8 @@ void SetStartZ(const std::vector<int> &myReps,
 void PermuteSpecific(int &phaseOne, bool &generalRet, int n, int m,
                      int nRows, bool IsMult, bool IsCharacter,
                      bool IsComb, bool bLower, bool IsRep);
+
+int GetIndexVecSize(SEXP input, const char* name);
 
 void SetRandomSample(SEXP RindexVec, SEXP RNumSamp, int &sampSize,
                      bool IsGmp, double computedRows,

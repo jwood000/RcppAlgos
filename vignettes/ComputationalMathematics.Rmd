@@ -1,7 +1,7 @@
 ---
 title: "Computational Mathematics Overview"
 author: "Joseph Wood"
-date: "2026-11-18"
+date: "2026-11-30"
 output:
   prettydoc::html_pretty:
     theme: architect
@@ -30,25 +30,25 @@ microbenchmark(primeSieve(1e6))
 #> Warning in microbenchmark(primeSieve(1000000)): less accurate nanosecond times to avoid
 #> potential integer overflows
 #> Unit: microseconds
-#>               expr     min       lq     mean  median       uq     max neval
-#>  primeSieve(1e+06) 161.909 165.2915 168.8085 166.706 170.2115 239.153   100
+#>               expr     min      lq     mean  median      uq    max neval
+#>  primeSieve(1e+06) 164.328 166.091 170.1106 166.911 169.371 307.91   100
 
 ## Single threaded primes under a billion!!!
 system.time(primeSieve(10^9))
 #>    user  system elapsed 
-#>   0.367   0.017   0.384
+#>   0.372   0.019   0.391
 
 ## Using 8 threads we can get under 0.5 seconds!!!
 system.time(primeSieve(10^9, nThreads = 8))
 #>    user  system elapsed 
-#>   0.488   0.019   0.088
+#>   0.467   0.024   0.087
 
 ## Quickly generate large primes over small interval. N.B. The
 ## order for the bounds does not matter.
 options(scipen = 50)
 system.time(myPs <- primeSieve(10^13 + 10^3, 10^13))
 #>    user  system elapsed 
-#>   0.000   0.000   0.002
+#>   0.001   0.000   0.001
 
 myPs
 #>  [1] 10000000000037 10000000000051 10000000000099 10000000000129 10000000000183
@@ -72,19 +72,19 @@ Since version `2.3.0`, we are implementing the cache-friendly improvements for l
 ## Version <= 2.2.0.. i.e. older versions
 system.time(old <- RcppAlgos220::primeSieve(1e15, 1e15 + 1e9))
 #>    user  system elapsed 
-#>   1.977   0.026   2.008
+#>   2.380   0.031   2.431
 
 invisible(gc())
 ## v2.3.0+ is faster
 system.time(a <- primeSieve(1e15, 1e15 + 1e9))
 #>    user  system elapsed 
-#>   0.743   0.019   0.762
+#>   0.758   0.019   0.778
 
 invisible(gc())
 ## And using nThreads is much much faster
 system.time(b <- primeSieve(1e15, 1e15 + 1e9, nThreads = 8))
 #>    user  system elapsed 
-#>   1.350   0.048   0.221
+#>   1.345   0.051   0.229
 
 identical(old, a)
 #> [1] TRUE
@@ -107,7 +107,7 @@ Calculations are serial by default. Use `nThreads` for parallel computation when
 ## Count the primes less than or equal to a trillion
 system.time(underOneTrillion <- primeCount(10^12))
 #>    user  system elapsed 
-#>   0.056   0.001   0.056
+#>   0.057   0.001   0.058
 
 underOneTrillion
 #> [1] 37607912018
@@ -124,29 +124,29 @@ primeCount(10^6, method = "lehmer")
 ## and rely on auto choice for the method
 microbenchmark(primeCount(10^10))
 #> Unit: microseconds
-#>               expr     min       lq     mean   median      uq      max neval
-#>  primeCount(10^10) 791.259 797.0605 832.4226 833.1815 839.188 1932.781   100
+#>               expr     min       lq     mean   median       uq      max neval
+#>  primeCount(10^10) 787.528 799.1515 851.3363 805.1375 898.3715 1944.835   100
 
 ## Use multiple threads for larger inputs
 ## again relying on auto choice for the method
 system.time(underOneHundredTrillion <- primeCount(1e14, nThreads = 8))
 #>    user  system elapsed 
-#>   2.163   0.007   0.317
+#>   2.204   0.010   0.330
 
 underOneHundredTrillion
 #> [1] 3204941750802
 
 system.time(primeCount(1e14, nThreads = 8, method = "legendre"))
 #>    user  system elapsed
-#>   3.316   0.026   0.572
+#>   3.465   0.026   0.602
 
 system.time(primeCount(1e14, nThreads = 8, method = "meissel"))
 #>    user  system elapsed
-#>   1.755   0.015   0.291
+#>   1.789   0.018   0.301
 
 system.time(primeCount(1e14, nThreads = 8, method = "lehmer"))
 #>    user  system elapsed
-#>   1.932   0.006   0.283
+#>   1.967   0.010   0.295
 
 ## Still not as fast as Kim Walisch's primecount library:
 cat(paste(
@@ -154,14 +154,14 @@ cat(paste(
     collapse = "\n"
 ))
 #> 3204941750802
-#> Seconds: 0.212
+#> Seconds: 0.225
 
 cat(paste(
     system("primecount 1e14 --meissel --time", intern = TRUE),
     collapse = "\n"
 ))
 #> 3204941750802
-#> Seconds: 0.087
+#> Seconds: 0.088
 
 ## For some reason, lehmer's method is not as efficient as the other
 ## methods in the primecount library
@@ -170,7 +170,7 @@ cat(paste(
     collapse = "\n"
 ))
 #> 3204941750802
-#> Seconds: 0.404
+#> Seconds: 0.413
 ```
 
 ## `nthPrime`
@@ -213,10 +213,10 @@ last <- first + 1000
 
 system.time(by_position <- primes_by_position(first, last))
 #>    user  system elapsed
-#>   2.691   0.003   2.693
+#>   2.703   0.039   2.743
 system.time(by_interval <- primes_by_interval(first, last))
 #>    user  system elapsed
-#>   0.007   0.000   0.007
+#>   0.006   0.000   0.006
 
 identical(by_position, by_interval)
 #> [1] TRUE
@@ -236,7 +236,7 @@ numDivisorSieve(20)
 ## If you want the complete factorization from 1 to n, use divisorsList
 system.time(allFacs <- divisorsSieve(10^5, namedList = TRUE))
 #>    user  system elapsed 
-#>   0.019   0.005   0.024
+#>   0.020   0.004   0.024
 
 allFacs[c(4339, 15613, 22080)]
 #> $`4339`
@@ -281,12 +281,12 @@ eulerPhiSieve(20, namedVector = TRUE)
 
 system.time(a <- eulerPhiSieve(1e12, 1e12 + 1e7))
 #>    user  system elapsed 
-#>   0.216   0.007   0.223
+#>   0.220   0.007   0.227
 
 ## Using nThreads for greater efficiency
 system.time(b <- eulerPhiSieve(1e12, 1e12 + 1e7, nThreads = 8))
 #>    user  system elapsed 
-#>   0.745   0.036   0.108
+#>   0.731   0.038   0.109
 
 identical(a, b)
 #> [1] TRUE
@@ -339,12 +339,12 @@ isPrimeRcpp(995:1000, namedVector = TRUE)
 
 system.time(a <- primeFactorize(1e12:(1e12 + 1e5)))
 #>    user  system elapsed 
-#>   0.497   0.006   0.503
+#>   0.492   0.005   0.498
 
 ## Using nThreads for greater efficiency
 system.time(b <- primeFactorize(1e12:(1e12 + 1e5), nThreads = 8))
 #>    user  system elapsed 
-#>   0.698   0.006   0.112
+#>   0.688   0.006   0.121
 
 identical(a, b)
 #> [1] TRUE

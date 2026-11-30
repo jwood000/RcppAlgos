@@ -1,6 +1,44 @@
 # Changelog
 
+## RcppAlgos 2.10.5
+
+### Bug Fixes
+
+- Fixed a compilation failure on musl-based Linux systems caused by a
+  `PAGE_SIZE` macro collision in the prime-counting cache.
+- Empty `grpSizes` now produce an error instead of crashing
+  [`comboGroups()`](https://jwood000.github.io/RcppAlgos/reference/comboGroups.md),
+  [`comboGroupsCount()`](https://jwood000.github.io/RcppAlgos/reference/comboGroupsCount.md),
+  [`comboGroupsSample()`](https://jwood000.github.io/RcppAlgos/reference/comboGroupsSample.md),
+  and
+  [`comboGroupsIter()`](https://jwood000.github.io/RcppAlgos/reference/comboGroupsIterator.md)
+  ([Issue](https://github.com/jwood000/RcppAlgos/issues/94)
+  [\#94](https://github.com/jwood000/RcppAlgos/issues/94)). This also
+  eliminates the `-Wfree-nonheap-object` warnings reproduced with GCC
+  15.2/C++20 on musl.
+- Fixed undefined behavior in
+  [`primeSieve()`](https://jwood000.github.io/RcppAlgos/reference/primeSieve.md)
+  for intervals containing no primes
+  ([Issue](https://github.com/jwood000/RcppAlgos/issues/93)
+  [\#93](https://github.com/jwood000/RcppAlgos/issues/93)).
+- Fixed uninitialized constraint state in partition and composition
+  counting and design paths, detected by Valgrind.
+- Fixed empty-input handling in
+  [`primeFactorize()`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md),
+  [`divisorsRcpp()`](https://jwood000.github.io/RcppAlgos/reference/divisorsRcpp.md),
+  [`isPrimeRcpp()`](https://jwood000.github.io/RcppAlgos/reference/isPrimeRcpp.md),
+  [`expandGrid()`](https://jwood000.github.io/RcppAlgos/reference/expandGrid.md),
+  and
+  [`expandGridIter()`](https://jwood000.github.io/RcppAlgos/reference/expandGridIterator.md).
+- Empty sampling and iterator index vectors now produce clear errors.
+- Fixed validation of combination and permutation widths for empty
+  logical inputs.
+- Fixed `bigz` decoding and prevented unsafe memory access from
+  malformed inputs.
+
 ## RcppAlgos 2.10.4
+
+CRAN release: 2026-11-23
 
 Includes the changes listed under unreleased version 2.10.3, with
 further reductions in package build and check overhead.

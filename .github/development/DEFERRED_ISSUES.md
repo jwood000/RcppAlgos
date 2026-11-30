@@ -1,5 +1,95 @@
 # Deferred Investigations
 
+## Empty group sizes can crash during group preparation
+
+Status: Resolved; reviewed by the maintainer and fixed
+Discovered during: Review of the Alpine/GCC 15.2 `-Wfree-nonheap-object`
+warning in `ComboGroupsTemplate.cpp`, November 26, 2026
+
+Both `comboGroupsCount(4, grpSizes = integer(0))` and the same call with
+`numeric(0)` crashed installed RcppAlgos 2.10.4 with SIGSEGV at address zero
+in separate R processes. The control with `grpSizes = c(2L, 2L)` returned 3.
+
+The pre-fix source explains the failure. `GetVec<double>()` in
+`src/ConvertUtils.cpp` returns an empty vector for empty numeric input;
+`convertVector()` in `src/StdConvert.cpp` checks individual elements without
+rejecting an empty result. In `GroupPrep()` at
+`src/ComboGroupsTemplate.cpp:80-89`, both classification flags become false,
+`IsSame` becomes true, and `vGrpSize.front()` accesses the empty vector before
+the later group-total validation. Generation, counting, sampling, and iterator
+construction share this preparation function; the public reproduction above
+tested counting only. The focused fix and its validation are recorded below.
+
+An exact extraction of the classification block independently triggered UBSan
+on empty input. For nonempty inputs, 87,380 cases (lengths 1 through 8 over
+`{1, 2, 3, INT_MAX}`) matched an independent `std::set` classification oracle,
+preserved the source vector, and passed Apple Clang C++20 ASan/UBSan. This
+checks the classification block, including vector destruction, rather than
+the later group-size arithmetic or the full package. Diagnostic source and
+logs are retained at
+`/var/folders/fd/v2_r1ssx14jd6yww77jfvnmm0000gn/T/rcppalgos-group-classify-4wxpxb6v`.
+
+The reported GCC warning refers to destruction of the independent `grpUni`
+vector after valid copy/sort/unique/erase operations. Review found no invalid
+deallocation in those operations; a compiler false positive is likely, but
+was not confirmed in the initial investigation. The empty-vector access is a
+real defect; its effect on GCC's diagnostic was initially untested.
+Starting Docker for a matching compiler was declined. The initial investigation
+did not include a full package build or cross-platform reproduction.
+
+The maintainer authorized a minimal fix: `GroupPrep()` now rejects an empty
+`vGrpSize` before classification. The guard follows the existing `numGroups`
+compatibility check, preserving that error for explicitly incompatible inputs.
+Eleven new expectations in `tests/testthat/testErrors.R` cover integer/numeric
+empty sizes through all four public entry points, the prior incompatibility
+error, and valid single-group/default-size controls. A clean isolated package
+build passed all 818 expectations in `testErrors.R`, `testComboGroups.R`, and
+`testComboGroupsClass.R`, with no failures, errors, warnings, or skips, using
+R 4.6.1 / Apple Clang on macOS arm64 and at most two algorithm workers.
+Logs and source hashes are in `/tmp/rcppalgos-empty-grpsizes-643ddmux`.
+Full `R CMD check`, a sanitizer package rebuild, and GCC 15.2/musl validation
+were not run during that initial guard-only validation.
+
+The subsequent [GCC 15 musl reproduction](check-reproductions/musl-gcc15-combogroups-reproduction.md)
+reproduced both `-Wfree-nonheap-object` warnings with GCC 15.2/C++20 and
+`-O2 -mtune=native` on the 2.10.4 source. The 2.10.5 source compiled without
+diagnostics under the same targeted compiler flags; the retained hot-fix
+transcript records exit status zero. The empty-vector guard is the only
+change to `ComboGroupsTemplate.cpp` between those versions. This establishes
+that the reproduced warnings disappear with the existing fix; it does not
+establish whether the original allocator diagnostics were false positives or
+genuine invalid deallocations. The experiment compiles that translation unit
+only and does not establish a full GCC 15/C++20 package build or runtime check.
+
+The local deferred records contain no duplicate. A GitHub issue search could
+not complete because network escalation was declined, so remote duplicate
+status remains unknown. No GitHub issue was opened.
+
+## Distinct-combination offsets for long matrices
+
+Status: Open; static finding, not reproduced end to end
+Discovered during: Distinct-combination performance exploration, November 21, 2026
+
+The raw-pointer and character overloads in
+`inst/include/Combinations/CombinationsDistinct.h` calculate
+`count + j * nRows` entirely in signed `int`. `SetNumResults()` in
+`src/SetUpUtils.cpp` limits the row count to `INT_MAX`, but not the total
+matrix length; `GetCombPerms()` in `src/GetCombPerm.cpp` allocates the matrix
+with those row and column dimensions. For example, full enumeration at
+`n = 30, m = 15` has 155,117,520 rows, and the final column's starting offset
+is 2,171,645,280, exceeding a 32-bit signed `int`.
+
+This is arithmetic/source evidence, not a completed large-allocation or
+sanitizer reproduction. The parallel `RMatrix` accessor uses `std::size_t`
+offsets. Investigate the serial indexing and a bounded regression approach
+separately from performance work; no fix is included here.
+
+The deferred records and GitHub issues were searched for `overflow`.
+[Closed issue #38](https://github.com/jwood000/RcppAlgos/issues/38) records
+the analogous character-permutation failure. This note concerns the current
+distinct-combination overloads; it does not change that issue's status.
+No new GitHub issue was opened.
+
 ## Unsafe floating-point to integer conversions
 
 Status: Resolved; reviewed by the maintainer and merged into `main`

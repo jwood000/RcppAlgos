@@ -236,11 +236,11 @@ the naive approach above:
 ## the function "naive" is defined above
 system.time(naive(25, 10, 5, 15))
 #>    user  system elapsed 
-#>   1.198   0.014   1.213
+#>   1.196   0.012   1.209
 
 system.time(comboSample(25, 10, n = 5, seed = 15))
 #>    user  system elapsed 
-#>   0.000   0.001   0.000
+#>       0       0       0
 ```
 
 Even when dealing with extremely large numbers, these algorithms are
@@ -254,7 +254,7 @@ sampling we see a nearly 5x improvement).
 ## Lightning fast even with examples involving many results
 system.time(comboSample(2500, 100, n = 5, seed = 15))
 #>    user  system elapsed 
-#>       0       0       0
+#>   0.000   0.000   0.001
 
 ## The total number of combinations has ~180 digits
 gmp::log10.bigz(comboCount(2500, 100))
@@ -263,12 +263,12 @@ gmp::log10.bigz(comboCount(2500, 100))
 ## Still fast with larger samples
 system.time(comboSample(2500, 100, n = 1e4, seed = 157))
 #>    user  system elapsed 
-#>   0.410   0.002   0.412
+#>   0.408   0.001   0.409
 
 ## Using Parallel/nThreads in these cases has an even greater effect
 system.time(comboSample(2500, 100, n = 1e4, seed = 157, nThreads = 8))
 #>    user  system elapsed 
-#>   0.597   0.001   0.082
+#>   0.603   0.003   0.086
 ```
 
 #### User Defined Functions
@@ -342,13 +342,13 @@ partitionsCount(2500, 10)
 system.time(serial <- partitionsSample(2500, 10, n = 1e3,
                                        seed = 8128))
 #>    user  system elapsed 
-#>   2.380   0.013   2.401
+#>   2.371   0.005   2.377
 
 ## Use nThreads for greater efficiency
 system.time(multi <- partitionsSample(2500, 10, n = 1e3,
                                       seed = 8128, nThreads = 8))
 #>    user  system elapsed 
-#>   3.384   0.012   0.439
+#>   3.347   0.017   0.445
 
 identical(multi, serial)
 #> [1] TRUE
@@ -438,13 +438,13 @@ compositionsCount(2500, 10, TRUE)
 system.time(serial <- compositionsSample(2500, 10, TRUE,
                                          n = 1e4, seed = 8128))
 #>    user  system elapsed 
-#>   0.200   0.000   0.201
+#>   0.208   0.000   0.209
 
 ## Use nThreads for greater efficiency
 system.time(multi <- compositionsSample(2500, 10, TRUE, n = 1e4,
                                         seed = 8128, nThreads = 8))
 #>    user  system elapsed 
-#>   0.300   0.001   0.042
+#>   0.296   0.002   0.042
 
 identical(multi, serial)
 #> [1] TRUE
@@ -484,7 +484,7 @@ compositionsSample(50, 8, TRUE, target = 100,
 system.time(compositionsSample(1500, 10, TRUE, target = 2500,
                                n = 1e4, seed = 28, nThreads = 8))
 #>    user  system elapsed 
-#>   1.838   0.020   0.267
+#>   1.675   0.003   0.231
 ```
 
 #### `compositionSample` with Distinct Parts
@@ -523,7 +523,7 @@ compositionsCount(150, 10, target = 300)
 system.time(compositionsSample(150, 10, target = 300, n = 1e3,
                                seed = 496, nThreads = 8))
 #>    user  system elapsed 
-#>   4.875   0.019   0.640
+#>   4.886   0.016   0.639
 ```
 
 ### Sampling Partitions of Groups with `comboGroupsSample`
@@ -653,7 +653,7 @@ comb = comboSample(25, 12, sampleVec = 2e6)[1, ]
 system.time(print(naive_rank(25, 12, comb)))
 #> [1] 2000000
 #>    user  system elapsed 
-#>   4.784   0.060   4.855
+#>   4.841   0.043   4.886
 ```
 
 ### RcppAlgos Solutions
