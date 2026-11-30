@@ -1,0 +1,212 @@
+root@185e459b0616:/RSource/RcppAlgos# R --vanilla
+
+R Under development (unstable) (2026-11-25 r90991) -- "Unsuffered Consequences"
+Copyright (C) 2026 The R Foundation for Statistical Computing
+Platform: x86_64-pc-linux-gnu
+
+R is free software and comes with ABSOLUTELY NO WARRANTY.
+You are welcome to redistribute it under certain conditions.
+Type 'license()' or 'licence()' for distribution details.
+
+R is a collaborative project with many contributors.
+Type 'contributors()' for more information and
+'citation()' on how to cite R or R packages in publications.
+
+Type 'demo()' for some demos, 'help()' for on-line help, or
+'help.start()' for an HTML browser interface to help.
+Type 'q()' to quit R.
+
+> set.seed(104729)
+testthat::test_local()
+✔ | F W  S  OK | Context
+✔ |         36 | testing expandGridIter [1.3s]
+✔ |         50 | testing comboGeneral and permuteGeneral Parallel [2.5s]
+✔ |         38 | testing comboRank and permuteRank [2.3s]
+✔ |         45 | testing comboGeneral and permuteGeneral results [1.3s]
+✔ |         61 | testing comboSample and permuteSample [2.8s]
+✔ |        103 | testing comboIter & permuteIter [9.2s]
+✔ |        274 | testing comboGeneral [7.5s]
+✔ |         19 | testing comboGrid [2.4s]
+✔ |         72 | testing comboGroup [16.6s]
+✔ |         30 | testComboGroupsClass [3.4s]
+✔ |        157 | testing ConstraintsClass [27.2s]
+✔ |          1 | testCorrectVersion
+✔ |         14 | testing divisorsRcpp
+✔ |         17 | testing divisorsSieve [1.3s]
+✔ |        207 | testing errors in all functions
+✔ |         15 | testing eulerPhiSieve [1.2s]
+✔ |         83 | testing expandGrid
+✔ |          9 | testGmpConvert
+✔ |         15 | testing isPrimeRcpp
+✔ |        1089 | testMultisetEnumeration [6.5s]
+✔ |         96 | testing nthPrime [68.6s]
+✔ |         14 | testing numDivisorSieve
+✔ |         92 | testNumericConstraints
+✔ |         84 | testParallelIterators [2.7s]
+✔ |        369 | testing partial prime sieves [2.5s]
+✔ |        626 | testPartitionTypeRefactor [2.4s]
+✔ |      1 212 | testPartitionsClass [571.0s]
+✔ |         20 | testing partitionsDesign
+✔ |        192 | testing partitionGeneral GMP [497.3s]
+✔ |        223 | testing partitions multiset count [49.2s]
+✔ |         34 | testPartitionsMultisetRank [21.4s]
+✔ |        100 | testPartitionsMultisetUnrank [36.3s]
+✔ |        158 | testing partitionGeneral Parallel [28.9s]
+✔ |        125 | testing partitionsSample and compositionsSample [297.3s]
+✔ |        341 | testing permuteGeneral [3.1s]
+✔ |        114 | testing primeCount [15.8s]
+✔ |         17 | testing primeFactorize
+✔ |         13 | testing primeFactorizeSieve [1.8s]
+⠏ |          0 | testing primeSieve                                                                                                                                                                                                               /usr/lib/llvm-23/bin/../include/c++/v1/__string/constexpr_c_functions.h:227:25: runtime error: store to misaligned address 0x000000000001 for type 'int *', which requires 4 byte alignment
+0x000000000001: note: pointer points here
+<memory cannot be printed>
+    #0 0x7bff936db0a1 in int* std::__1::__constexpr_memmove[abi:nqe230106]<int, int const>(int*, int const*, std::__1::__element_count) /usr/lib/llvm-23/bin/../include/c++/v1/__string/constexpr_c_functions.h:227:5
+    #1 0x7bff936dafc7 in std::__1::__in_out_result<int const*, int*> std::__1::__copy_trivial_impl[abi:nqe230106]<int const, int>(int const*, int const*, int*) /usr/lib/llvm-23/bin/../include/c++/v1/__algorithm/copy_move_common.h:61:3
+    #2 0x7bff93a4e556 in std::__1::__in_out_result<int const*, int*> std::__1::__move_impl<std::__1::_ClassicAlgPolicy>::operator()[abi:nqe230106]<int const, int, 0>(int const*, int const*, int*) const /usr/lib/llvm-23/bin/../include/c++/v1/__algorithm/move.h:105:12
+    #3 0x7bff93a4e465 in std::__1::__in_out_result<std::__1::__wrap_iter<int const*>, int*> std::__1::__copy_move_unwrap_iters[abi:nqe230106]<std::__1::__move_impl<std::__1::_ClassicAlgPolicy>, std::__1::__wrap_iter<int const*>, std::__1::__wrap_iter<int const*>, int*, 0>(std::__1::__wrap_iter<int const*>, std::__1::__wrap_iter<int const*>, int*) /usr/lib/llvm-23/bin/../include/c++/v1/__algorithm/copy_move_common.h:91:19
+    #4 0x7bff93a4e3a4 in std::__1::__in_out_result<std::__1::__wrap_iter<int const*>, int*> std::__1::__move[abi:nqe230106]<std::__1::_ClassicAlgPolicy, std::__1::__wrap_iter<int const*>, std::__1::__wrap_iter<int const*>, int*>(std::__1::__wrap_iter<int const*>, std::__1::__wrap_iter<int const*>, int*) /usr/lib/llvm-23/bin/../include/c++/v1/__algorithm/move.h:112:10
+    #5 0x7bff93a4e324 in int* std::__1::move[abi:nqe230106]<std::__1::__wrap_iter<int const*>, int*>(std::__1::__wrap_iter<int const*>, std::__1::__wrap_iter<int const*>, int*) /usr/lib/llvm-23/bin/../include/c++/v1/__algorithm/move.h:122:10
+    #6 0x7bff93a4e128 in PrimeSieveCpp(SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*) /RSource/RcppAlgos/src/PrimeSieve.cpp:142:13
+    #7 0x7bff93aec5fe in _RcppAlgos_PrimeSieveCpp /RSource/RcppAlgos/src/cpp11.cpp:271:27
+    #8 0x7fffff45085b in R_doDotCall /tmp/R-devel/src/main/dotcode.c
+    #9 0x7fffff45114d in do_dotcall /tmp/R-devel/src/main/dotcode.c:1454:11
+    #10 0x7fffff4874c6 in Rf_eval /tmp/R-devel/src/main/eval.c:1258:9
+    #11 0x7fffff48c02b in do_return /tmp/R-devel/src/main/eval.c:3021:6
+    #12 0x7fffff48731f in Rf_eval /tmp/R-devel/src/main/eval.c:1230:12
+    #13 0x7fffff48bf8a in do_begin /tmp/R-devel/src/main/eval.c:3003:10
+    #14 0x7fffff48731f in Rf_eval /tmp/R-devel/src/main/eval.c:1230:12
+    #15 0x7fffff489cb8 in R_execClosure /tmp/R-devel/src/main/eval.c:2400:39
+    #16 0x7fffff48887a in applyClosure_core /tmp/R-devel/src/main/eval.c:2316:16
+    #17 0x7fffff488006 in Rf_applyClosure /tmp/R-devel/src/main/eval.c:2335:16
+    #18 0x7fffff487547 in Rf_eval /tmp/R-devel/src/main/eval.c:1278:12
+    #19 0x7fffff44d5bb in do_External /tmp/R-devel/src/main/dotcode.c:590:11
+    #20 0x7fffff49bbd7 in bcEval_loop /tmp/R-devel/src/main/eval.c:8155:14
+    #21 0x7fffff48793b in bcEval /tmp/R-devel/src/main/eval.c:7537:16
+    #22 0x7fffff4870f4 in Rf_eval /tmp/R-devel/src/main/eval.c:1167:8
+    #23 0x7fffff489cb8 in R_execClosure /tmp/R-devel/src/main/eval.c:2400:39
+    #24 0x7fffff48887a in applyClosure_core /tmp/R-devel/src/main/eval.c:2316:16
+    #25 0x7fffff488006 in Rf_applyClosure /tmp/R-devel/src/main/eval.c:2335:16
+    #26 0x7fffff487547 in Rf_eval /tmp/R-devel/src/main/eval.c:1278:12
+    #27 0x7fffff48bf8a in do_begin /tmp/R-devel/src/main/eval.c:3003:10
+    #28 0x7fffff48731f in Rf_eval /tmp/R-devel/src/main/eval.c:1230:12
+    #29 0x7fffff48ddf7 in do_eval /tmp/R-devel/src/main/eval.c:3977:13
+    #30 0x7fffff49bbd7 in bcEval_loop /tmp/R-devel/src/main/eval.c:8155:14
+    #31 0x7fffff48793b in bcEval /tmp/R-devel/src/main/eval.c:7537:16
+    #32 0x7fffff4870f4 in Rf_eval /tmp/R-devel/src/main/eval.c:1167:8
+    #33 0x7fffff489cb8 in R_execClosure /tmp/R-devel/src/main/eval.c:2400:39
+    #34 0x7fffff48887a in applyClosure_core /tmp/R-devel/src/main/eval.c:2316:16
+    #35 0x7fffff488006 in Rf_applyClosure /tmp/R-devel/src/main/eval.c:2335:16
+    #36 0x7fffff487547 in Rf_eval /tmp/R-devel/src/main/eval.c:1278:12
+    #37 0x7fffff48e1d7 in do_eval /tmp/R-devel/src/main/eval.c:3995:9
+    #38 0x7fffff49bbd7 in bcEval_loop /tmp/R-devel/src/main/eval.c:8155:14
+    #39 0x7fffff48793b in bcEval /tmp/R-devel/src/main/eval.c:7537:16
+    #40 0x7fffff4870f4 in Rf_eval /tmp/R-devel/src/main/eval.c:1167:8
+    #41 0x7fffff489cb8 in R_execClosure /tmp/R-devel/src/main/eval.c:2400:39
+    #42 0x7fffff48887a in applyClosure_core /tmp/R-devel/src/main/eval.c:2316:16
+    #43 0x7fffff488f18 in Rf_applyClosure /tmp/R-devel/src/main/eval.c:2335:16
+    #44 0x7fffff488f18 in R_forceAndCall /tmp/R-devel/src/main/eval.c:2467:8
+    #45 0x7fffff3d37bb in do_lapply /tmp/R-devel/src/main/apply.c:75:8
+    #46 0x7fffff4ecca7 in do_internal /tmp/R-devel/src/main/names.c:1425:11
+    #47 0x7fffff49be35 in bcEval_loop /tmp/R-devel/src/main/eval.c:8175:15
+    #48 0x7fffff48793b in bcEval /tmp/R-devel/src/main/eval.c:7537:16
+    #49 0x7fffff4870f4 in Rf_eval /tmp/R-devel/src/main/eval.c:1167:8
+    #50 0x7fffff489cb8 in R_execClosure /tmp/R-devel/src/main/eval.c:2400:39
+    #51 0x7fffff48887a in applyClosure_core /tmp/R-devel/src/main/eval.c:2316:16
+    #52 0x7fffff488006 in Rf_applyClosure /tmp/R-devel/src/main/eval.c:2335:16
+    #53 0x7fffff487547 in Rf_eval /tmp/R-devel/src/main/eval.c:1278:12
+    #54 0x7fffff4d7617 in Rf_ReplIteration /tmp/R-devel/src/main/main.c:264:23
+    #55 0x7fffff4d8cee in R_ReplConsole /tmp/R-devel/src/main/main.c:319:11
+    #56 0x7fffff4d8cee in run_Rmainloop /tmp/R-devel/src/main/main.c:1239:5
+    #57 0x7fffff4d8d5a in Rf_mainloop /tmp/R-devel/src/main/main.c:1246:5
+    #58 0x555555676bd7 in main /tmp/R-devel/src/main/Rmain.c:29:5
+    #59 0x7ffffee97600  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a600) (BuildId: 9851d79b1f32e900a27f8d0a68e29d750303f0c6)
+    #60 0x7ffffee97717 in __libc_start_main (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a717) (BuildId: 9851d79b1f32e900a27f8d0a68e29d750303f0c6)
+    #61 0x555555582394 in _start (/opt/R/devel-asan/lib/R/bin/exec/R+0x2e394) (BuildId: a3b9d60d747a72d8e6569b0ea9eb805f5911fa0a)
+
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /usr/lib/llvm-23/bin/../include/c++/v1/__string/constexpr_c_functions.h:227:25
+⠇ |        139 | testing primeSieve                                                                                                                                                                                                               /usr/lib/llvm-23/bin/../include/c++/v1/__string/constexpr_c_functions.h:227:25: runtime error: store to misaligned address 0x000000000001 for type 'double *', which requires 8 byte alignment
+0x000000000001: note: pointer points here
+<memory cannot be printed>
+    #0 0x7bff936e9b31 in double* std::__1::__constexpr_memmove[abi:nqe230106]<double, double const>(double*, double const*, std::__1::__element_count) /usr/lib/llvm-23/bin/../include/c++/v1/__string/constexpr_c_functions.h:227:5
+    #1 0x7bff936e9a57 in std::__1::__in_out_result<double const*, double*> std::__1::__copy_trivial_impl[abi:nqe230106]<double const, double>(double const*, double const*, double*) /usr/lib/llvm-23/bin/../include/c++/v1/__algorithm/copy_move_common.h:61:3
+    #2 0x7bff936e99d6 in std::__1::__in_out_result<double const*, double*> std::__1::__copy_impl::operator()[abi:nqe230106]<double const, double, 0>(double const*, double const*, double*) const /usr/lib/llvm-23/bin/../include/c++/v1/__algorithm/copy.h:116:12
+    #3 0x7bff939b2ec5 in std::__1::__in_out_result<std::__1::__wrap_iter<double const*>, double*> std::__1::__copy_move_unwrap_iters[abi:nqe230106]<std::__1::__copy_impl, std::__1::__wrap_iter<double const*>, std::__1::__wrap_iter<double const*>, double*, 0>(std::__1::__wrap_iter<double const*>, std::__1::__wrap_iter<double const*>, double*) /usr/lib/llvm-23/bin/../include/c++/v1/__algorithm/copy_move_common.h:91:19
+    #4 0x7bff939b2e04 in std::__1::__in_out_result<std::__1::__wrap_iter<double const*>, double*> std::__1::__copy[abi:nqe230106]<std::__1::__wrap_iter<double const*>, std::__1::__wrap_iter<double const*>, double*>(std::__1::__wrap_iter<double const*>, std::__1::__wrap_iter<double const*>, double*) /usr/lib/llvm-23/bin/../include/c++/v1/__algorithm/copy.h:123:10
+    #5 0x7bff93a4e224 in double* std::__1::copy[abi:nqe230106]<std::__1::__wrap_iter<double const*>, double*>(std::__1::__wrap_iter<double const*>, std::__1::__wrap_iter<double const*>, double*) /usr/lib/llvm-23/bin/../include/c++/v1/__algorithm/copy.h:129:10
+    #6 0x7bff93a4dbda in PrimeSieveCpp(SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*, SEXPREC*) /RSource/RcppAlgos/src/PrimeSieve.cpp:113:13
+    #7 0x7bff93aec5fe in _RcppAlgos_PrimeSieveCpp /RSource/RcppAlgos/src/cpp11.cpp:271:27
+    #8 0x7fffff45085b in R_doDotCall /tmp/R-devel/src/main/dotcode.c
+    #9 0x7fffff45114d in do_dotcall /tmp/R-devel/src/main/dotcode.c:1454:11
+    #10 0x7fffff4874c6 in Rf_eval /tmp/R-devel/src/main/eval.c:1258:9
+    #11 0x7fffff48c02b in do_return /tmp/R-devel/src/main/eval.c:3021:6
+    #12 0x7fffff48731f in Rf_eval /tmp/R-devel/src/main/eval.c:1230:12
+    #13 0x7fffff48bf8a in do_begin /tmp/R-devel/src/main/eval.c:3003:10
+    #14 0x7fffff48731f in Rf_eval /tmp/R-devel/src/main/eval.c:1230:12
+    #15 0x7fffff489cb8 in R_execClosure /tmp/R-devel/src/main/eval.c:2400:39
+    #16 0x7fffff48887a in applyClosure_core /tmp/R-devel/src/main/eval.c:2316:16
+    #17 0x7fffff488006 in Rf_applyClosure /tmp/R-devel/src/main/eval.c:2335:16
+    #18 0x7fffff487547 in Rf_eval /tmp/R-devel/src/main/eval.c:1278:12
+    #19 0x7fffff44d5bb in do_External /tmp/R-devel/src/main/dotcode.c:590:11
+    #20 0x7fffff49bbd7 in bcEval_loop /tmp/R-devel/src/main/eval.c:8155:14
+    #21 0x7fffff48793b in bcEval /tmp/R-devel/src/main/eval.c:7537:16
+    #22 0x7fffff4870f4 in Rf_eval /tmp/R-devel/src/main/eval.c:1167:8
+    #23 0x7fffff489cb8 in R_execClosure /tmp/R-devel/src/main/eval.c:2400:39
+    #24 0x7fffff48887a in applyClosure_core /tmp/R-devel/src/main/eval.c:2316:16
+    #25 0x7fffff488006 in Rf_applyClosure /tmp/R-devel/src/main/eval.c:2335:16
+    #26 0x7fffff487547 in Rf_eval /tmp/R-devel/src/main/eval.c:1278:12
+    #27 0x7fffff48bf8a in do_begin /tmp/R-devel/src/main/eval.c:3003:10
+    #28 0x7fffff48731f in Rf_eval /tmp/R-devel/src/main/eval.c:1230:12
+    #29 0x7fffff48b539 in do_for /tmp/R-devel/src/main/eval.c:2885:2
+    #30 0x7fffff48731f in Rf_eval /tmp/R-devel/src/main/eval.c:1230:12
+    #31 0x7fffff48bf8a in do_begin /tmp/R-devel/src/main/eval.c:3003:10
+    #32 0x7fffff48731f in Rf_eval /tmp/R-devel/src/main/eval.c:1230:12
+    #33 0x7fffff48b539 in do_for /tmp/R-devel/src/main/eval.c:2885:2
+    #34 0x7fffff48731f in Rf_eval /tmp/R-devel/src/main/eval.c:1230:12
+    #35 0x7fffff48bf8a in do_begin /tmp/R-devel/src/main/eval.c:3003:10
+    #36 0x7fffff48731f in Rf_eval /tmp/R-devel/src/main/eval.c:1230:12
+    #37 0x7fffff48ddf7 in do_eval /tmp/R-devel/src/main/eval.c:3977:13
+    #38 0x7fffff49bbd7 in bcEval_loop /tmp/R-devel/src/main/eval.c:8155:14
+    #39 0x7fffff48793b in bcEval /tmp/R-devel/src/main/eval.c:7537:16
+    #40 0x7fffff4870f4 in Rf_eval /tmp/R-devel/src/main/eval.c:1167:8
+    #41 0x7fffff489cb8 in R_execClosure /tmp/R-devel/src/main/eval.c:2400:39
+    #42 0x7fffff48887a in applyClosure_core /tmp/R-devel/src/main/eval.c:2316:16
+    #43 0x7fffff488006 in Rf_applyClosure /tmp/R-devel/src/main/eval.c:2335:16
+    #44 0x7fffff487547 in Rf_eval /tmp/R-devel/src/main/eval.c:1278:12
+    #45 0x7fffff48e1d7 in do_eval /tmp/R-devel/src/main/eval.c:3995:9
+    #46 0x7fffff49bbd7 in bcEval_loop /tmp/R-devel/src/main/eval.c:8155:14
+    #47 0x7fffff48793b in bcEval /tmp/R-devel/src/main/eval.c:7537:16
+    #48 0x7fffff4870f4 in Rf_eval /tmp/R-devel/src/main/eval.c:1167:8
+    #49 0x7fffff489cb8 in R_execClosure /tmp/R-devel/src/main/eval.c:2400:39
+    #50 0x7fffff48887a in applyClosure_core /tmp/R-devel/src/main/eval.c:2316:16
+    #51 0x7fffff488f18 in Rf_applyClosure /tmp/R-devel/src/main/eval.c:2335:16
+    #52 0x7fffff488f18 in R_forceAndCall /tmp/R-devel/src/main/eval.c:2467:8
+    #53 0x7fffff3d37bb in do_lapply /tmp/R-devel/src/main/apply.c:75:8
+    #54 0x7fffff4ecca7 in do_internal /tmp/R-devel/src/main/names.c:1425:11
+    #55 0x7fffff49be35 in bcEval_loop /tmp/R-devel/src/main/eval.c:8175:15
+    #56 0x7fffff48793b in bcEval /tmp/R-devel/src/main/eval.c:7537:16
+    #57 0x7fffff4870f4 in Rf_eval /tmp/R-devel/src/main/eval.c:1167:8
+    #58 0x7fffff489cb8 in R_execClosure /tmp/R-devel/src/main/eval.c:2400:39
+    #59 0x7fffff48887a in applyClosure_core /tmp/R-devel/src/main/eval.c:2316:16
+    #60 0x7fffff488006 in Rf_applyClosure /tmp/R-devel/src/main/eval.c:2335:16
+    #61 0x7fffff487547 in Rf_eval /tmp/R-devel/src/main/eval.c:1278:12
+    #62 0x7fffff4d7617 in Rf_ReplIteration /tmp/R-devel/src/main/main.c:264:23
+    #63 0x7fffff4d8cee in R_ReplConsole /tmp/R-devel/src/main/main.c:319:11
+    #64 0x7fffff4d8cee in run_Rmainloop /tmp/R-devel/src/main/main.c:1239:5
+    #65 0x7fffff4d8d5a in Rf_mainloop /tmp/R-devel/src/main/main.c:1246:5
+    #66 0x555555676bd7 in main /tmp/R-devel/src/main/Rmain.c:29:5
+    #67 0x7ffffee97600  (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a600) (BuildId: 9851d79b1f32e900a27f8d0a68e29d750303f0c6)
+    #68 0x7ffffee97717 in __libc_start_main (/usr/lib/x86_64-linux-gnu/libc.so.6+0x2a717) (BuildId: 9851d79b1f32e900a27f8d0a68e29d750303f0c6)
+    #69 0x555555582394 in _start (/opt/R/devel-asan/lib/R/bin/exec/R+0x2e394) (BuildId: a3b9d60d747a72d8e6569b0ea9eb805f5911fa0a)
+
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /usr/lib/llvm-23/bin/../include/c++/v1/__string/constexpr_c_functions.h:227:25
+✔ |        210 | testing primeSieve [62.0s]
+✔ |        235 | testing special subset sum [387.9s]
+✔ |         59 | testZeroPartitions
+
+══ Results ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+Duration: 2136.1 s
+
+── Skipped tests (1) ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+• Multiset compositions not implemented yet; kept as a spec for future work. (1): testPartitionsClass.R:219:5
+
+[ FAIL 0 | WARN 0 | SKIP 1 | PASS 5669 ]

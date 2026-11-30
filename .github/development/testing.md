@@ -406,7 +406,11 @@ retain the image digest and inspect `R CMD config CXX` for the actual compiler,
 `-stdlib=libc++` and sanitizer flags. On Apple Silicon, use `linux/amd64` for
 the x86_64 comparison; emulation is slower than the native macOS run above.
 These instructions follow the [R-hub local workflow](https://r-hub.github.io/containers/local.html).
-They were syntax-checked, but this Docker run has not been executed locally.
+The isolated-copy recipe below was syntax-checked but has not been executed
+locally as written. A separate Docker reproduction using the mounted repository
+is documented in the [Clang UBSan guide](check-reproductions/clang-ubsan-reproduction.md),
+with retained baseline and hot-fix logs. The [check reproduction index](check-reproductions/README.md)
+also links the musl and Valgrind evidence.
 
 With Docker Desktop running, prepare two source copies from the repository
 root. Both use the same baseline; the second receives the wrapper fix and its

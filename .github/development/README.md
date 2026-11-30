@@ -7,6 +7,7 @@ package distributions by `.Rbuildignore`.
 | Start here | Purpose |
 | --- | --- |
 | [testing.md](testing.md) | Installation, focused R checks, native/sanitizer checks, failure injection, and registration |
+| [Check reproductions](check-reproductions/README.md) | Local Clang UBSan, musl, and Valgrind reproductions with paired 2.10.4 baseline and 2.10.5 hot-fix logs |
 | [number-theory.md](number-theory.md) | Source map, mathematical and concurrency invariants, memory costs, and decisions worth remembering |
 | [DEFERRED_ISSUES.md](DEFERRED_ISSUES.md) | Outstanding investigations and their recorded disposition |
 
