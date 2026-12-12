@@ -4,14 +4,15 @@
 Vectorized Primality Test
 }
 \description{
-Implementation of the \href{https://en.wikipedia.org/wiki/Miller-Rabin_primality_test}{Miller-Rabin primality test}. Based on the "mp_prime_p" function from the "factorize.c" source file found in the gmp library: \url{https://gmplib.org}.
+Test each positive whole number in \code{v} for primality.
 }
 \usage{
 isPrimeRcpp(v, namedVector = FALSE, nThreads = NULL)
 }
 \arguments{
-    \item{v}{Vector of integers or numeric values.}
-    \item{namedVector}{Logical flag. If \code{TRUE}, a named vector is returned. The default is \code{FALSE}.}
+    \item{v}{An integer or numeric vector of positive whole numbers.}
+    \item{namedVector}{If \code{TRUE}, name the result by the values of
+    \code{v}. The default is \code{FALSE}.}
     \item{nThreads}{Requested number of threads. The default is
     \code{NULL} for serial execution. Requests are capped by the available
     hardware and the useful work in the calculation. Small or simple cases
@@ -21,48 +22,39 @@ isPrimeRcpp(v, namedVector = FALSE, nThreads = NULL)
 The maximum value for each element in \eqn{v} is \eqn{2^{53} - 1}{2^53 - 1}.
 }
 \details{
-The Miller-Rabin primality test is a probabilistic algorithm that makes heavy use of \href{https://en.wikipedia.org/wiki/Modular_exponentiation}{modular exponentiation}. At the heart of modular exponentiation is the ability to accurately obtain the remainder of the product of two numbers \eqn{\pmod p}{mod p}.
+The test first handles 1 and even numbers, then checks for small prime
+divisors by trial division. The table ends at 3989. Since the next prime
+is 4001, trial division suffices for candidates below \eqn{4001^2}.
 
-With the gmp library, producing accurate calculations for problems like this is trivial because of the nature of the multiple precision data type. However, standard C++ does not afford this luxury and simply relying on a strict translation would have limited this algorithm to numbers less than \eqn{\sqrt 2^{63} - 1}{sqrt(2^63 - 1)} (N.B. We are taking advantage of the signed 64-bit fixed width integer from the stdint library in C++. If we were confined to base R, the limit would have been \eqn{\sqrt 2^{53} - 1}{sqrt(2^53 - 1)}). RcppAlgos::isPrimeRcpp gets around this limitation with a \href{https://en.wikipedia.org/wiki/Divide_and_conquer_algorithm}{divide and conquer} approach taking advantage of properties of arithmetic.
+For remaining candidates below \eqn{10^9}, Miller-Rabin tests screen
+for composites. To establish primality, the native implementation uses
+Lucas's criterion with the prime factors of \eqn{n - 1}. Modular products
+are computed directly in signed 64-bit integers: both residues are less
+than the modulus, so their product is less than \eqn{2^{62}}{2^62} for
+any native modulus up to \code{.Machine$integer.max}.
 
-The problem we are trying to solve can be summarized as follows:
-
-\deqn{(x_1 * x_2) \pmod p}{(x1 * x2) mod p}
-
-Now, we rewrite \eqn{x_2}{x2} as \eqn{x_2 = y_1 + y_2 + \dots + y_n}{x2 = y1 + y2 + \dots + yn}, so that we obtain:
-
-\deqn{(x_1 * y_1) \pmod p + (x_1 * y_2) \pmod p + \dots + (x_1 * y_n) \pmod p}{(x1 * y1) mod p + (x1 * y2) mod p + \dots + (x1 * yn) mod p}
-
-Where each product \eqn{(x_1 * y_j)}{x1 * yj} for \eqn{j <= n} is smaller than the original \eqn{x_1 * x_2}{x1 * x2}. With this approach, we are now capable of handling much larger numbers. Many details have been omitted for clarity.
-
-For a more in depth examination of this topic see \href{https://codereview.stackexchange.com/questions/186751/accurate-modular-arithmetic-with-double-precision}{Accurate Modular Arithmetic with Double Precision}.
+For remaining candidates at least \eqn{10^9}, the function calls
+\code{mpz_probab_prime_p} from \href{https://gmplib.org}{GMP} with
+\code{reps = 25}. Both prime and probable-prime results give \code{TRUE}.
 }
 \value{
-Returns a named/unnamed logical vector. If an index is \code{TRUE}, the number at that index is prime, otherwise the number is composite.
+A logical vector of the same length and in the same order as \code{v}.
+A value of \code{TRUE} indicates a prime or probable prime as described
+above. The result for 1 is \code{FALSE}; 1 is neither prime nor composite.
 }
 \references{
 \itemize{
-\item{\href{https://www.math.uconn.edu/~kconrad/blurbs/ugradnumthy/millerrabin.pdf}{THE MILLER-RABIN TEST}\itemize{\item{Conrad, Keith. "THE MILLER-RABIN TEST." https://www.math.uconn.edu/~kconrad/blurbs/ugradnumthy/millerrabin.pdf.}}}
-\item{\href{https://en.wikipedia.org/wiki/Double-precision_floating-point_format}{53-bit significand precision}}}
+\item \href{https://www.math.uconn.edu/~kconrad/blurbs/ugradnumthy/millerrabin.pdf}{Keith Conrad, The Miller-Rabin Test}
+\item \href{https://en.wikipedia.org/wiki/Double-precision_floating-point_format}{53-bit significand precision}
+}
 }
 \seealso{
 \code{\link{primeFactorize}}, \code{\link[gmp]{isprime}}
 }
 \examples{
-## check the primality of a single number
-isPrimeRcpp(100)
-
-## check the primality of every number in a vector
-isPrimeRcpp(1:100)
-
-set.seed(42)
-mySamp <- sample(10^13, 10)
-
-## return named vector for easy identification
-isPrimeRcpp(mySamp, namedVector = TRUE)
-
-## Using nThreads
-system.time(isPrimeRcpp(mySamp, nThreads = 2))
+isPrimeRcpp(c(1, 2, 9, 17), namedVector = TRUE)
+isPrimeRcpp(c(3989, 3989^2, 4001^2))
+isPrimeRcpp(c(999999937, 10^9, 1000000007), nThreads = 2)
 }
 \keyword{prime}
 \keyword{miller rabin}

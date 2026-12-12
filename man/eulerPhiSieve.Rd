@@ -1,33 +1,44 @@
 \name{eulerPhiSieve}
 \alias{eulerPhiSieve}
 \title{
-Apply Euler's Phi Function to Every Element in a Range
+Euler's Totient Function over an Interval
 }
 \description{
-Sieve that generates the number of coprime elements for every number between \code{bound1} and \code{bound2} (if supplied) or all numbers up to \code{bound1}. This is equivalent to applying Euler's phi function (often written as \eqn{\phi(x)}) to every number in a given range.
+For each integer \eqn{n} in the interval, compute Euler's totient
+\eqn{\phi(n)}{phi(n)}, the number of integers from 1 to \eqn{n} that
+are coprime to \eqn{n}. In particular, \eqn{\phi(1) = 1}{phi(1) = 1}.
 }
 \usage{
 eulerPhiSieve(bound1, bound2 = NULL, namedVector = FALSE, nThreads = NULL)
 }
 \arguments{
-    \item{bound1}{Positive integer or numeric value.}
-    \item{bound2}{Positive integer or numeric value.}
-    \item{namedVector}{Logical flag. If \code{TRUE}, a named vector is returned. The default is \code{FALSE}.}
+    \item{bound1}{A single positive whole number.}
+    \item{bound2}{A second positive whole number, or \code{NULL} to use 1.
+    Both endpoints are included and may be supplied in either order.}
+    \item{namedVector}{If \code{TRUE}, name the result by the integers
+    in the interval. The default is \code{FALSE}.}
     \item{nThreads}{Requested number of threads. The default is
     \code{NULL} for serial execution. Requests are capped by the available
     hardware and the useful work in the calculation. Small or simple cases
     may use fewer threads.}
 }
 \details{
-For the simple case (i.e. when \code{bound2 = NULL}), this algorithm first generates all primes up to \eqn{n} via the sieve of Eratosthenes. We use these primes to sieve over the sequence \code{1:n}, dividing each value by \eqn{p}, creating a temporary value that will be subtracted from the original value at each index (i.e. equivalent to multiply each index by \eqn{(1 - 1/p)} but more efficient as we don't have to deal with floating point numbers). The case when \code{is.null(bound2) = FALSE} is more complicated but the basic ideas still hold.
+Starting with \eqn{t = n}, the sieve replaces \eqn{t} by
+\eqn{t - t/p} once for each distinct prime divisor \eqn{p} of \eqn{n}.
+For example, 12 has prime divisors 2 and 3, so the updates give 6 and
+then 4. The second factor of 2 requires no further update.
 
-This function is very useful when you need to calculate Euler's phi function for many numbers in a range as performing this calculation on the fly can be computationally expensive.
-
-This algorithm benefits greatly from the fast integer division library 'libdivide'. The following is from \href{https://libdivide.com/}{https://libdivide.com/}:
-\itemize{\item{\dQuote{\emph{libdivide allows you to replace expensive integer divides with comparatively cheap multiplication and bitshifts. Compilers usually do this, but only when the divisor is known at compile time. libdivide allows you to take advantage of it at runtime. The result is that integer division can become faster - a lot faster.}}}}
+For an interval starting at 1, the sieve visits the multiples of each
+prime up to the upper endpoint. For an interval starting above 1, it
+only needs primes up to the square root of that endpoint. It removes
+all copies of each such prime from a separate remainder. Any remainder
+greater than 1 is prime and contributes one final update. In parallel,
+each worker uses the endpoints of its own interval.
 }
 \value{
-Returns a named/unnamed integer vector if \code{max(bound1, bound2)} \eqn{< 2^{31}}{< 2^31}, or a numeric vector otherwise.
+A vector of totients in order of increasing input, even for reversed
+bounds. Its type is \code{integer} if the upper endpoint is at most
+\code{.Machine$integer.max}, and \code{double} otherwise.
 }
 \author{
 Joseph Wood
@@ -37,10 +48,10 @@ The maximum allowed value is \eqn{2^{53} - 1}{2^53 - 1}.
 }
 \references{
 \itemize{
-\item{\href{https://en.wikipedia.org/wiki/Euler\%27s_totient_function}{Euler's totient function}}
-\item{\href{https://ridiculousfish.com/}{ridiculousfish (author of libdivide)}}
-\item{\href{https://github.com/ridiculousfish/libdivide}{github.com/ridiculousfish/libdivide}}
-\item{\href{https://en.wikipedia.org/wiki/Double-precision_floating-point_format}{53-bit significand precision}}
+\item \href{https://en.wikipedia.org/wiki/Euler\%27s_totient_function}{Euler's totient function}
+\item \href{https://ridiculousfish.com/}{ridiculousfish (author of libdivide)}
+\item \href{https://github.com/ridiculousfish/libdivide}{github.com/ridiculousfish/libdivide}
+\item \href{https://en.wikipedia.org/wiki/Double-precision_floating-point_format}{53-bit significand precision}
 }
 }
 \seealso{
@@ -48,32 +59,13 @@ The maximum allowed value is \eqn{2^{53} - 1}{2^53 - 1}.
 \eqn{\Phi(n, a)} used in prime counting.
 }
 \examples{
-## Generate some random data
-set.seed(496)
-mySamp <- sample(10^6, 5*10^5)
-
-## Generate number of coprime elements for many numbers
-system.time(myPhis <- eulerPhiSieve(10^6))
-
-## Now use result in algorithm
-for (s in mySamp) {
-    sPhi <- myPhis[s]
-    ## Continue algorithm
-}
-
-## See https://projecteuler.net
-system.time(which.max((1:10^6)/eulerPhiSieve(10^6)))
-
-## Generating number of coprime elements
-## for every number in a range is no problem
-system.time(myPhiRange <- eulerPhiSieve(10^13, 10^13 + 10^6))
-
-## Returning a named vector
-eulerPhiSieve(10, 20, namedVector = TRUE)
 eulerPhiSieve(10, namedVector = TRUE)
+eulerPhiSieve(12, 10, namedVector = TRUE)  ## 10, 11, 12 in that order
+eulerPhiSieve(243, 243)  ## phi(3^5) = 2 * 3^4
 
-## Using nThreads
-system.time(eulerPhiSieve(1e5, 2e5, nThreads = 2))
+## The first of two equal chunks ends at 3^10
+phi <- eulerPhiSieve(49050, 69049, nThreads = 2)
+phi[10000]  ## 39366
 }
 \keyword{phi}
 \keyword{prime}

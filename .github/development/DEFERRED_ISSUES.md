@@ -1,5 +1,24 @@
 # Deferred Investigations
 
+## Signed factorization interprets integer and logical NA as -2^31
+
+Status: Confirmed; follow-up needed in shared input conversion
+Discovered during: Number-theory integration checks, December 11, 2026
+
+On an ordinary build of `1438c459`, both `primeFactorize(NA_integer_)` and
+`divisorsRcpp(NA_integer_)` returned the results for `-2^31`. The same holds
+for logical `NA` and for the missing entry in `c(2L, NA_integer_)`.
+`NA_real_` correctly produces an error. [Issue #93](https://github.com/jwood000/RcppAlgos/issues/93)
+concerned zero-length vectors, a different case.
+
+`GetVec<double>()` in `src/ConvertUtils.cpp` copies the integer or logical
+missing-value sentinel into a double before `convertVector()` in
+`src/StdConvert.cpp` checks for missing values. The numeric check now sees
+a finite negative number, which `src/PollardRhoContainer.cpp` accepts for
+signed factorization and divisor generation. Check missingness in the
+original representation and review other shared callers. Preserve genuine
+double input `-2^31` and test it alongside missing integer and logical values.
+
 ## Empty group sizes can crash during group preparation
 
 Status: Resolved; reviewed by the maintainer and fixed

@@ -52,8 +52,8 @@ for (name in c("primeCount", "primePhi", "semiPrimeCount", "triPrimeCount",
                "primeSieve", "nthPrime")) {
     stopifnot(length(tools::checkRd(file.path(package_source, "man",
                                              paste0(name, ".Rd")))) == 0L)
-    example(name, package = "RcppAlgos", lib.loc = package_library,
-            ask = FALSE, echo = FALSE)
+    example(name, character.only = TRUE, package = "RcppAlgos",
+            lib.loc = package_library, ask = FALSE, echo = FALSE)
 }
 stopifnot(length(tools::checkRd(file.path(package_source, "inst/NEWS.Rd"))) == 0L,
           length(tools::codoc(package = "RcppAlgos",
@@ -181,6 +181,44 @@ including `3^20` above the integer limit. Over `[49050, 69049]`, the first of
 two workers ends at `3^10`. The installed 2.10.5 returned 26244 there with
 two workers and 39366 with one. The corrected build returned 39366 in both
 cases and the complete vectors were identical.
+
+## Number-theory integration and help
+
+Use the isolated library, DLL check and two-worker cap in the integer-boundary
+recipe above. Replace its file list with the following and run the same
+`test_file()` loop:
+
+```r
+set.seed(104729)
+files <- c("testNumberTheoryIntegration.R", "testNumberTheoryIntegerBounds.R",
+           "testEulerPhiSieve.R", "testPrimeFactorizeSieve.R",
+           "testNumDivisorSieve.R", "testDivisorsSieve.R",
+           "testPrimeFactorize.R", "testDivisorsRcpp.R", "testIsPrimeRcpp.R")
+```
+
+Check the help and run the examples against that installation. Pass
+`character.only = TRUE` so `example()` looks up the value of the loop variable.
+
+```r
+lib <- normalizePath(args[1])
+topics <- c("eulerPhiSieve", "primeFactorizeSieve", "numDivisorSieve",
+            "divisorsSieve", "primeFactorize", "divisorsRcpp", "isPrimeRcpp")
+for (topic in topics) {
+    path <- help(topic, package = "RcppAlgos", lib.loc = lib)
+    stopifnot(length(path) == 1L, !length(tools::checkRd(utils:::.getHelpFile(path))))
+    example(topic, character.only = TRUE, package = "RcppAlgos",
+            lib.loc = lib, ask = FALSE, echo = FALSE, local = TRUE)
+}
+stopifnot(!length(tools::codoc(package = "RcppAlgos", lib.loc = lib)))
+```
+
+On December 11, 2026, an isolated ordinary build (`MAKEFLAGS=-j2`, macOS
+arm64, R 4.6.1) passed all 320 expectations, all seven help and example
+checks, and `codoc()`. The 30 integration expectations use direct enumeration
+on `1:1000`, signed and mixed inputs around the integer limit, vector inputs
+at `2^53 - 1`, fractional input rejection, and reversed bounds with an uneven
+two-worker split. The three bounded native divisor cases passed separately.
+No sanitizers, full package check or performance benchmarks were run.
 
 ## Full-suite timing and CRAN test workloads
 

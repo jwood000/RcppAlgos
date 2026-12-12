@@ -1,60 +1,63 @@
 \name{divisorsRcpp}
 \alias{divisorsRcpp}
 \title{
-Vectorized Factorization (Complete)
+List the Divisors of Each Number in a Vector
 }
 \description{
-Function for generating the complete factorization for a vector of numbers.
+Return the divisors of each number in \code{v} in increasing order.
 }
 \usage{
 divisorsRcpp(v, namedList = FALSE, nThreads = NULL)
 }
 \arguments{
-    \item{v}{Vector of integers or numeric values. Non-integral values will be coerced to whole numbers.}
-    \item{namedList}{Logical flag. If \code{TRUE} and the \code{length(v) > 1}, a named list is returned. The default is \code{FALSE}.}
+    \item{v}{An integer or numeric vector of whole numbers. Negative values
+    and zero are allowed. Fractional values are rejected.}
+    \item{namedList}{If \code{TRUE}, name the list by the values of
+    \code{v}. Ignored for a single input. The default is \code{FALSE}.}
     \item{nThreads}{Requested number of threads. The default is
     \code{NULL} for serial execution. Requests are capped by the available
     hardware and the useful work in the calculation. Small or simple cases
     may use fewer threads.}
 }
 \details{
-Efficient algorithm that builds on \code{\link{primeFactorize}} to generate the complete factorization of many numbers.
+The function uses the prime factorization of the absolute value
+(see \code{\link{primeFactorize}}). For each prime with exponent
+\eqn{a}, a divisor can contain that prime to any power from 0 to \eqn{a}.
+The function forms all such products and sorts them.
 }
 \value{
-    \itemize{
-        \item{Returns an unnamed vector if \code{length(v) == 1} regardless of the value of \code{namedList}. If \eqn{v < 2^{31}}{v < 2^31}, the class of the returned vector will be integer, otherwise the class will be numeric.}
-        \item{If \code{length(v) > 1}, a named/unnamed list of vectors will be returned. If \code{max(bound1, bound2)} \eqn{< 2^{31}}{< 2^31}, the class of each vector will be integer, otherwise the class will be numeric.}
-    }
+For a single input, an unnamed vector. Otherwise, a list in input order
+with one vector per element of \code{v}. Empty input gives an empty list.
+
+All result vectors have type \code{integer} if every absolute input value
+is at most \code{.Machine$integer.max}, and type \code{double} otherwise.
+
+A positive input gives all its positive divisors, including 1 and the
+input itself. A negative input gives both signs of every positive divisor
+of its absolute value. By convention, zero gives an empty vector.
 }
 \references{
-    \itemize{
-        \item{\href{https://en.wikipedia.org/wiki/Divisor}{Divisor}}
-        \item{\href{https://en.wikipedia.org/wiki/Double-precision_floating-point_format}{53-bit significand precision}}
-    }
+\itemize{
+\item \href{https://en.wikipedia.org/wiki/Divisor}{Divisor}
+\item \href{https://en.wikipedia.org/wiki/Double-precision_floating-point_format}{53-bit significand precision}
+}
 }
 \author{
 Joseph Wood
 }
 \note{
-The maximum value for each element in \eqn{v} is \eqn{2^{53} - 1}{2^53 - 1}.
+The maximum absolute input value is \eqn{2^{53} - 1}{2^53 - 1}.
+Check for missing values with \code{anyNA(v)} before calling: integer and
+logical missing values can currently be interpreted as \eqn{-2^{31}}{-2^31}.
 }
 \seealso{
-\code{\link{primeFactorize}}
+\code{\link{primeFactorize}}, \code{\link{divisorsSieve}},
+\code{\link{numDivisorSieve}}
 }
 \examples{
-## Get the complete factorization of a single number
-divisorsRcpp(10^8)
-
-## Or get the complete factorization of many numbers
-set.seed(29)
-myVec <- sample(-1000000:1000000, 1000)
-system.time(myFacs <- divisorsRcpp(myVec))
-
-## Return named list
-myFacsWithNames <- divisorsRcpp(myVec, namedList = TRUE)
-
-## Using nThreads
-system.time(divisorsRcpp(myVec, nThreads = 2))
+divisorsRcpp(12)  ## 1, 2, 3, 4, 6, 12
+divisorsRcpp(c(-6, 0, 1, 6), namedList = TRUE)
+divisorsRcpp(c(12, -2^31), nThreads = 2)  ## both vectors are doubles
 }
 \keyword{prime}
 \keyword{factor}

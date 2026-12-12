@@ -1,31 +1,40 @@
 \name{numDivisorSieve}
 \alias{numDivisorSieve}
 \title{
-Apply Divisor Function to Every Element in a Range
+Count Positive Divisors over an Interval
 }
 \description{
-Sieve that generates the number of divisors for every number between \code{bound1} and \code{bound2} (if supplied) or all numbers up to \code{bound1}. This is equivalent to applying the divisor function (often written as \eqn{\sigma(x)}) to every number in a given range.
+Count the positive divisors of each integer \eqn{n} in the interval.
+This count is denoted by \eqn{\tau(n)}{tau(n)} or \eqn{\sigma_0(n)}{sigma_0(n)}.
+For example, 12 has six positive divisors: 1, 2, 3, 4, 6 and 12.
 }
 \usage{
 numDivisorSieve(bound1, bound2 = NULL, namedVector = FALSE, nThreads = NULL)
 }
 \arguments{
-    \item{bound1}{Positive integer or numeric value.}
-    \item{bound2}{Positive integer or numeric value.}
-    \item{namedVector}{Logical flag. If \code{TRUE}, a named vector is returned. The default is \code{FALSE}.}
+    \item{bound1}{A single positive whole number.}
+    \item{bound2}{A second positive whole number, or \code{NULL} to use 1.
+    Both endpoints are included and may be supplied in either order.}
+    \item{namedVector}{If \code{TRUE}, name the result by the integers
+    in the interval. The default is \code{FALSE}.}
     \item{nThreads}{Requested number of threads. The default is
     \code{NULL} for serial execution. Requests are capped by the available
     hardware and the useful work in the calculation. Small or simple cases
     may use fewer threads.}
 }
 \details{
-Simple and efficient sieve that calculates the number of divisors for every number in a given range. This function is very useful when you need to calculate the number of divisors for many numbers.
+The sieve counts divisors without storing their lists. It accounts
+for 1 and the number itself first, counting just one divisor for 1.
 
-This algorithm benefits greatly from the fast integer division library 'libdivide'. The following is from \href{https://libdivide.com/}{https://libdivide.com/}:
-\itemize{\item{\dQuote{\emph{libdivide allows you to replace expensive integer divides with comparatively cheap multiplication and bitshifts. Compilers usually do this, but only when the divisor is known at compile time. libdivide allows you to take advantage of it at runtime. The result is that integer division can become faster - a lot faster.}}}}
+Let \eqn{S} be the integer part of the square root of the upper endpoint.
+For each proper divisor \eqn{d} from 2 through \eqn{S}, the sieve counts
+\eqn{d} and also counts its partner \eqn{n/d} if that partner exceeds
+\eqn{S}. Smaller partners are counted in their own iterations. This
+counts the square root of a perfect square exactly once.
 }
 \value{
-Returns a named/unnamed integer vector
+An integer vector of counts in order of increasing input, even when
+the upper endpoint exceeds \code{.Machine$integer.max}.
 }
 \author{
 Joseph Wood
@@ -35,36 +44,20 @@ The maximum allowed value is \eqn{2^{53} - 1}{2^53 - 1}.
 }
 \references{
 \itemize{
-\item{\href{https://en.wikipedia.org/wiki/Divisor_function}{Divisor function}}
-\item{\href{https://ridiculousfish.com/}{ridiculousfish (author of libdivide)}}
-\item{\href{https://github.com/ridiculousfish/libdivide}{github.com/ridiculousfish/libdivide}}
-\item{\href{https://en.wikipedia.org/wiki/Double-precision_floating-point_format}{53-bit significand precision}}}
+\item \href{https://en.wikipedia.org/wiki/Divisor_function}{Divisor function}
+\item \href{https://en.wikipedia.org/wiki/Double-precision_floating-point_format}{53-bit significand precision}
+}
+}
+\seealso{
+\code{\link{divisorsSieve}}, \code{\link{divisorsRcpp}}
 }
 \examples{
-## Generate some random data
-set.seed(8128)
-mySamp <- sample(10^6, 5*10^5)
-
-## Generate number of divisors for
-## every number less than a million
-system.time(mySigmas <- numDivisorSieve(10^6))
-
-## Now use result in algorithm
-for (s in mySamp) {
-    sSig <- mySigmas[s]
-    ## Continue algorithm
-}
-
-## Generating number of divisors for every
-## number in a range is no problem
-system.time(sigmaRange <- numDivisorSieve(10^13, 10^13 + 10^6))
-
-## Returning a named vector
-numDivisorSieve(10, 20, namedVector = TRUE)
 numDivisorSieve(10, namedVector = TRUE)
+numDivisorSieve(12, 10, namedVector = TRUE)
+numDivisorSieve(16, 16)  ## 5 divisors, including 4 just once
 
-## Using nThreads
-system.time(numDivisorSieve(1e5, 2e5, nThreads = 2))
+counts <- numDivisorSieve(20000, nThreads = 2)
+counts[12]  ## 6
 }
 \keyword{tau}
 \keyword{factor}
