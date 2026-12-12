@@ -1,5 +1,5 @@
 #include "NumbersUtils/PollardRhoUtils.h"
-#include <cmath>
+#include <cstdlib>
 
 template <typename T>
 void PrimeFacList(std::size_t m, std::size_t n,
@@ -60,24 +60,16 @@ std::vector<T> Factorize(std::vector<T> &factors) {
 
         std::vector<T> myFacs(numFacs);
 
-        for (std::size_t i = 0; i <= lengths[0]; ++i) {
-            myFacs[i] = static_cast<T>(std::pow(uniFacs[0], i));
-        }
-
-        if (numUni > 0) {
-            std::size_t fSz = 1;
-            T temp;
-
-            for (std::size_t j = 1; j <= numUni; ++j) {
-                fSz *= (lengths[j - 1] + 1);
-                for (std::size_t i = 1; i <= lengths[j]; ++i) {
-                    for (std::size_t k = 0, ind = (i * fSz); k < fSz; ++k, ++ind) {
-                        temp = static_cast<T>(std::pow(uniFacs[j], i));
-                        temp *= myFacs[k];
-                        myFacs[ind] = temp;
-                    }
-                }
+        myFacs[0] = 1;
+        std::size_t blockSize = 1;
+        for (std::size_t j = 0; j <= numUni; ++j) {
+            // Each block is the preceding block times p. Every product
+            // divides the input, so it fits the chosen result type exactly.
+            const std::size_t nextSize = blockSize * (lengths[j] + 1);
+            for (std::size_t k = blockSize; k < nextSize; ++k) {
+                myFacs[k] = myFacs[k - blockSize] * uniFacs[j];
             }
+            blockSize = nextSize;
         }
 
         std::sort(myFacs.begin(), myFacs.end());

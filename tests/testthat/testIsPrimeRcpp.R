@@ -48,6 +48,17 @@ test_that("primality agrees across the native and GMP dispatch boundary", {
     expect_identical(isPrimeRcpp(values, nThreads = 2), expected)
 })
 
+test_that("Lucas checks every distinct prime divisor of n - 1", {
+    ## Both factors exceed the trial table. For this composite, base 2
+    ## passes Miller-Rabin and the Lucas check for 2 but fails for 3:
+    ## 2^((n-1)/2) = -1 and 2^((n-1)/3) = 1 modulo n.
+    n <- 4261L * 8521L
+    ## The primes have n - 1 divisible by 2^25 and 2^23, respectively.
+    values <- c(167772161L, n, 998244353L)
+    expect_identical(isPrimeRcpp(values), c(TRUE, FALSE, TRUE))
+    expect_identical(primeFactorize(n), c(4261L, 8521L))
+})
+
 test_that("primality tests the final trial prime before the residual shortcut", {
     p <- 3989
     q <- 4001

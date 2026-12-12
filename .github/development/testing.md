@@ -238,6 +238,55 @@ sample positions and iterator indices. The integration tests distinguish
 these missing values from valid double `-2^31` inputs. The three updated
 help pages, examples and `codoc()` also passed.
 
+## Number-theory optimization checks
+
+On December 11, 2026, each change was timed separately against `7348508f`
+on macOS arm64 with R 4.6.1 and the same ordinary clang++ build flags.
+Each of ten pairs ran the installed R functions in fresh processes with
+alternating order. Each process checked `identical()` against the saved
+baseline result, warmed up, ran `gc()` and timed a batch with `Sys.time()`.
+Batch sizes were fixed per case using the baseline, targeting 25 ms.
+The table shows median milliseconds per call and the median of the paired
+percentage changes. Negative changes mean less elapsed time.
+
+| Call | Baseline ms | Changed ms | Change |
+| --- | ---: | ---: | ---: |
+| `isPrimeRcpp(mixed)` | 1.222 | 1.116 | −8.1% |
+| `isPrimeRcpp(primes)` | 1.322 | 0.736 | −44.9% |
+| `primeFactorize(mixed)` | 10.250 | 9.703 | −5.3% |
+| `eulerPhiSieve(1e6)` | 2.938 | 2.647 | −8.8% |
+| `eulerPhiSieve(200001, nThreads = 2)` | 0.531 | 0.536 | +1.6% |
+| `divisorsSieve(2, 50000)` | 11.828 | 11.913 | +0.1% |
+| `divisorsSieve(1e12, 1e12 + 100)` | 8.480 | 1.444 | −82.9% |
+| `divisorsSieve(2147483647, 2147483647)` | 0.113 | 0.066 | −41.7% |
+| `divisorsRcpp(1:4096)` | 2.183 | 2.078 | −5.5% |
+| `divisorsRcpp(powers)` | 0.632 | 0.571 | −9.6% |
+
+```r
+mixed <- as.integer(9e8 + seq_len(10000L))
+primes <- rep(as.integer(c(167772161, 469762049, 754974721, 998244353)), 128L)
+powers <- rep(as.integer(c(2^30, 3^19, 5^13, 7^10)), 256L)
+```
+
+The primes deliberately have many repeated factors in `p - 1`. For the
+divisor sieve, skipping divider construction when no multiple exists
+accounted for the sparse interval gains. Incrementing the quotient as
+well gave 1.451 ms on the 101-value interval and no consistent advantage
+on denser intervals. Large double divisor inputs showed little timing change.
+
+Serial totients starting at 1 save one residual per result (4,000,000 bytes
+of vector storage at one million). In a 12-pair follow-up, the combined
+build took 1.5% longer with two workers at 200,001 values, was about even at
+one million and took 7.9% less time serially at one million. Restoring the
+first worker's residual writes did not remove the small slowdown.
+
+The clean combined build matched all 21 baseline cases and passed 324
+expectations in the [nine focused files](#number-theory-integration-and-help)
+and all three [native boundary cases](#divisor-sieve-square-boundaries).
+Additional checks compared primality and factorization to direct trial
+division on 643 inputs and checked totients at 19,999, 20,000 and 20,001
+values with one and two requested workers.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

@@ -14,13 +14,11 @@ namespace MotleyPrimes {
         const T n = static_cast<T>(retN);
         const T myRange = (n - m) + 1;
 
-        for (T i = 0; i < myRange; ++i) {
-            const T myNum = m + i;
-            EulerPhis[offsetStrt + i] = static_cast<U>(myNum);
-            numSeq[offsetStrt + i] = myNum;
-        }
-
         if (m < 2) {
+            for (T i = 0; i < myRange; ++i) {
+                EulerPhis[i] = static_cast<U>(m + i);
+            }
+
             bool tempPar = false;
             std::vector<T> fullPrimes;
             const std::int_fast64_t intMin = static_cast<std::int_fast64_t>(m);
@@ -37,7 +35,16 @@ namespace MotleyPrimes {
                     EulerPhis[j] -= static_cast<U>(myNum);
                 }
             }
-        } else if (n > 3) {
+            return;
+        }
+
+        for (T i = 0; i < myRange; ++i) {
+            const T myNum = m + i;
+            EulerPhis[offsetStrt + i] = static_cast<U>(myNum);
+            numSeq[offsetStrt + i] = myNum;
+        }
+
+        if (n > 3) {
             typename std::vector<T>::const_iterator p;
             const T sqrtBound = static_cast<T>(std::sqrt(static_cast<double>(retN)));
             const T offsetRange = myRange + offsetStrt;

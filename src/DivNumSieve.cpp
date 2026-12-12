@@ -100,6 +100,7 @@ void DivisorsSieve(T m, U retN, T offsetStrt,
 
         for (T i = 2; i <= sqrtBound; ++i) {
             const T myStart = getStartingIndex(m, i);
+            if (myStart >= myRange) continue;
             const libdivide::divider<T> fastDiv(i);
 
             for (std::int64_t j = static_cast<std::int64_t>(myStart) + offsetStrt,

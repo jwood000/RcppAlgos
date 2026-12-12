@@ -24,6 +24,12 @@ void MotleyMain(T myMin, U myMax, bool IsEuler,
         if ((myRange / nThreads) < 10000) nThreads = myRange / 10000;
     }
 
+    // Only chunks starting above 1 need residuals. Parallel chunks use
+    // offsets into one shared vector, even when the first starts at 1.
+    if (IsEuler && (Parallel || myMin > 1)) {
+        numSeq.resize(myRange);
+    }
+
     std::vector<T> primes;
     int sqrtBound = std::sqrt(static_cast<double>(myMax));
     PrimeSieve::sqrtBigPrimes(sqrtBound, false, true, true, primes);
@@ -82,7 +88,7 @@ SEXP GlueMotley(T myMin, U myMax, bool IsEuler,
     if (IsEuler) {
         if (std::is_integral<U>::value) {
             std::vector<std::vector<int>> tempList;
-            std::vector<int> numSeq(myRange);
+            std::vector<int> numSeq;
             cpp11::r_vector<int> EulerPhis(Rf_allocVector(INTSXP, myRange));
             int* ptrEuler = INTEGER(EulerPhis);
 
@@ -100,7 +106,7 @@ SEXP GlueMotley(T myMin, U myMax, bool IsEuler,
             return EulerPhis;
         } else {
             std::vector<std::vector<std::int64_t>> tempList;
-            std::vector<std::int64_t> numSeq(myRange);
+            std::vector<std::int64_t> numSeq;
             cpp11::r_vector<double> EulerPhis(Rf_allocVector(REALSXP, myRange));
             double* ptrEuler = REAL(EulerPhis);
 

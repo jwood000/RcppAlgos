@@ -54,6 +54,17 @@ test_that("divisorsRcpp generates correct numbers", {
     options(scipen = 0)
 })
 
+test_that("divisors include every combination of prime powers", {
+    small <- sort(as.integer(outer(2^(0:12), 3^(0:7), "*")))
+    expect_identical(divisorsRcpp(2^12 * 3^7), small)
+
+    ## Include odd and even divisors in a product above 2^52.
+    wide <- outer(2^(0:20), 3^(0:16), "*")
+    wide <- sort(as.vector(outer(wide, 5^(0:3), "*")))
+    n <- 2^20 * 3^16 * 5^3
+    expect_identical(divisorsRcpp(c(n, -n)), list(wide, c(-rev(wide), wide)))
+})
+
 test_that("divisors remain complete across the trial prime table boundary", {
     p <- 3989
     q <- 4001
