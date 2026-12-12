@@ -47,3 +47,31 @@ test_that("primality agrees across the native and GMP dispatch boundary", {
     expect_identical(isPrimeRcpp(values, nThreads = 1), expected)
     expect_identical(isPrimeRcpp(values, nThreads = 2), expected)
 })
+
+test_that("primality tests the final trial prime before the residual shortcut", {
+    p <- 3989
+    q <- 4001
+    p2 <- p * p
+    q2 <- q * q
+
+    ## These odd multiples of 3989 lie below 4001^2 and must be rejected
+    ## before treating a residual below that threshold as prime.
+    small <- as.integer(c(p, q, p2, q2, p * q,
+                          p * 4003, p * 4007, p * 4013, 2 * p2))
+    large <- c(p, q, p2 * p, q2 * q, p2 * p2, 6 * p2 * p)
+
+    for (values in list(small, large)) {
+        expected <- c(TRUE, TRUE, rep(FALSE, length(values) - 2L))
+
+        for (i in seq_along(values)) {
+            expect_identical(
+                isPrimeRcpp(values[i], nThreads = 1L),
+                expected[i], info = as.character(values[i])
+            )
+        }
+
+        for (threads in c(1L, 2L)) {
+            expect_identical(isPrimeRcpp(values, nThreads = threads), expected)
+        }
+    }
+})

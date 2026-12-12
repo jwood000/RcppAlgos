@@ -111,6 +111,31 @@ marking increments were checked by source review. This validation concerns
 integer-boundary arithmetic, not the separate known large-bound square-root
 rounding or totient prime-power endpoint defects.
 
+## Trial-prime endpoint checks
+
+Use the same isolated installation and two-worker cap as above, replacing the
+focused file list with:
+
+```r
+files <- c("testPrimeFactorize.R", "testIsPrimeRcpp.R",
+           "testDivisorsRcpp.R", "testNumberTheoryIntegerBounds.R")
+```
+
+On December 10, 2026, a fresh ordinary build with `MAKEFLAGS=-j2` passed all
+208 expectations on macOS arm64 / R 4.6.1, with no compiler warnings, test
+failures, errors, warnings, or skips. This includes 54 new trial-table endpoint
+expectations and the 87 integer-boundary expectations above. The new cases
+check exact factors, primality, complete sorted divisors, integer/double output,
+signed factorization/divisors, singletons, and one/two-worker vectors.
+
+The trial loops now process the current prime before checking whether another
+gap exists, so 3989 is tested and all its multiplicity is removed. The retained
+regressions include `3989^2`, `3989^3`, and `3989^2 * 4001`; the last case also
+checks the previously missing divisors 4001 and `3989^2`. A separate bounded
+trial-division check verified that the gap table contains every prime through
+3989 and that the first omitted prime is 4001. No sanitizers, crash probes,
+full package check, or benchmarks were run.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

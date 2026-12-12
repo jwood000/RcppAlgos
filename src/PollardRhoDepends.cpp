@@ -143,14 +143,23 @@ void IsPrimeVec(std::size_t m, std::size_t n,
                 primeTest[j] = false;
         } else {
             int p = 3;
-            for (std::size_t i = 1; i < primesDiffPR.size();) {
+            // Test the final table prime before exhausting the gap array.
+            for (std::size_t i = 1;;) {
                 if ((testVal % p) != 0) {
-                    p += primesDiffPR[i++];
-                    if (testVal < (p * p))
+                    if (i == primesDiffPR.size()) {
                         break;
+                    }
+
+                    p += primesDiffPR[i++];
+
+                    if (testVal < (p * p)) {
+                        break;
+                    }
                 } else {
-                    if (testVal > p)
+                    if (testVal > p) {
                         primeTest[j] = false;
+                    }
+
                     break;
                 }
             }

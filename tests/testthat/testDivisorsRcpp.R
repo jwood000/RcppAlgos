@@ -53,3 +53,59 @@ test_that("divisorsRcpp generates correct numbers", {
     expect_equal(divisorsRcpp(mySample), divisorsRcpp(mySample, nThreads = 2))
     options(scipen = 0)
 })
+
+test_that("divisors remain complete across the trial prime table boundary", {
+    p <- 3989
+    q <- 4001
+    p2 <- p * p
+    p3 <- p2 * p
+    p4 <- p3 * p
+    q2 <- q * q
+    q3 <- q2 * q
+    pCubeDivisors <- c(1, p, p2, p3)
+    twiceQCubeDivisors <- c(1, 2, q, 2 * q, q2, 2 * q2, q3, 2 * q3)
+
+    ## The p^2*q case must include q and p^2. Treating p*q as a prime
+    ## residual after a single division by p would omit both divisors.
+    cases <- list(
+        list(
+            values = as.integer(c(p2, q2, -p2, 2 * p2)),
+            expected = lapply(list(
+                c(1, p, p2), c(1, q, q2),
+                c(-p2, -p, -1, 1, p, p2),
+                c(1, 2, p, 2 * p, p2, 2 * p2)
+            ), as.integer)
+        ),
+        list(
+            values = c(p3, p4, q3, p2 * q, p * q2, 6 * p3, -p3, -2 * q3),
+            expected = list(
+                pCubeDivisors,
+                c(1, p, p2, p3, p4),
+                c(1, q, q2, q3),
+                c(1, p, q, p2, p * q, p2 * q),
+                c(1, p, q, p * q, q2, p * q2),
+                c(1, 2, 3, 6, p, 2 * p, 3 * p, 6 * p,
+                  p2, 2 * p2, 3 * p2, 6 * p2,
+                  p3, 2 * p3, 3 * p3, 6 * p3),
+                c(-rev(pCubeDivisors), pCubeDivisors),
+                c(-rev(twiceQCubeDivisors), twiceQCubeDivisors)
+            )
+        )
+    )
+
+    for (case in cases) {
+        for (i in seq_along(case$values)) {
+            expect_identical(
+                divisorsRcpp(case$values[i], nThreads = 1L),
+                case$expected[[i]], info = as.character(case$values[i])
+            )
+        }
+
+        for (threads in c(1L, 2L)) {
+            expect_identical(
+                divisorsRcpp(case$values, nThreads = threads),
+                case$expected
+            )
+        }
+    }
+})
