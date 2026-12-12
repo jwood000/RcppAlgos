@@ -11,7 +11,8 @@ primeFactorize(v, namedList = FALSE, nThreads = NULL)
 }
 \arguments{
     \item{v}{An integer or numeric vector of whole numbers. Negative values
-    and zero are allowed. Fractional values are rejected.}
+    and zero are allowed. Fractional values, \code{NA} and \code{NaN}
+    are rejected.}
     \item{namedList}{If \code{TRUE}, name the list by the values of
     \code{v}. Ignored for a single input. The default is \code{FALSE}.}
     \item{nThreads}{Requested number of threads. The default is
@@ -52,8 +53,6 @@ Joseph Wood
 }
 \note{
 The maximum absolute input value is \eqn{2^{53} - 1}{2^53 - 1}.
-Check for missing values with \code{anyNA(v)} before calling: integer and
-logical missing values can currently be interpreted as \eqn{-2^{31}}{-2^31}.
 }
 \seealso{
 \code{\link{primeFactorizeSieve}}, \code{\link{divisorsRcpp}},

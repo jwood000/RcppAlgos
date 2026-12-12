@@ -220,6 +220,24 @@ at `2^53 - 1`, fractional input rejection, and reversed bounds with an uneven
 two-worker split. The three bounded native divisor cases passed separately.
 No sanitizers, full package check or performance benchmarks were run.
 
+## Missing values in vector arguments
+
+Use the same isolated build and two-worker cap as the number-theory
+integration checks, with the following file list:
+
+```r
+files <- c("testErrors.R", "testNumberTheoryIntegration.R",
+           "testPrimeFactorize.R", "testDivisorsRcpp.R", "testIsPrimeRcpp.R",
+           "testNumericConstraints.R", "testCombPermSample.R")
+```
+
+On December 11, 2026, the ordinary macOS arm64 / R 4.6.1 build passed all
+1,041 expectations without warnings or skips. The 21 new checks exercise
+typed missing values in the three vector functions, a constraint limit,
+sample positions and iterator indices. The integration tests distinguish
+these missing values from valid double `-2^31` inputs. The three updated
+help pages, examples and `codoc()` also passed.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

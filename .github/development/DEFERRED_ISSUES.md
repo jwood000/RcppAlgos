@@ -2,7 +2,7 @@
 
 ## Signed factorization interprets integer and logical NA as -2^31
 
-Status: Confirmed; follow-up needed in shared input conversion
+Status: Fix implemented and approved for commit by the maintainer
 Discovered during: Number-theory integration checks, December 11, 2026
 
 On an ordinary build of `1438c459`, both `primeFactorize(NA_integer_)` and
@@ -15,9 +15,16 @@ concerned zero-length vectors, a different case.
 missing-value sentinel into a double before `convertVector()` in
 `src/StdConvert.cpp` checks for missing values. The numeric check now sees
 a finite negative number, which `src/PollardRhoContainer.cpp` accepts for
-signed factorization and divisor generation. Check missingness in the
-original representation and review other shared callers. Preserve genuine
-double input `-2^31` and test it alongside missing integer and logical values.
+signed factorization and divisor generation. This also affected signed
+constraint limits: `comboGeneral(5, 2, constraintFun = "sum", comparisonFun = "<",
+limitConstraints = NA_integer_)` returned zero rows instead of an error.
+
+`convertVector()` now selects the integer missing-value check for integer
+and logical inputs, even when the destination is numeric. Double inputs
+keep their existing validation, including valid `-2^31` in signed numeric
+vectors. The lower-level copy in `GetVec<double>()` is unchanged because
+other callers preserve or filter missing source data. See the
+[focused checks](testing.md#missing-values-in-vector-arguments).
 
 ## Empty group sizes can crash during group preparation
 

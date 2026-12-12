@@ -10,7 +10,8 @@ Test each positive whole number in \code{v} for primality.
 isPrimeRcpp(v, namedVector = FALSE, nThreads = NULL)
 }
 \arguments{
-    \item{v}{An integer or numeric vector of positive whole numbers.}
+    \item{v}{An integer or numeric vector of positive whole numbers.
+    Fractional values, \code{NA} and \code{NaN} are rejected.}
     \item{namedVector}{If \code{TRUE}, name the result by the values of
     \code{v}. The default is \code{FALSE}.}
     \item{nThreads}{Requested number of threads. The default is
