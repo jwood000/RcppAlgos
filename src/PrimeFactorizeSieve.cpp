@@ -15,31 +15,22 @@ namespace MotleyPrimes {
         // Initialization and marking cursors may advance past the final value.
         std::int64_t myNum = m;
 
-        const double myLogN = std::log(static_cast<double>(n));
-
         if (n > 3) {
             std::vector<std::uint8_t> myMemory(myRange, 1u);
             const T sqrtBound = std::sqrt(static_cast<double>(retN));
 
+            // Both passes visit p, p^2, ... through n. Check before
+            // multiplying so the next power always fits in T.
             for (auto p = primes.cbegin(); (*p) <= sqrtBound; ++p) {
-                const std::size_t limit = myLogN / std::log(static_cast<double>(*p));
+                const T maxBase = n / *p;
+                T myStep = 1;
+                while (myStep <= maxBase) {
+                    myStep *= *p;
+                    const T myStart = m < 2 ? myStep - 1 :
+                        getStartIndexPowP(m, myStep, *p);
 
-                if (m < 2) {
-                    for (std::size_t i = 1; i <= limit; ++i) {
-                        const T myStep = static_cast<T>(std::pow(*p, i));
-
-                        for (std::int64_t j = (myStep - 1); j < n; j += myStep) {
-                            ++myMemory[j];
-                        }
-                    }
-                } else {
-                    for (std::size_t i = 1; i <= limit; ++i) {
-                        const T myStep = static_cast<T>(std::pow(*p, i));
-
-                        for (std::int64_t j = getStartIndexPowP(m, myStep, *p);
-                             j < myRange; j += myStep) {
-                            ++myMemory[j];
-                        }
+                    for (std::int64_t j = myStart; j < myRange; j += myStep) {
+                        ++myMemory[j];
                     }
                 }
             }
@@ -62,39 +53,21 @@ namespace MotleyPrimes {
                 it2d->push_back(static_cast<T>(myNum));
             }
 
-            if (m < 2) {
-                for (auto p = primes.cbegin(); (*p) <= sqrtBound; ++p) {
-                    const std::size_t limit = myLogN / std::log(static_cast<double>(*p));
-                    const libdivide::divider<T> fastDiv(*p);
+            const T offsetRange = myRange + offsetStrt;
+            for (auto p = primes.cbegin(); (*p) <= sqrtBound; ++p) {
+                const T maxBase = n / *p;
+                const libdivide::divider<T> fastDiv(*p);
+                T myStep = 1;
+                while (myStep <= maxBase) {
+                    myStep *= *p;
+                    const T start = m < 2 ? myStep - 1 :
+                        getStartIndexPowP(m, myStep, *p);
+                    const std::int64_t myStart = static_cast<std::int64_t>(offsetStrt) + start;
 
-                    for (std::size_t i = 1; i <= limit; ++i) {
-                        const T myStep = static_cast<T>(std::pow(*p, i));
-
-                        for (std::int64_t j = (myStep - 1); j < n; j += myStep) {
-                            if (primeList[j].back() > *p) {
-                                primeList[j].back() /= fastDiv;
-                                primeList[j].insert(primeList[j].end() - 1, *p);
-                            }
-                        }
-                    }
-                }
-            } else {
-                const T offsetRange = myRange + offsetStrt;
-
-                for (auto p = primes.cbegin(); (*p) <= sqrtBound; ++p) {
-                    const std::size_t limit = myLogN / std::log(static_cast<double>(*p));
-                    const libdivide::divider<T> fastDiv(*p);
-
-                    for (std::size_t i = 1; i <= limit; ++i) {
-                        const T myStep = static_cast<T>(std::pow(*p, i));
-                        const std::int64_t myStart = static_cast<std::int64_t>(offsetStrt) +
-                            getStartIndexPowP(m, myStep, *p);
-
-                        for (std::int64_t j = myStart; j < offsetRange; j += myStep) {
-                            if (primeList[j].back() > *p) {
-                                primeList[j].back() /= fastDiv;
-                                primeList[j].insert(primeList[j].end() - 1, *p);
-                            }
+                    for (std::int64_t j = myStart; j < offsetRange; j += myStep) {
+                        if (primeList[j].back() > *p) {
+                            primeList[j].back() /= fastDiv;
+                            primeList[j].insert(primeList[j].end() - 1, *p);
                         }
                     }
                 }

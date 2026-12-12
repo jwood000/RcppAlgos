@@ -136,6 +136,25 @@ trial-division check verified that the gap table contains every prime through
 3989 and that the first omitted prime is 4001. No sanitizers, crash probes,
 full package check, or benchmarks were run.
 
+## Prime-power endpoint checks
+
+Use the isolated installation and two-worker cap from the integer-boundary
+checks with:
+
+```r
+files <- c("testEulerPhiSieve.R", "testPrimeFactorizeSieve.R",
+           "testNumberTheoryIntegerBounds.R")
+```
+
+On December 11, 2026, an ordinary isolated build with `MAKEFLAGS=-j2` passed
+all 130 expectations on macOS arm64 / R 4.6.1, with no compiler warnings,
+test failures, errors, warnings, or skips. The 15 new expectations check
+totients and factor multiplicities at prime powers and neighboring values,
+including `3^20` above the integer limit. Over `[49050, 69049]`, the first of
+two workers ends at `3^10`. The installed 2.10.5 returned 26244 there with
+two workers and 39366 with one. The corrected build returned 39366 in both
+cases and the complete vectors were identical.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

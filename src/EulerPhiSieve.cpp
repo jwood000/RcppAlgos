@@ -14,7 +14,6 @@ namespace MotleyPrimes {
         const T n = static_cast<T>(retN);
         const T myRange = (n - m) + 1;
 
-        const double myLogN = std::log(static_cast<double>(n));
         for (T i = 0; i < myRange; ++i) {
             const T myNum = m + i;
             EulerPhis[offsetStrt + i] = static_cast<U>(myNum);
@@ -44,7 +43,6 @@ namespace MotleyPrimes {
             const T offsetRange = myRange + offsetStrt;
 
             for (p = primes.cbegin(); (*p) <= sqrtBound; ++p) {
-                const std::size_t limit = static_cast<std::size_t>(myLogN / std::log(*p));
                 const std::int64_t myStart = static_cast<std::int64_t>(offsetStrt) +
                     getStartIndexPowP(m, *p, *p);
                 const libdivide::divider<T> fastDiv(*p);
@@ -56,8 +54,12 @@ namespace MotleyPrimes {
                     EulerPhis[j] -= static_cast<U>(myNum);
                 }
 
-                for (std::size_t i = 2; i <= limit; ++i) {
-                    const T myStep = static_cast<T>(std::pow(*p, i));
+                // The first pass already applied the totient correction.
+                // Strip every remaining copy of p, including when n is p^k.
+                const T maxBase = n / *p;
+                T myStep = *p;
+                while (myStep <= maxBase) {
+                    myStep *= *p;
                     const std::int64_t myStart = static_cast<std::int64_t>(offsetStrt) +
                         getStartIndexPowP(m, myStep, *p);
 
