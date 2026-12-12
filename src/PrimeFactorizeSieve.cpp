@@ -12,7 +12,8 @@ namespace MotleyPrimes {
 
         const T n = retN;
         const T myRange = (n - m) + 1;
-        T myNum = m;
+        // Initialization and marking cursors may advance past the final value.
+        std::int64_t myNum = m;
 
         const double myLogN = std::log(static_cast<double>(n));
 
@@ -27,7 +28,7 @@ namespace MotleyPrimes {
                     for (std::size_t i = 1; i <= limit; ++i) {
                         const T myStep = static_cast<T>(std::pow(*p, i));
 
-                        for (T j = (myStep - 1); j < n; j += myStep) {
+                        for (std::int64_t j = (myStep - 1); j < n; j += myStep) {
                             ++myMemory[j];
                         }
                     }
@@ -35,7 +36,7 @@ namespace MotleyPrimes {
                     for (std::size_t i = 1; i <= limit; ++i) {
                         const T myStep = static_cast<T>(std::pow(*p, i));
 
-                        for (T j = getStartIndexPowP(m, myStep, *p);
+                        for (std::int64_t j = getStartIndexPowP(m, myStep, *p);
                              j < myRange; j += myStep) {
                             ++myMemory[j];
                         }
@@ -58,7 +59,7 @@ namespace MotleyPrimes {
 
             for (; it2d != itEnd; ++it2d, ++myNum, ++myMalloc) {
                 it2d->reserve(*myMalloc);
-                it2d->push_back(myNum);
+                it2d->push_back(static_cast<T>(myNum));
             }
 
             if (m < 2) {
@@ -69,7 +70,7 @@ namespace MotleyPrimes {
                     for (std::size_t i = 1; i <= limit; ++i) {
                         const T myStep = static_cast<T>(std::pow(*p, i));
 
-                        for (T j = (myStep - 1); j < n; j += myStep) {
+                        for (std::int64_t j = (myStep - 1); j < n; j += myStep) {
                             if (primeList[j].back() > *p) {
                                 primeList[j].back() /= fastDiv;
                                 primeList[j].insert(primeList[j].end() - 1, *p);
@@ -86,9 +87,10 @@ namespace MotleyPrimes {
 
                     for (std::size_t i = 1; i <= limit; ++i) {
                         const T myStep = static_cast<T>(std::pow(*p, i));
-                        const T myStart = offsetStrt + getStartIndexPowP(m, myStep, *p);
+                        const std::int64_t myStart = static_cast<std::int64_t>(offsetStrt) +
+                            getStartIndexPowP(m, myStep, *p);
 
-                        for (T j = myStart; j < offsetRange; j += myStep) {
+                        for (std::int64_t j = myStart; j < offsetRange; j += myStep) {
                             if (primeList[j].back() > *p) {
                                 primeList[j].back() /= fastDiv;
                                 primeList[j].insert(primeList[j].end() - 1, *p);
@@ -106,7 +108,7 @@ namespace MotleyPrimes {
             }
 
             for (int i = strt; i < myRange; ++i, ++myNum) {
-                primeList[i].push_back(myNum);
+                primeList[i].push_back(static_cast<T>(myNum));
             }
         }
     }

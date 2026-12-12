@@ -15,11 +15,10 @@ namespace MotleyPrimes {
         const T myRange = (n - m) + 1;
 
         const double myLogN = std::log(static_cast<double>(n));
-        U retNum = static_cast<U>(m);
-
-        for (std::size_t i = offsetStrt; retNum <= retN; ++retNum, ++i) {
-            EulerPhis[i] = retNum;
-            numSeq[i] = static_cast<T>(retNum);
+        for (T i = 0; i < myRange; ++i) {
+            const T myNum = m + i;
+            EulerPhis[offsetStrt + i] = static_cast<U>(myNum);
+            numSeq[offsetStrt + i] = myNum;
         }
 
         if (m < 2) {
@@ -32,7 +31,8 @@ namespace MotleyPrimes {
 
             for (auto p: fullPrimes) {
                 const libdivide::divider<T> fastDiv(p);
-                for (T j = (p - 1); j < n; j += p) {
+                // The final marking step can pass the integer output limit.
+                for (std::int64_t j = (p - 1); j < n; j += p) {
                     T myNum = static_cast<T>(EulerPhis[j]);
                     myNum /= fastDiv;
                     EulerPhis[j] -= static_cast<U>(myNum);
@@ -45,10 +45,11 @@ namespace MotleyPrimes {
 
             for (p = primes.cbegin(); (*p) <= sqrtBound; ++p) {
                 const std::size_t limit = static_cast<std::size_t>(myLogN / std::log(*p));
-                const T myStart = offsetStrt + getStartIndexPowP(m, *p, *p);
+                const std::int64_t myStart = static_cast<std::int64_t>(offsetStrt) +
+                    getStartIndexPowP(m, *p, *p);
                 const libdivide::divider<T> fastDiv(*p);
 
-                for (T j = myStart; j < offsetRange; j += *p) {
+                for (std::int64_t j = myStart; j < offsetRange; j += *p) {
                     numSeq[j] /= fastDiv;
                     T myNum = static_cast<T>(EulerPhis[j]);
                     myNum /= fastDiv;
@@ -57,9 +58,10 @@ namespace MotleyPrimes {
 
                 for (std::size_t i = 2; i <= limit; ++i) {
                     const T myStep = static_cast<T>(std::pow(*p, i));
-                    const T myStart = offsetStrt + getStartIndexPowP(m, myStep, *p);
+                    const std::int64_t myStart = static_cast<std::int64_t>(offsetStrt) +
+                        getStartIndexPowP(m, myStep, *p);
 
-                    for (T j = myStart; j < offsetRange; j += myStep) {
+                    for (std::int64_t j = myStart; j < offsetRange; j += myStep) {
                         numSeq[j] /= fastDiv;
                     }
                 }

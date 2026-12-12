@@ -72,6 +72,45 @@ validation. Run broader package checks when the change's scope warrants them;
 record their actual results separately. Examples and `codoc` check interface and
 documentation consistency, not performance or race freedom.
 
+## Integer-boundary sieve checks
+
+After preparing and installing the source snapshot as above, the focused
+ordinary-build checks for sieve integer boundaries are:
+
+```sh
+Rscript --vanilla - "$package_library" "$package_source" <<'RS'
+args <- commandArgs(TRUE)
+.libPaths(c(normalizePath(args[1]), .libPaths()))
+library(RcppAlgos)
+dll <- normalizePath(getLoadedDLLs()[["RcppAlgos"]][["path"]])
+stopifnot(startsWith(dll, paste0(normalizePath(args[1]), "/")))
+pkgEnv <- get("pkgEnv", asNamespace("RcppAlgos"))
+pkgEnv$maxThreads <- min(pkgEnv$maxThreads, 2L)
+files <- c("testNumberTheoryIntegerBounds.R", "testEulerPhiSieve.R",
+           "testPrimeFactorizeSieve.R", "testDivisorsSieve.R",
+           "testNumDivisorSieve.R")
+for (file in files) {
+    testthat::test_file(file.path(args[2], "tests/testthat", file),
+                       reporter = "summary", stop_on_failure = TRUE,
+                       package = "RcppAlgos", load_package = "installed")
+}
+RS
+```
+
+On December 10, 2026, an isolated build of the working source with
+`MAKEFLAGS=-j2` passed all 146 expectations on macOS arm64 / R 4.6.1, with no
+compiler warnings or final test failures, errors, warnings, or skips. The
+87 boundary expectations check independent values, types, names, reversed
+bounds, and worker offsets around `INT_MAX`. A 200,000-entry count-only case
+covers an intermediate offset sum that exceeds `INT_MAX` before subtraction.
+The four existing sieve test files contribute the other 59 expectations.
+
+No sanitizers, crash probes, full package check, or performance benchmark were
+run. Full-prefix allocations near `INT_MAX` were not attempted; their terminal
+marking increments were checked by source review. This validation concerns
+integer-boundary arithmetic, not the separate known large-bound square-root
+rounding or totient prime-power endpoint defects.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

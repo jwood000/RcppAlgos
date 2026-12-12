@@ -23,8 +23,11 @@ void NumDivisorsSieve(T m, T n, T offsetStrt, U* numFacs) {
     const T sqrtBound = static_cast<T>(std::sqrt(n));
 
     for (T i = 2; i <= sqrtBound; ++i) {
-        const T myNum = offsetStrt + (i * sqrtBound) - m;
-        T j = offsetStrt + getStartingIndex(m, i);
+        // Intermediate positions and final steps can exceed the output limit.
+        const std::int64_t myNum = static_cast<std::int64_t>(offsetStrt) +
+            (static_cast<std::int64_t>(i) * sqrtBound) - m;
+        std::int64_t j = static_cast<std::int64_t>(offsetStrt) +
+            getStartingIndex(m, i);
 
         for (; j <= myNum; j += i) {
             ++numFacs[j];
@@ -70,18 +73,17 @@ void DivisorsSieve(T m, U retN, T offsetStrt,
 
         MyDivList[0].push_back(1);
 
-        for (T i = 2; i <= n; ++i) {
-            for (T j = i; j <= n; j += i) {
+        for (std::int64_t i = 2; i <= n; ++i) {
+            for (std::int64_t j = i; j <= n; j += i) {
                 MyDivList[j - 1].push_back(static_cast<U>(i));
             }
         }
     } else {
-        U numRet = m;
         std::vector<int> begIndex(myRange, 0);
 
-        for (std::size_t i = 0; it2d < itEnd; ++it2d, ++i, ++numRet) {
+        for (std::size_t i = 0; it2d < itEnd; ++it2d, ++i) {
             it2d->resize(myMemory[i]);
-            it2d->back() = numRet;
+            it2d->back() = static_cast<U>(m) + static_cast<U>(i);
             it2d->front() = 1;
             --myMemory[i];
         }
@@ -93,9 +95,11 @@ void DivisorsSieve(T m, U retN, T offsetStrt,
             const T myStart = getStartingIndex(m, i);
             const libdivide::divider<T> fastDiv(i);
 
-            for (T j = myStart + offsetStrt, myNum = m + myStart,
-                     memInd = myStart; j < offsetRange; j += i, myNum += i, memInd += i) {
+            for (std::int64_t j = static_cast<std::int64_t>(myStart) + offsetStrt,
+                     memInd = myStart; j < offsetRange; j += i, memInd += i) {
 
+                // Form an absolute value only for an index inside this chunk.
+                const T myNum = m + static_cast<T>(memInd);
                 MyDivList[j][++begIndex[memInd]] = static_cast<U>(i);
                 const T testNum = myNum / fastDiv;
 

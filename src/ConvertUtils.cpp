@@ -1,12 +1,14 @@
 #include "CppConvert/ConvertUtils.h"
-#include <numeric>
 
 namespace CppConvert {
 
     template <typename T>
     void SetNames(SEXP res, T myMin, T myMax) {
         cpp11::writable::r_vector<T> myNames((myMax - myMin) + 1);
-        std::iota(myNames.begin(), myNames.end(), myMin);
+        // Do not increment an integer value beyond an INT_MAX endpoint.
+        for (R_xlen_t i = 0; i < myNames.size(); ++i) {
+            myNames[i] = myMin + static_cast<T>(i);
+        }
         Rf_setAttrib(res, R_NamesSymbol, myNames);
     }
 
