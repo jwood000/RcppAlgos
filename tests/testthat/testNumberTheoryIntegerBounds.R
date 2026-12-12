@@ -138,3 +138,26 @@ test_that("divisor counts allow wide intermediate positions at INT_MAX", {
     expect_identical(parallel, serial)
     expect_identical(serial[indices], expected)
 })
+
+test_that("divisor sieves count a square root once at the chunk boundary", {
+    ## Use known factorizations on both sides of 65536^2, so the reference
+    ## needs neither a square-root estimate nor another sieve.
+    square <- 2^32
+    below <- Reduce(function(d, p) c(d, d * p),
+                    c(3, 5, 17, 257, 65537), init = 1)
+    expected <- list(sort(below), 2^(0:32), c(1, 641, 6700417, square + 1))
+    counts <- lengths(expected)
+
+    for (i in 1:3) {
+        upper <- square - 2 + i
+        expect_identical(numDivisorSieve(square - 1, upper), counts[1:i])
+        expect_identical(divisorsSieve(square - 1, upper), expected[1:i])
+    }
+
+    ## With two workers the first chunk ends just before the square.
+    lower <- square - 10000
+    upper <- square + 9999
+    indices <- 10000:10002
+    expect_identical(numDivisorSieve(lower, upper, nThreads = 2L)[indices], counts)
+    expect_identical(divisorsSieve(lower, upper, nThreads = 2L)[indices], expected)
+})

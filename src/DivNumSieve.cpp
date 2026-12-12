@@ -1,7 +1,9 @@
 #include "CppConvert.h"
 
+#include "NumbersUtils/PartialSieveUtils.h"
 #include "NumbersUtils/libdivide.h"
 #include "ThreadBatch.h"
+#include <algorithm>
 #include <cmath>
 
 template <typename T>
@@ -17,19 +19,24 @@ inline T getStartingIndex(T lowerB, T step) {
 }
 
 template <typename T, typename U>
-void NumDivisorsSieve(T m, T n, T offsetStrt, U* numFacs) {
+T NumDivisorsSieve(T m, T n, T offsetStrt, U* numFacs) {
 
     const T myRange = offsetStrt + (n - m) + 1;
-    const T sqrtBound = static_cast<T>(std::sqrt(n));
+    // A floating-point square root can round k^2 - 1 up to k.
+    const T sqrtBound = static_cast<T>(
+        PrimeCounting::PartialSieveDetail::IntegerSqrt(n)
+    );
 
     for (T i = 2; i <= sqrtBound; ++i) {
-        // Intermediate positions and final steps can exceed the output limit.
-        const std::int64_t myNum = static_cast<std::int64_t>(offsetStrt) +
-            (static_cast<std::int64_t>(i) * sqrtBound) - m;
+        // Count i alone while its partner is also in [2, sqrtBound].
+        // Cap the last such multiple at this chunk's upper bound.
+        const std::int64_t lastSingle = std::min<std::int64_t>(
+            n, static_cast<std::int64_t>(i) * sqrtBound
+        ) - m + offsetStrt;
         std::int64_t j = static_cast<std::int64_t>(offsetStrt) +
             getStartingIndex(m, i);
 
-        for (; j <= myNum; j += i) {
+        for (; j <= lastSingle; j += i) {
             ++numFacs[j];
         }
 
@@ -38,9 +45,10 @@ void NumDivisorsSieve(T m, T n, T offsetStrt, U* numFacs) {
         }
     }
 
-    // Subtract 1 from the first entry as 1 has only itself
-    // as a divisor. N.B. myRange was initialized with 2
+    // Counts start at 2, but 1 has only itself as a divisor.
     if (m < 2) --numFacs[0];
+
+    return sqrtBound;
 }
 
 template <typename T, typename U>
@@ -56,8 +64,8 @@ void DivisorsSieve(T m, U retN, T offsetStrt,
         MyDivList.begin() + offsetStrt + myRange;
 
     std::vector<int> myMemory(myRange, 2);
-    int* ptrMemory = &myMemory.front();
-    NumDivisorsSieve(m, n, zeroOffset, ptrMemory);
+    // Size and fill each list using the same divisor-pair cutoff.
+    const T sqrtBound = NumDivisorsSieve(m, n, zeroOffset, myMemory.data());
 
     if (m < 2) {
         it2d = MyDivList.begin() + 1;
@@ -88,8 +96,7 @@ void DivisorsSieve(T m, U retN, T offsetStrt,
             --myMemory[i];
         }
 
-        T sqrtBound = static_cast<T>(std::sqrt(n));
-        T offsetRange = myRange + offsetStrt;
+        const T offsetRange = myRange + offsetStrt;
 
         for (T i = 2; i <= sqrtBound; ++i) {
             const T myStart = getStartingIndex(m, i);
@@ -103,16 +110,8 @@ void DivisorsSieve(T m, U retN, T offsetStrt,
                 MyDivList[j][++begIndex[memInd]] = static_cast<U>(i);
                 const T testNum = myNum / fastDiv;
 
-                // Ensure we won't duplicate adding an element. If
-                // testNum <= sqrtBound, it will be added in later
-                // iterations. Also, we insert this element in the
-                // pentultimate position as it will be the second
-                // to the largest element at the time of inclusion.
-                // E.g. let i = 5, myNum = 100, so the current
-                // vectors looks like so: v = 1, 5, 10, 100 (5 was
-                // added to the second position above). With i = 5,
-                // testNum = 100 / 5 = 20, thus we add it to the
-                // pentultimate position to give v = 1 5 10 20 100.
+                // Partners at or below the cutoff get their own iteration
+                // (this one for a square). Larger partners fill from the back.
                 if (testNum > sqrtBound) {
                     MyDivList[j][--myMemory[memInd]] = static_cast<U>(testNum);
                 }

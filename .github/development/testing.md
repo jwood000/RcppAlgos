@@ -111,6 +111,33 @@ marking increments were checked by source review. This validation concerns
 integer-boundary arithmetic, not the separate known large-bound square-root
 rounding or totient prime-power endpoint defects.
 
+## Divisor-sieve square boundaries
+
+Use the isolated installation and two-worker cap above with:
+
+```r
+files <- c("testNumberTheoryIntegerBounds.R", "testNumDivisorSieve.R",
+           "testDivisorsSieve.R")
+```
+
+For the large rounding case, run from the repository root:
+
+```sh
+Rscript --vanilla .github/development/divisor-sieve-bounds.R
+```
+
+For `k = 67108865`, the floating-point square root of `k^2 - 1` can round
+up to `k`. The cpp11 fixture compiles a temporary copy of the counting and
+filling kernels with both divisor loops starting at `k - 1`. It checks the
+integer root, the final divisor pairs and untouched neighboring slots for
+upper bounds `k^2 - 1`, `k^2` and `k^2 + 1`. It does not run the full sieve
+at these bounds. The R tests check complete lists and counts around `65536^2`
+against known factorizations, including a split between two workers.
+
+On December 11, 2026, the ordinary isolated build (`MAKEFLAGS=-j2`) compiled
+without warnings on macOS arm64 / R 4.6.1. The three native cases and all
+126 R expectations passed with no test warnings or skips.
+
 ## Trial-prime endpoint checks
 
 Use the same isolated installation and two-worker cap as above, replacing the
