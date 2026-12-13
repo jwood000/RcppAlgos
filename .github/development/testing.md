@@ -320,6 +320,35 @@ expectations, including named empty integer vectors and a prime above
 double results across garbage collection and compared two-worker sieves
 with serial vector calls. The three native divisor boundary cases passed.
 
+## Sample rank names
+
+On December 13, 2026, the ordinary macOS arm64 build (R 4.6.1, cpp11 0.5.5)
+passed 364 expectations in `testCombPermSample.R`, `testExpandGrid.R`,
+`testComboGroups.R` and `testPartitionsSampleRank.R`. The new checks cover
+decimal ranks through `10^15` on the native path, GMP ranks above `2^64`,
+duplicate names on list and scalar `FUN` results, and data-frame row names.
+Another 52 results matched `576d08ce` after garbage collection, with names
+on and off and up to two workers.
+
+The table gives median milliseconds per call for eight pairs of fresh
+R processes, alternating version order. Each case checked `identical()`
+against a saved baseline, warmed up, ran `gc()` and timed two calls with
+`Sys.time()`. All rows used `sampleVec = 1:50000`.
+
+| Call | Before | Batched names |
+| --- | ---: | ---: |
+| `comboSample(100, 4, namedSample = TRUE)` | 22.76 | 15.61 |
+| `comboSample(100, 4, namedSample = FALSE)` | 14.21 | 14.11 |
+| `permuteSample(100, 3, namedSample = TRUE, nThreads = 2)` | 10.85 | 3.74 |
+| `expandGridSample(1:300, 1:200, namedSample = TRUE)` | 9.68 | 2.66 |
+| Same grid with `return_df = TRUE` | 9.76 | 2.76 |
+
+All named cases improved in every pair. The unnamed difference was within
+timing variation. For `comboSample(100, 15)` with 1,000 named GMP ranks
+starting at `9007199254741009` (500 consecutive ranks repeated twice),
+six calls per batch gave 1.32 vs 1.18 ms. Absolute gains depend on how
+much of the call is spent generating the samples.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

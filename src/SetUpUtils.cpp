@@ -1,3 +1,4 @@
+#include "cpp11/protect.hpp"
 #include "cpp11/strings.hpp"
 
 #include "Combinations/NthCombination.h"
@@ -7,6 +8,7 @@
 #include <algorithm> // std:: sort, std::minmax
 #include <numeric>   // std::iota
 #include <cmath>
+#include <exception>
 
 static gmp_randstate_t seed_state;
 static int seed_init = 0;
@@ -758,37 +760,49 @@ void SetSampleNames(SEXP object, bool IsGmp, int sampSize,
                     const std::vector<mpz_class> &myBigSamp,
                     bool IsNamed, SEXP colNames, int xtraDims) {
 
-    if (IsNamed) {
-        cpp11::writable::strings myNames(sampSize);
+    if (!IsNamed) return;
 
-        if (IsGmp) {
-            mpz_class temp;
+    cpp11::writable::strings myNames(sampSize);
+    SEXP names = myNames;
 
-            for (int i = 0; i < sampSize; ++i) {
-                temp = myBigSamp[i] + 1;
-                myNames[i] = temp.get_str();
+    // Keep the owners outside the callback so an R error can unwind them.
+    std::string name;
+    mpz_class rank;
+    std::exception_ptr formatError;
+
+    cpp11::unwind_protect([&] {
+        for (int i = 0; i < sampSize; ++i) {
+            try {
+                // Restore one-based ranks before formatting, including GMP.
+                if (IsGmp) {
+                    rank = myBigSamp[i] + 1;
+                    name = rank.get_str();
+                } else {
+                    name = std::to_string(static_cast<int64_t>(mySample[i] + 1));
+                }
+            } catch (...) {
+                // Let R_UnwindProtect return before rethrowing a C++ error.
+                formatError = std::current_exception();
+                return;
             }
-        } else {
-            for (int i = 0; i < sampSize; ++i) {
-                const std::string name = std::to_string(
-                    static_cast<int64_t>(mySample[i] + 1)
-                );
 
-                myNames[i] = name.c_str();
-            }
+            SET_STRING_ELT(names, i, Rf_mkCharCE(name.c_str(), CE_UTF8));
         }
 
         if (Rf_isMatrix(object) || Rf_isArray(object)) {
-            cpp11::sexp dimNames = Rf_allocVector(VECSXP, 1 + xtraDims);
-            SET_VECTOR_ELT(dimNames, 0, myNames);
+            SEXP dimNames = PROTECT(Rf_allocVector(VECSXP, 1 + xtraDims));
+            SET_VECTOR_ELT(dimNames, 0, names);
             if (xtraDims) SET_VECTOR_ELT(dimNames, xtraDims, colNames);
             Rf_setAttrib(object, R_DimNamesSymbol, dimNames);
+            UNPROTECT(1);
         } else if (Rf_inherits(object, "data.frame")) {
-            Rf_setAttrib(object, R_RowNamesSymbol, myNames);
+            Rf_setAttrib(object, R_RowNamesSymbol, names);
         } else if (Rf_isList(object) || Rf_isVector(object)) {
-            Rf_setAttrib(object, R_NamesSymbol, myNames);
+            Rf_setAttrib(object, R_NamesSymbol, names);
         }
-    }
+    });
+
+    if (formatError) std::rethrow_exception(formatError);
 }
 
 void SetMatrixColnames(SEXP res, SEXP myNames) {

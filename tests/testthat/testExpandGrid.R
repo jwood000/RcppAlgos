@@ -510,6 +510,19 @@ test_that("expandGrid and expandGridSample generates correct
     )
 })
 
+test_that("expandGridSample uses decimal ranks for matrix and data frame rows", {
+    ## 10^15 rows still use native ranks. Only sample four of them.
+    mat <- expandGridSample(rep(list(0:9), 15), namedSample = TRUE,
+                            sampleVec = c(1e15, 1, 2^31, 1e15))
+    expect_identical(rownames(mat), c("1000000000000000", "1", "2147483648",
+                                      "1000000000000000"))
+
+    df <- expandGridSample(a = 1:2, b = letters[1:3], return_df = TRUE,
+                           sampleVec = c(6L, 1L, 2L), namedSample = TRUE)
+    expect_identical(rownames(df), c("6", "1", "2"))
+    expect_identical(names(df), c("a", "b"))
+})
+
 test_that("expandGrid preserves GMP starts and sample names with two threads", {
     myList <- setNames(rep(list((1:10) + 0.25), 17), paste0("x", 1:17))
     lower <- gmp::as.bigz("9007199254741009")

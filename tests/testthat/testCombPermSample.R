@@ -1,5 +1,28 @@
 context("testing comboSample and permuteSample")
 
+test_that("sample names preserve full GMP ranks and their order", {
+    ## Alternate long and short labels, including a rank above 2^64.
+    labels <- c("18446744073709551617", "1", "9007199254740993",
+                "18446744073709551617")
+    result <- comboSample(100, 20, sampleVec = gmp::as.bigz(labels),
+                          namedSample = TRUE, nThreads = 2L)
+    expect_identical(rownames(result), labels)
+})
+
+test_that("sampled FUN results retain duplicate rank names", {
+    ranks <- c(6L, 1L, 6L)
+    sums <- setNames(c(7L, 3L, 7L), c("6", "1", "6"))
+    expect_identical(
+        comboSample(1:4, 2, sampleVec = ranks, FUN = sum, namedSample = TRUE),
+        as.list(sums)
+    )
+    expect_identical(
+        comboSample(1:4, 2, sampleVec = ranks, FUN = sum,
+                    FUN.VALUE = integer(1), namedSample = TRUE),
+        sums
+    )
+})
+
 test_that("comboSample produces correct results", {
 
     expect_equal(comboSample(5, 3, sampleVec = 1:10), comboGeneral(5, 3))
