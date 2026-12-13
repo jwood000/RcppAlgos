@@ -2,6 +2,7 @@
 
 #include "cpp11/strings.hpp"
 
+#include "Cartesian/CartesianSize.h"
 #include "SetUpUtils.h"
 #include <numeric>
 
@@ -14,25 +15,34 @@ std::vector<int> nthProduct(double dblIdx, const std::vector<int> &lenGrp);
 std::vector<int> nthProductGmp(const mpz_class &mpzIdx,
                                const std::vector<int> &lenGrp);
 
-bool nextProduct(const std::vector<int> &lenGrps,
-                 std::vector<int> &z, int m);
+inline bool nextProduct(const std::vector<int> &lenGrps,
+                        std::vector<int> &z, int m) {
+
+    // z holds zero-based positions within the pools. Carry right to left.
+    for (int j = m - 1; j >= 0; --j) {
+        if (++z[j] < lenGrps[j]) return true;
+        z[j] = 0;
+    }
+
+    return false;
+}
 
 bool prevProduct(const std::vector<int> &lenGrps,
                  std::vector<int> &z, int m);
 
 void GetStartProd(
-    const std::vector<int> &lenNxtPr, std::vector<int> &z,
+    const std::vector<int> &lenGrps, std::vector<int> &z,
     mpz_class &lowerMpz, double &lower, int stepSize, bool IsGmp
 );
 
-void CartesianInitialPrep(
+int CartesianInitialPrep(
     cpp11::list RList, std::vector<int> &IsFactor,
-    std::vector<int> &lenGrps, int nCols
+    std::vector<int> &lenGrps, std::vector<int> &starts, int nCols
 );
 
 void ProductPrepare(
     cpp11::list RList, const std::vector<int> &IsFactor,
-    const std::vector<int> &lenGrps, std::vector<std::vector<int>> &myVec,
+    const std::vector<int> &lenGrps, const std::vector<int> &starts,
     cpp11::writable::strings &charVec, std::vector<Rcomplex> &cmplxVec,
     std::vector<Rbyte> &rawVec, std::vector<double> &dblVec,
     std::vector<int> &intVec, std::vector<int> &boolVec,

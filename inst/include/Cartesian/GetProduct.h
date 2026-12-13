@@ -1,7 +1,6 @@
 #pragma once
 
 #include "cpp11/logicals.hpp"
-#include "cpp11/matrix.hpp"
 
 #include "RMatrix.h"
 #include <functional>
@@ -12,7 +11,7 @@
 #include "Cartesian/CartesianUtils.h"
 
 SEXP GetProduct(
-    const std::vector<int> &idx, const std::vector<int> &typeCheck,
+    const std::vector<int> &starts, const std::vector<int> &typeCheck,
     const std::vector<int> &IsFactor, const cpp11::list &RList,
     const std::vector<int> &intVec, const std::vector<double> &dblVec,
     const std::vector<int> &boolVec, const std::vector<Rcomplex> &cmplxVec,

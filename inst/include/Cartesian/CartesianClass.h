@@ -8,7 +8,7 @@ private:
 
     const cpp11::list RList;
 
-    const std::vector<int> idx;
+    const std::vector<int> starts;
     const std::vector<int> lenGrps;
     const std::vector<int> typeCheck;
     const std::vector<int> IsFactor;
@@ -24,7 +24,6 @@ private:
     const int nCols;
 
     std::vector<int> z;
-    std::vector<int> lenNxtPr;
     const VecType myType;
 
     SEXP VectorReturn();
@@ -35,7 +34,7 @@ public:
 
     CartesianClass(
         SEXP Rv_RList, SEXP RcompRows, int RmaxThreads, SEXP RnumThreads,
-        bool Rparallel, bool RIsGmp, const std::vector<int> &Ridx,
+        bool Rparallel, bool RIsGmp, const std::vector<int> &Rstarts,
         const std::vector<int> &RtypeCheck, const std::vector<int> &RIsFactor,
         const std::vector<int> &RintVec, const std::vector<double> &RdblVec,
         const std::vector<int> &RlglVec, const std::vector<Rcomplex> &RcplxVec,

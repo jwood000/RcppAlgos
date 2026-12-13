@@ -1,8 +1,4 @@
-#include "cpp11/protect.hpp"
-#include "cpp11/strings.hpp"
-
-#include "SetUpUtils.h"
-#include <numeric>
+#include "Cartesian/CartesianUtils.h"
 
 double CartesianCount(const std::vector<int> &lenGrps) {
     return std::accumulate(lenGrps.begin(), lenGrps.end(),
@@ -18,35 +14,38 @@ void CartesianCountGmp(mpz_class &result, const std::vector<int> &lenGrps) {
     }
 }
 
-void CartesianInitialPrep(
+int CartesianInitialPrep(
     cpp11::list RList, std::vector<int> &IsFactor,
-    std::vector<int> &lenGrps, int nCols
+    std::vector<int> &lenGrps, std::vector<int> &starts, int nCols
 ) {
 
+    // A local position z[i] maps to starts[i] + z[i] in the pooled values.
+    // Check the exclusive end of each pool before narrowing its length.
+    int sumLength = 0;
     for (int i = 0; i < nCols; ++i) {
-        if (Rf_isFactor(RList[i])) {
-            IsFactor[i] = 1;
-        } else {
-            IsFactor[i] = 0;
-        }
-
-        lenGrps[i] = Rf_length(RList[i]);
+        const R_xlen_t len = Rf_xlength(RList[i]);
+        starts[i] = sumLength;
+        sumLength = AddCartesianPoolLength(sumLength, len);
+        lenGrps[i] = static_cast<int>(len);
+        IsFactor[i] = Rf_isFactor(RList[i]);
     }
+    return sumLength;
 }
 
 void ProductPrepare(
     cpp11::list RList, const std::vector<int> &IsFactor,
-    const std::vector<int> &lenGrps, std::vector<std::vector<int>> &myVec,
+    const std::vector<int> &lenGrps, const std::vector<int> &starts,
     cpp11::writable::strings &charVec, std::vector<Rcomplex> &cmplxVec,
     std::vector<Rbyte> &rawVec, std::vector<double> &dblVec,
     std::vector<int> &intVec, std::vector<int> &boolVec,
     std::vector<int> &typeCheck, VecType &myType, int nCols, bool &IsDF
 ) {
 
-    for (int i = 0, strt = 0; i < nCols; ++i) {
+    for (int i = 0; i < nCols; ++i) {
+        const int strt = starts[i];
         switch(TYPEOF(RList[i])) {
             case INTSXP: {
-                    if (IsFactor[i]) {
+                if (IsFactor[i]) {
                     typeCheck[tFac] = 1;
                 } else {
                     typeCheck[tInt] = 1;
@@ -88,12 +87,6 @@ void ProductPrepare(
                 break;
             }
         }
-
-        std::vector<int> idx(lenGrps[i]);
-        std::iota(idx.begin(), idx.end(), strt);
-
-        myVec[i] = idx;
-        strt += lenGrps[i];
     }
 
     if (typeCheck[tStr]) {
@@ -101,17 +94,17 @@ void ProductPrepare(
         // strings preserves NA and encoding marks without per-string wrappers.
         SEXP dest = charVec;
         cpp11::unwind_protect([&] {
-            for (int i = 0, strt = 0; i < nCols; ++i) {
+            for (int i = 0; i < nCols; ++i) {
                 SEXP source = PROTECT(RList[i]);
 
                 if (TYPEOF(source) == STRSXP) {
+                    const int strt = starts[i];
                     for (int j = 0; j < lenGrps[i]; ++j) {
                         SET_STRING_ELT(dest, strt + j, STRING_ELT(source, j));
                     }
                 }
 
                 UNPROTECT(1);
-                strt += lenGrps[i];
             }
         });
     }
@@ -141,10 +134,6 @@ std::vector<int> nthProduct(double dblIdx, const std::vector<int> &lenGrp) {
         index1 -= (temp * j);
     }
 
-    for (auto &v_i: res) {
-        v_i *= m;
-    }
-
     return res;
 }
 
@@ -167,67 +156,33 @@ std::vector<int> nthProductGmp(const mpz_class &mpzIdx,
         index1 -= (temp * j);
     }
 
-    for (auto &v_i: res) {
-        v_i *= m;
-    }
-
     return res;
-}
-
-bool nextProduct(const std::vector<int> &lenGrps,
-                 std::vector<int> &z, int m) {
-
-    if (z.back() < lenGrps.back()) {
-        z.back() += m;
-        return true;
-    } else {
-        z.back() = 0;
-
-        for (int i = m - 2; i >= 0; --i) {
-            if (z[i] < lenGrps[i]) {
-                z[i] += m;
-                return true;
-            } else {
-                z[i] = 0;
-            }
-        }
-    }
-
-    return false;
 }
 
 bool prevProduct(const std::vector<int> &lenGrps,
                  std::vector<int> &z, int m) {
 
-    if (z.back() > 0) {
-        z.back() -= m;
-        return true;
-    } else {
-        z.back() = lenGrps.back();
-
-        for (int i = m - 2; i >= 0; --i) {
-            if (z[i] > 0) {
-                z[i] -= m;
-                return true;
-            } else {
-                z[i] = lenGrps[i];
-            }
+    for (int j = m - 1; j >= 0; --j) {
+        if (z[j] > 0) {
+            --z[j];
+            return true;
         }
+        z[j] = lenGrps[j] - 1;
     }
 
     return false;
 }
 
 void GetStartProd(
-    const std::vector<int> &lenNxtPr, std::vector<int> &z,
+    const std::vector<int> &lenGrps, std::vector<int> &z,
     mpz_class &lowerMpz, double &lower, int stepSize, bool IsGmp
 ) {
 
     if (IsGmp) {
         lowerMpz += stepSize;
-        z = nthProductGmp(lowerMpz, lenNxtPr);
+        z = nthProductGmp(lowerMpz, lenGrps);
     } else {
         lower += stepSize;
-        z = nthProduct(lower, lenNxtPr);
+        z = nthProduct(lower, lenGrps);
     }
 }

@@ -1,20 +1,42 @@
 # Deferred Investigations
 
+## Cartesian iterator rejects valid ranks between two GMP thresholds
+
+Status: Open, reproduced on an ordinary build of `4dd9e064`
+Discovered during: Cartesian index sizing review, December 13, 2026
+
+`it <- expandGridIter(rep(list(0:1), 52L))` followed by `it[[1L]]` reports
+that the requested rank exceeds the number of results. The same check
+succeeds at widths 51 and 54.
+
+`CartesianClass::randomAccess()` in `src/CartesianClass.cpp` switches to
+GMP validation above `SampleLimit` (4.5e15). At 2^52 rows, `CartClassNew()`
+still selects native iterator state, so `src/Iterator.cpp` leaves
+`computedRowsMpz` at zero. `SetIndexVecMpz()` compares the requested rank
+against that zero. Review both scalar and vector access, including which
+rank buffer is read after validation. This concerns rank dispatch and is
+separate from the size of the Cartesian index buffers.
+
 ## Cartesian index table size can exceed a signed integer
 
-Status: Open, based on source inspection only
+Status: Per-pool offset fix implemented and approved for commit by the maintainer
 Discovered during: `ProductPrepare()` optimization, December 13, 2026
 
-`ExpandGridCpp()` in `src/ProductCartesian.cpp` and `CartClassNew()` in
-`src/ExposeClass.cpp` use signed `int` arithmetic for the length
+At `4dd9e064`, `ExpandGridCpp()` in `src/ProductCartesian.cpp` and
+`CartClassNew()` in `src/ExposeClass.cpp` used signed `int` arithmetic for the length
 `maxLen * nCols` of `mat_idx` and for offsets `i + j * nCols`. One pool of
 50,000 values and 49,999 singleton pools give only 50,000 possible rows,
 yet the table would need 2,500,000,000 entries. Limiting the output to a
 few rows leaves that product above `INT_MAX`.
 
-Review the size and offset calculations together, including the separate
-`sumLength` accumulation, using bounded arithmetic tests. No large
-allocation was attempted. The [distinct-combination finding](#distinct-combination-offsets-for-long-matrices)
+The new representation keeps each pool's starting offset and its original
+length. The checked sum of the lengths bounds every valid input index.
+Output indexing uses wide strides, with a separate capacity check on the
+data frame index buffer. See [Cartesian index checks](testing.md#cartesian-index-sizing)
+for the bounded regression and measurements. The original overflowing
+allocation was never attempted.
+
+The [distinct-combination finding](#distinct-combination-offsets-for-long-matrices)
 and the character-permutation case in [#38](https://github.com/jwood000/RcppAlgos/issues/38)
 concern other indexing paths.
 

@@ -3,28 +3,28 @@
 #include <utility>
 
 void SampleResults(
-    cpp11::writable::strings_matrix<> &mat, const cpp11::strings &charVec,
-    const std::vector<int> &idx, const std::vector<int> &lenNxtPr,
+    SEXP mat, const cpp11::strings &charVec,
+    const std::vector<int> &starts, const std::vector<int> &lenGrps,
     const std::vector<double> &mySample,
-    const std::vector<mpz_class> &myBigSamp, int sampSize, int n, bool IsGmp
+    const std::vector<mpz_class> &myBigSamp, R_xlen_t sampSize, int n, bool IsGmp
 ) {
 
     if (IsGmp) {
         for (int i = 0; i < sampSize; ++i) {
-            const std::vector<int> z = nthProductGmp(myBigSamp[i], lenNxtPr);
+            const std::vector<int> z = nthProductGmp(myBigSamp[i], lenGrps);
 
             for (int j = 0; j < n; ++j) {
                 SET_STRING_ELT(mat, i + sampSize * j,
-                               STRING_ELT(charVec, idx[j + z[j]]));
+                               STRING_ELT(charVec, starts[j] + z[j]));
             }
         }
     } else {
         for (int i = 0; i < sampSize; ++i) {
-            const std::vector<int> z = nthProduct(mySample[i], lenNxtPr);
+            const std::vector<int> z = nthProduct(mySample[i], lenGrps);
 
             for (int j = 0; j < n; ++j) {
                 SET_STRING_ELT(mat, i + sampSize * j,
-                               STRING_ELT(charVec, idx[j + z[j]]));
+                               STRING_ELT(charVec, starts[j] + z[j]));
             }
         }
     }
@@ -32,26 +32,26 @@ void SampleResults(
 
 template <typename T>
 void SampleResults(
-    T* ProdMat, const std::vector<T> &v, const std::vector<int> &idx,
-    const std::vector<int> &lenNxtPr, const std::vector<double> &mySample,
+    T* ProdMat, const std::vector<T> &v, const std::vector<int> &starts,
+    const std::vector<int> &lenGrps, const std::vector<double> &mySample,
     const std::vector<mpz_class> &myBigSamp, std::size_t sampSize,
     std::size_t nCols, bool IsGmp
 ) {
 
     if (IsGmp) {
         for (std::size_t i = 0; i < sampSize; ++i) {
-            const std::vector<int> z = nthProductGmp(myBigSamp[i], lenNxtPr);
+            const std::vector<int> z = nthProductGmp(myBigSamp[i], lenGrps);
 
             for (std::size_t j = 0; j < nCols; ++j) {
-                ProdMat[i + sampSize * j] = v[idx[j + z[j]]];
+                ProdMat[i + sampSize * j] = v[starts[j] + z[j]];
             }
         }
     } else {
         for (std::size_t i = 0; i < sampSize; ++i) {
-            const std::vector<int> z = nthProduct(mySample[i], lenNxtPr);
+            const std::vector<int> z = nthProduct(mySample[i], lenGrps);
 
             for (std::size_t j = 0; j < nCols; ++j) {
-                ProdMat[i + sampSize * j] = v[idx[j + z[j]]];
+                ProdMat[i + sampSize * j] = v[starts[j] + z[j]];
             }
         }
     }
@@ -60,7 +60,7 @@ void SampleResults(
 template <typename T>
 void SampleResults(
     RcppParallel::RMatrix<T> ProdMat, const std::vector<T> &v,
-    const std::vector<int> &idx, const std::vector<int> &lenNxtPr,
+    const std::vector<int> &starts, const std::vector<int> &lenGrps,
     const std::vector<double> &mySample,
     const std::vector<mpz_class> &myBigSamp, std::size_t nCols,
     std::size_t strtIdx, std::size_t endIdx, bool IsGmp
@@ -68,32 +68,32 @@ void SampleResults(
 
     if (IsGmp) {
         for (std::size_t i = strtIdx; i < endIdx; ++i) {
-            const std::vector<int> z = nthProductGmp(myBigSamp[i], lenNxtPr);
+            const std::vector<int> z = nthProductGmp(myBigSamp[i], lenGrps);
 
             for (std::size_t j = 0; j < nCols; ++j) {
-                ProdMat(i, j) = v[idx[j + z[j]]];
+                ProdMat(i, j) = v[starts[j] + z[j]];
             }
         }
     } else {
         for (std::size_t i = strtIdx; i < endIdx; ++i) {
-            const std::vector<int> z = nthProduct(mySample[i], lenNxtPr);
+            const std::vector<int> z = nthProduct(mySample[i], lenGrps);
 
             for (std::size_t j = 0; j < nCols; ++j) {
-                ProdMat(i, j) = v[idx[j + z[j]]];
+                ProdMat(i, j) = v[starts[j] + z[j]];
             }
         }
     }
 }
 
 template <typename T>
-void GetPureOutput(T* mat, const std::vector<int> &idx,
+void GetPureOutput(T* mat, const std::vector<int> &starts,
                    const std::vector<int> &lenGrps,
                    const std::vector<T> &v,
-                   std::vector<int> &z, int nCols, int nRows) {
+                   std::vector<int> &z, int nCols, std::size_t nRows) {
 
-    for (int i = 0; i < nRows; ++i) {
+    for (std::size_t i = 0; i < nRows; ++i) {
         for (int j = 0; j < nCols; ++j) {
-            mat[i + j * nRows] = v[idx[j + z[j]]];
+            mat[i + j * nRows] = v[starts[j] + z[j]];
         }
 
         nextProduct(lenGrps, z, nCols);
@@ -102,30 +102,30 @@ void GetPureOutput(T* mat, const std::vector<int> &idx,
 
 template <typename T>
 void ParallelProduct(
-    RcppParallel::RMatrix<T> &mat, const std::vector<int> &idx,
+    RcppParallel::RMatrix<T> &mat, const std::vector<int> &starts,
     const std::vector<int> &lenGrps, const std::vector<T> &v,
     std::vector<int> z, int nCols, int strt, int nRows
 ) {
 
     for (int i = strt; i < nRows; ++i) {
         for (int j = 0; j < nCols; ++j) {
-            mat(i, j) = v[idx[j + z[j]]];
+            mat(i, j) = v[starts[j] + z[j]];
         }
 
         nextProduct(lenGrps, z, nCols);
     }
 }
 
-void GetCharOutput(cpp11::writable::strings_matrix<> &mat,
-                   const std::vector<int> &idx,
+void GetCharOutput(SEXP mat,
+                   const std::vector<int> &starts,
                    const std::vector<int> &lenGrps,
                    const cpp11::strings &charVec,
-                   std::vector<int> &z, int nCols, int nRows) {
+                   std::vector<int> &z, int nCols, R_xlen_t nRows) {
 
     for (int i = 0; i < nRows; ++i) {
         for (int j = 0; j < nCols; ++j) {
             SET_STRING_ELT(mat, i + j * nRows,
-                           STRING_ELT(charVec, idx[j + z[j]]));
+                           STRING_ELT(charVec, starts[j] + z[j]));
         }
 
         nextProduct(lenGrps, z, nCols);
@@ -134,62 +134,62 @@ void GetCharOutput(cpp11::writable::strings_matrix<> &mat,
 
 template <typename T>
 void SerialGlue(
-    T* ProdMat, const std::vector<int> &idx,
+    T* ProdMat, const std::vector<int> &starts,
     const std::vector<int> &lenGrps, const std::vector<T> &v,
-    const std::vector<int> &lenNxtPr, const std::vector<double> &mySamp,
+    const std::vector<double> &mySamp,
     const std::vector<mpz_class> &myBigSamp,
     std::vector<int> z, int nCols, int nRows,
     bool IsSample, bool IsGmp
 ) {
 
     if (IsSample) {
-        SampleResults(ProdMat, v, idx, lenNxtPr, mySamp,
+        SampleResults(ProdMat, v, starts, lenGrps, mySamp,
                       myBigSamp, nRows, nCols, IsGmp);
     } else {
-        GetPureOutput(ProdMat, idx, lenGrps, v, z, nCols, nRows);
+        GetPureOutput(ProdMat, starts, lenGrps, v, z, nCols, nRows);
     }
 }
 
 void CharacterGlue(
-    cpp11::writable::strings_matrix<> &mat, const cpp11::strings &charVec,
-    const std::vector<int> &idx, const std::vector<int> &lenGrps,
-    const std::vector<int> &lenNxtPr, const std::vector<double> &mySamp,
+    SEXP mat, const cpp11::strings &charVec,
+    const std::vector<int> &starts, const std::vector<int> &lenGrps,
+    const std::vector<double> &mySamp,
     const std::vector<mpz_class> &myBigSamp,
     std::vector<int> z, int nCols, int nRows, bool IsSample, bool IsGmp
 ) {
 
     if (IsSample) {
-        SampleResults(mat, charVec, idx, lenNxtPr, mySamp,
+        SampleResults(mat, charVec, starts, lenGrps, mySamp,
                       myBigSamp, nRows, nCols, IsGmp);
     } else {
-        GetCharOutput(mat, idx, lenGrps, charVec, z, nCols, nRows);
+        GetCharOutput(mat, starts, lenGrps, charVec, z, nCols, nRows);
     }
 }
 
 template <typename T>
 void ParallelGlue(
-    RcppParallel::RMatrix<T> &ProdMat, const std::vector<int> &idx,
+    RcppParallel::RMatrix<T> &ProdMat, const std::vector<int> &starts,
     const std::vector<int> &lenGrps, const std::vector<T> &v,
-    const std::vector<int> &lenNxtPr, const std::vector<double> &mySamp,
+    const std::vector<double> &mySamp,
     const std::vector<mpz_class> &myBigSamp, std::vector<int> z,
     int nCols, int strt, int nRows, bool IsSample, bool IsGmp
 ) {
 
     if (IsSample) {
-        SampleResults(ProdMat, v, idx, lenNxtPr, mySamp,
+        SampleResults(ProdMat, v, starts, lenGrps, mySamp,
                       myBigSamp, nCols, strt, nRows, IsGmp);
     } else {
         ParallelProduct(
-            ProdMat, idx, lenGrps, v, std::move(z), nCols, strt, nRows
+            ProdMat, starts, lenGrps, v, std::move(z), nCols, strt, nRows
         );
     }
 }
 
 template <typename T>
 void PureOutputMain(
-    T* mat, const std::vector<int> &idx,
+    T* mat, const std::vector<int> &starts,
     const std::vector<int> &lenGrps, const std::vector<T> &v,
-    const std::vector<int> &lenNxtPr, const std::vector<double> &mySamp,
+    const std::vector<double> &mySamp,
     const std::vector<mpz_class> &myBigSamp,
     std::vector<int> z, int nCols, int nRows, int nThreads, bool Parallel,
     mpz_class lowerMpz, double lower, bool IsSample, bool IsGmp
@@ -207,41 +207,43 @@ void PureOutputMain(
              nextStep += stepSize) {
 
             batch.launch([&, z, step, nextStep]() mutable {
-                ParallelGlue(parMat, idx, lenGrps, v, lenNxtPr, mySamp,
+                ParallelGlue(parMat, starts, lenGrps, v, mySamp,
                              myBigSamp, std::move(z), nCols, step, nextStep,
                              IsSample, IsGmp);
             });
 
-            GetStartProd(lenNxtPr, z, lowerMpz, lower, stepSize, IsGmp);
+            // Sampled rows use their own ranks, even for repeated positions.
+            if (!IsSample) {
+                GetStartProd(lenGrps, z, lowerMpz, lower, stepSize, IsGmp);
+            }
         }
 
         batch.launch([&, z, step]() mutable {
-            ParallelGlue(parMat, idx, lenGrps, v, lenNxtPr, mySamp,
+            ParallelGlue(parMat, starts, lenGrps, v, mySamp,
                          myBigSamp, std::move(z), nCols, step, nRows,
                          IsSample, IsGmp);
         });
 
         batch.finish();
     } else {
-        SerialGlue(mat, idx, lenGrps, v, lenNxtPr, mySamp,
+        SerialGlue(mat, starts, lenGrps, v, mySamp,
                    myBigSamp, z, nCols, nRows, IsSample, IsGmp);
     }
 }
 
 template <typename T>
-void PopulateColumn(T* vec,
-                    const std::vector<int> &idx,
+void PopulateColumn(T* vec, int start,
                     const std::vector<int> &all_idx,
                     const std::vector<T> &poolVec,
-                    int nCols, int nRows, int col_idx) {
+                    std::size_t nCols, int nRows, int col_idx) {
 
     for (int i = 0; i < nRows; ++i) {
-        vec[i] = poolVec[idx[col_idx + all_idx[i * nCols + col_idx]]];
+        vec[i] = poolVec[start + all_idx[i * nCols + col_idx]];
     }
 }
 
 SEXP GetProduct(
-    const std::vector<int> &idx, const std::vector<int> &typeCheck,
+    const std::vector<int> &starts, const std::vector<int> &typeCheck,
     const std::vector<int> &IsFactor, const cpp11::list &RList,
     const std::vector<int> &intVec, const std::vector<double> &dblVec,
     const std::vector<int> &boolVec, const std::vector<Rcomplex> &cmplxVec,
@@ -252,41 +254,37 @@ SEXP GetProduct(
     int nThreads, bool Parallel, bool IsGmp, bool IsSample
 ) {
 
-    std::vector<int> lenNxtPr(lenGrps);
-
-    for (auto &v_i: lenNxtPr) {
-        v_i = (v_i / nCols) + 1;
-    }
-
     if (IsDF) {
+        const std::size_t stride = nCols;
+        std::vector<int> all_idx(CartesianIndexSize(nRows, stride));
         cpp11::writable::list DataFrame(nCols);
-        std::vector<int> all_idx(nRows * nCols);
 
         if (IsSample && IsGmp) {
             for (int i = 0; i < nRows; ++i) {
                 const std::vector<int> z =
-                    nthProductGmp(myBigSamp[i], lenNxtPr);
-                std::copy(z.begin(), z.end(), all_idx.begin() + i * nCols);
+                    nthProductGmp(myBigSamp[i], lenGrps);
+                std::copy(z.begin(), z.end(), all_idx.begin() + i * stride);
             }
         } else if (IsSample) {
             for (int i = 0; i < nRows; ++i) {
-                const std::vector<int> z = nthProduct(mySamp[i], lenNxtPr);
-                std::copy(z.begin(), z.end(), all_idx.begin() + i * nCols);
+                const std::vector<int> z = nthProduct(mySamp[i], lenGrps);
+                std::copy(z.begin(), z.end(), all_idx.begin() + i * stride);
             }
         } else {
             for (int i = 0; i < nRows; ++i) {
-                std::copy(z.begin(), z.end(), all_idx.begin() + i * nCols);
+                std::copy(z.begin(), z.end(), all_idx.begin() + i * stride);
                 nextProduct(lenGrps, z, nCols);
             }
         }
 
         for (int j = 0; j < nCols; ++j) {
+            const int start = starts[j];
             switch (TYPEOF(RList[j])) {
                 case INTSXP: {
                     cpp11::sexp res = Rf_allocVector(INTSXP, nRows);
                     int* intSexpVec = INTEGER(res);
 
-                    PopulateColumn(intSexpVec, idx, all_idx,
+                    PopulateColumn(intSexpVec, start, all_idx,
                                    intVec, nCols, nRows, j);
 
                     if (IsFactor[j]) SetFactorClass(res, RList[j]);
@@ -296,7 +294,7 @@ SEXP GetProduct(
                     cpp11::sexp res = Rf_allocVector(LGLSXP, nRows);
                     int* boolSexpVec = LOGICAL(res);
 
-                    PopulateColumn(boolSexpVec, idx, all_idx,
+                    PopulateColumn(boolSexpVec, start, all_idx,
                                    boolVec, nCols, nRows, j);
 
                     DataFrame[j] = res;
@@ -305,7 +303,7 @@ SEXP GetProduct(
                     cpp11::sexp res = Rf_allocVector(REALSXP, nRows);
                     double* dblSexpVec = REAL(res);
 
-                    PopulateColumn(dblSexpVec, idx, all_idx,
+                    PopulateColumn(dblSexpVec, start, all_idx,
                                    dblVec, nCols, nRows, j);
 
                     DataFrame[j] = res;
@@ -314,7 +312,7 @@ SEXP GetProduct(
                     cpp11::sexp res = Rf_allocVector(CPLXSXP, nRows);
                     Rcomplex* cmplxSexpVec = COMPLEX(res);
 
-                    PopulateColumn(cmplxSexpVec, idx, all_idx,
+                    PopulateColumn(cmplxSexpVec, start, all_idx,
                                    cmplxVec, nCols, nRows, j);
 
                     DataFrame[j] = res;
@@ -323,7 +321,7 @@ SEXP GetProduct(
                     cpp11::sexp res = Rf_allocVector(RAWSXP, nRows);
                     Rbyte* rawSexpVec = RAW(res);
 
-                    PopulateColumn(rawSexpVec, idx, all_idx,
+                    PopulateColumn(rawSexpVec, start, all_idx,
                                    rawVec, nCols, nRows, j);
 
                     DataFrame[j] = res;
@@ -332,10 +330,8 @@ SEXP GetProduct(
                     cpp11::writable::strings sexpVec(nRows);
 
                     for (int i = 0; i < nRows; ++i) {
-                        SET_STRING_ELT(
-                            sexpVec, i,
-                            STRING_ELT(charVec, idx[j + all_idx[i * nCols + j]])
-                        );
+                        const int pos = start + all_idx[i * stride + j];
+                        SET_STRING_ELT(sexpVec, i, STRING_ELT(charVec, pos));
                     }
 
                     DataFrame[j] = sexpVec;
@@ -362,7 +358,7 @@ SEXP GetProduct(
                 int* intMat = INTEGER(res);
 
                 PureOutputMain(
-                    intMat, idx, lenGrps, intVec, lenNxtPr, mySamp,
+                    intMat, starts, lenGrps, intVec, mySamp,
                     myBigSamp, z, nCols, nRows, nThreads, Parallel,
                     lowerMpz, lower, IsSample, IsGmp
                 );
@@ -374,7 +370,7 @@ SEXP GetProduct(
                 int* boolMat = LOGICAL(res);
 
                 PureOutputMain(
-                    boolMat, idx, lenGrps, boolVec, lenNxtPr, mySamp,
+                    boolMat, starts, lenGrps, boolVec, mySamp,
                     myBigSamp, z, nCols, nRows, nThreads, Parallel,
                     lowerMpz, lower, IsSample, IsGmp
                 );
@@ -384,7 +380,7 @@ SEXP GetProduct(
                 cpp11::sexp res = Rf_allocMatrix(RAWSXP, nRows, nCols);
                 Rbyte* rawMat = RAW(res);
 
-                SerialGlue(rawMat, idx, lenGrps, rawVec, lenNxtPr, mySamp,
+                SerialGlue(rawMat, starts, lenGrps, rawVec, mySamp,
                            myBigSamp, z, nCols, nRows, IsSample, IsGmp);
 
                 return res;
@@ -392,7 +388,7 @@ SEXP GetProduct(
                 cpp11::sexp res = Rf_allocMatrix(CPLXSXP, nRows, nCols);
                 Rcomplex* cmplxMat = COMPLEX(res);
 
-                SerialGlue(cmplxMat, idx, lenGrps, cmplxVec, lenNxtPr, mySamp,
+                SerialGlue(cmplxMat, starts, lenGrps, cmplxVec, mySamp,
                            myBigSamp, z, nCols, nRows, IsSample, IsGmp);
 
                 return res;
@@ -401,16 +397,19 @@ SEXP GetProduct(
                 double* dblMat = REAL(res);
 
                 PureOutputMain(
-                    dblMat, idx, lenGrps, dblVec, lenNxtPr, mySamp,
+                    dblMat, starts, lenGrps, dblVec, mySamp,
                     myBigSamp, z, nCols, nRows, nThreads, Parallel,
                     lowerMpz, lower, IsSample, IsGmp
                 );
 
                 return res;
             } case STRSXP: {
-                cpp11::writable::strings_matrix<> charMat(nRows, nCols);
+                // Let R size the matrix without an intermediate int product.
+                cpp11::sexp charMat = cpp11::safe[Rf_allocMatrix](
+                    STRSXP, nRows, nCols
+                );
 
-                CharacterGlue(charMat, charVec, idx, lenGrps, lenNxtPr, mySamp,
+                CharacterGlue(charMat, charVec, starts, lenGrps, mySamp,
                               myBigSamp, z, nCols, nRows, IsSample, IsGmp);
 
                 return charMat;

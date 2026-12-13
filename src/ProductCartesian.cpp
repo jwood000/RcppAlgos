@@ -10,16 +10,14 @@ SEXP ExpandGridCpp(
     bool IsNamed  = (IsSample) ?
         CppConvert::convertFlag(RNamed, "namedSample") : false;
 
-    const int nCols = RList.size();
-    std::vector<std::vector<int>> myVec(nCols);
+    const int nCols = CartesianColumnCount(RList.size());
+    std::vector<int> starts(nCols);
     std::vector<int> typeCheck(N_TYPES, 0);
 
     std::vector<int> IsFactor(nCols);
     std::vector<int> lenGrps(nCols);
-    CartesianInitialPrep(RList, IsFactor, lenGrps, nCols);
-
-    const int sumLength = std::accumulate(
-        lenGrps.begin(), lenGrps.end(), 0
+    const int sumLength = CartesianInitialPrep(
+        RList, IsFactor, lenGrps, starts, nCols
     );
 
     cpp11::writable::strings charVec(sumLength);
@@ -33,7 +31,7 @@ SEXP ExpandGridCpp(
     bool IsDF = true;
 
     ProductPrepare(
-        RList, IsFactor, lenGrps, myVec, charVec, cmplxVec, rawVec,
+        RList, IsFactor, lenGrps, starts, charVec, cmplxVec, rawVec,
         dblVec, intVec, boolVec, typeCheck, myType, nCols, IsDF
     );
 
@@ -46,7 +44,11 @@ SEXP ExpandGridCpp(
     CppConvert::convertPrimitive(RmaxThreads, maxThreads,
                                  VecType::Integer, "maxThreads");
 
-    const double computedRows = CartesianCount(lenGrps);
+    // A product that overflows double before a later empty pool would give
+    // Inf * 0 and pass NaN to the integer row-count conversion.
+    const bool empty =
+        std::find(lenGrps.begin(), lenGrps.end(), 0) != lenGrps.end();
+    const double computedRows = empty ? 0 : CartesianCount(lenGrps);
 
     const bool IsGmp = !std::isfinite(computedRows) ||
         (IsSample ? computedRows > SampleLimit : computedRows > Significand53);
@@ -103,28 +105,12 @@ SEXP ExpandGridCpp(
 
     std::vector<int> startZ;
 
-    if (numResults > 0) {
+    if (!IsSample && numResults > 0) {
         GetStartProd(lenGrps, startZ, lowerMpz, lower, 0, IsGmp);
     }
 
-    const int maxLen = *std::max_element(lenGrps.begin(), lenGrps.end());
-    std::vector<int> mat_idx(maxLen * nCols);
-
-    // transposing myVec so that each row represents
-    // each element of the given list
-    for (int i = 0; i < nCols; ++i) {
-        for (int j = 0; j < lenGrps[i]; ++j) {
-            mat_idx[i + j * nCols] = myVec[i][j];
-        }
-    }
-
-    // Transform lenGrps to be used in nextProduct
-    for (auto &v_i: lenGrps) {
-        v_i = nCols * (v_i - 1);
-    }
-
     cpp11::sexp res = GetProduct(
-        mat_idx, typeCheck, IsFactor, RList, intVec, dblVec, boolVec, cmplxVec,
+        starts, typeCheck, IsFactor, RList, intVec, dblVec, boolVec, cmplxVec,
         rawVec, charVec, lenGrps, startZ, mySample, myBigSamp, lower, lowerMpz,
         numResults, nCols, IsDF, nThreads, Parallel, IsGmp, IsSample
     );

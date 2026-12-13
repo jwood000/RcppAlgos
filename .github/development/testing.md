@@ -384,6 +384,57 @@ The small slowdown persisted even though integer inputs skip the new pass.
 With the same integer pools and `upper = 10L`, 400 calls per batch gave
 0.0170 vs 0.0169 ms.
 
+## Cartesian index sizing
+
+Run the arithmetic checks from the repository root. They compile the
+production sizing helpers and exercise both sides of the signed integer
+limit and the index buffer capacity without allocating those buffers.
+
+```sh
+Rscript --vanilla .github/development/cartesian-index-bounds.R
+```
+
+On December 13, 2026, these checks passed on macOS arm64 with R 4.6.1
+and cpp11 0.5.5. The ordinary build passed 274 expectations across
+`testExpandGrid.R`, `testCartesianClass.R` and `testParallelIterators.R`.
+The unequal-pool regression uses 16,384 columns and a longest pool of
+131,073 values. Its last local position used to scale to exactly 2^31.
+It now needs only 147,456 input values and at most three output rows.
+Another case puts an empty pool after 1,024 binary pools to check that
+the row count is zero even when the preceding product exceeds double range.
+
+Additional local checks compared 120 shapes (one to four pools of lengths
+one to three) with base R's `expand.grid()` using reversed inputs and
+reversed output columns. All 1,554 rows matched. Direct checks covered
+3,375 forward and reverse position pairs and wraparound at `INT_MAX`.
+With one and two threads requested, 31 results matched `4dd9e064`,
+including encoding marks. For 54 binary pools, the carry from rank 2^53
+to 2^53 + 1 and the final rank matched independently constructed rows.
+
+Median milliseconds per call from eight pairs of fresh R processes follow.
+Version order alternated, with an `identical()` comparison to saved results,
+warm-up and `gc()` before timing each batch with `Sys.time()`. For `p`,
+pool 32 was `1:20000` and the other 63 pools each held `1L`. This limited
+the old table to 1,280,000 entries. Character pools were prepared in advance.
+
+| Call | Calls per batch | `4dd9e064` | Pool offsets |
+| --- | ---: | ---: | ---: |
+| `expandGrid(p, upper = 10L)` | 6 | 0.3694 | 0.0968 |
+| `expandGridSample(p, sampleVec = c(20000L, 1L, 2L))` | 6 | 0.3920 | 0.0873 |
+| Create `expandGridIter(p)` and call `back()` | 4 | 0.7610 | 0.1838 |
+| `expandGrid(1:1000, 1:100)` | 20 | 0.2526 | 0.2270 |
+| Same integer grid with `nThreads = 2L` | 15 | 0.1824 | 0.1686 |
+| Character matrix, 50,000 by 2 input values | 5 | 1.2498 | 1.0612 |
+| Integer and character data frame, 1,000 by 100 | 5 | 0.6658 | 0.6411 |
+| 500 consecutive GMP ranks from 9007199254741009 in 17 pools of `1:10` | 4 | 0.4411 | 0.4305 |
+
+An earlier version slowed two-column data frames by 5–8%. With the carry
+loop available for inlining and the pool start loaded once per column,
+all five data frame cases improved in a separate eight-pair comparison.
+The mixed integer and character case took 0.6825 vs 0.6416 ms over batches
+of 20 calls. The data frame path still stores one local position per output
+cell, so its temporary storage scales with the requested result.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

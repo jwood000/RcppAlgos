@@ -16,6 +16,11 @@ test_that("expandGrid preserves matrix types when a pool is empty", {
     }
 })
 
+test_that("an empty pool after a huge prefix gives zero rows", {
+    pools <- c(rep(list(0:1), 1024L), list(integer(0)))
+    expect_identical(dim(expandGrid(pools)), c(0L, 1025L))
+})
+
 test_that("empty Cartesian data frames preserve columns and row names", {
     pools <- list(a = factor(character(0), levels = c("x", "y")),
                   b = 1:2, c = c(1.25, 2.5), d = c(TRUE, FALSE),
@@ -61,6 +66,35 @@ test_that("Cartesian character pools preserve missing values and encodings", {
     block <- it@nextNIter(4L)
     expect_identical(block, expected[1:4, , drop = FALSE])
     expect_identical(Encoding(block[, 2L]), Encoding(b))
+})
+
+test_that("Cartesian pool positions can exceed the old stride limit", {
+    # The old stride times the final local position was 2^31. The actual
+    # input has just 147456 values, and we request at most three rows.
+    width <- 16384L
+    last <- 131073L
+    col <- width - 1L
+    pools <- as.list(seq_len(width))
+    pools[[col]] <- seq_len(last)
+    expected <- function(k) {
+        row <- seq_len(width)
+        row[col] <- k
+        row
+    }
+
+    expect_equal(expandGridCount(pools), last)
+    tail <- expandGrid(pools, lower = last - 1L, upper = last)
+    expect_identical(unname(tail), rbind(expected(last - 1L), expected(last)))
+
+    ranks <- c(last, 1L, last)
+    samp <- expandGridSample(pools, sampleVec = ranks, nThreads = 2L)
+    expect_identical(unname(samp),
+                     rbind(expected(last), expected(1L), expected(last)))
+
+    it <- expandGridIter(pools)
+    expect_identical(unname(it@back()), expected(last))
+    expect_identical(unname(it[[last - 1L]]), expected(last - 1L))
+    expect_identical(unname(it@nextIter()), expected(last))
 })
 
 test_that("expandGrid generates correct output", {

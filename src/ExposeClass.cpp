@@ -23,16 +23,14 @@ SEXP CartClassNew(SEXP Rv_RList, SEXP RNumThreads,
                   SEXP RmaxThreads, SEXP RForce_DF) {
 
     cpp11::list RList(Rv_RList);
-    const int nCols = RList.size();;
-    std::vector<std::vector<int>> myVec(nCols);
+    const int nCols = CartesianColumnCount(RList.size());
+    std::vector<int> starts(nCols);
     std::vector<int> typeCheck(N_TYPES, 0);
 
     std::vector<int> IsFactor(nCols);
     std::vector<int> lenGrps(nCols);
-    CartesianInitialPrep(RList, IsFactor, lenGrps, nCols);
-
-    const int sumLength = std::accumulate(
-        lenGrps.begin(), lenGrps.end(), 0
+    const int sumLength = CartesianInitialPrep(
+        RList, IsFactor, lenGrps, starts, nCols
     );
 
     cpp11::writable::strings charVec(sumLength);
@@ -47,7 +45,7 @@ SEXP CartClassNew(SEXP Rv_RList, SEXP RNumThreads,
     bool IsDF = true;
 
     ProductPrepare(
-        RList, IsFactor, lenGrps, myVec, charVec, cmplxVec, rawVec,
+        RList, IsFactor, lenGrps, starts, charVec, cmplxVec, rawVec,
         dblVec, intVec, boolVec, typeCheck, myType, nCols, IsDF
     );
 
@@ -64,29 +62,13 @@ SEXP CartClassNew(SEXP Rv_RList, SEXP RNumThreads,
         CartesianCountGmp(computedRowsMpz, lenGrps);
     }
 
-    const int maxLen = *std::max_element(lenGrps.begin(), lenGrps.end());
-    std::vector<int> mat_idx(maxLen * nCols);
-
-    // transposing myVec so that each row represents
-    // each element of the given list
-    for (int i = 0; i < nCols; ++i) {
-        for (int j = 0; j < lenGrps[i]; ++j) {
-            mat_idx[i + j * nCols] = myVec[i][j];
-        }
-    }
-
-    // Transform lenGrps to be used in nextProduct
-    for (auto &v_i: lenGrps) {
-        v_i = nCols * (v_i - 1);
-    }
-
     cpp11::sexp compRows = CppConvert::GetCount(
         IsGmp, computedRowsMpz, computedRows
     );
 
     class CartesianClass* ptr = new CartesianClass(
         Rv_RList, compRows, maxThreads, RNumThreads, false, IsGmp,
-        mat_idx, typeCheck, IsFactor, intVec, dblVec, boolVec,
+        starts, typeCheck, IsFactor, intVec, dblVec, boolVec,
         cmplxVec, rawVec, charVec, lenGrps, IsDF, nCols, myType
     );
 

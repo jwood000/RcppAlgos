@@ -24,7 +24,7 @@ SEXP CartesianClass::VectorReturn() {
             int* ptrOut = LOGICAL(res);
 
             for (int j = 0; j < nCols; ++j) {
-                ptrOut[j] = boolVec[idx[j + z[j]]];
+                ptrOut[j] = boolVec[starts[j] + z[j]];
             }
 
             return res;
@@ -33,7 +33,7 @@ SEXP CartesianClass::VectorReturn() {
             int* ptrOut = INTEGER(res);
 
             for (int j = 0; j < nCols; ++j) {
-                ptrOut[j] = intVec[idx[j + z[j]]];
+                ptrOut[j] = intVec[starts[j] + z[j]];
             }
 
             if (typeCheck[tFac]) SetFactorClass(res, RList[0]);
@@ -42,7 +42,7 @@ SEXP CartesianClass::VectorReturn() {
             cpp11::sexp res = Rf_allocVector(STRSXP, nCols);
 
             for (int j = 0; j < nCols; ++j) {
-                SET_STRING_ELT(res, j, STRING_ELT(charVec, idx[j + z[j]]));
+                SET_STRING_ELT(res, j, STRING_ELT(charVec, starts[j] + z[j]));
             }
 
             return res;
@@ -51,7 +51,7 @@ SEXP CartesianClass::VectorReturn() {
             Rcomplex* ptrOut = COMPLEX(res);
 
             for (int j = 0; j < nCols; ++j) {
-                ptrOut[j] = cmplxVec[idx[j + z[j]]];
+                ptrOut[j] = cmplxVec[starts[j] + z[j]];
             }
 
             return res;
@@ -60,7 +60,7 @@ SEXP CartesianClass::VectorReturn() {
             Rbyte* ptrOut = RAW(res);
 
             for (int j = 0; j < nCols; ++j) {
-                ptrOut[j] = rawVec[idx[j + z[j]]];
+                ptrOut[j] = rawVec[starts[j] + z[j]];
             }
 
             return res;
@@ -69,7 +69,7 @@ SEXP CartesianClass::VectorReturn() {
             double* ptrOut = REAL(res);
 
             for (int j = 0; j < nCols; ++j) {
-                ptrOut[j] = dblVec[idx[j + z[j]]];
+                ptrOut[j] = dblVec[starts[j] + z[j]];
             }
 
             return res;
@@ -89,37 +89,38 @@ SEXP CartesianClass::SingleReturn() {
                 case INTSXP: {
                     cpp11::sexp res = Rf_allocVector(INTSXP, 1);
                     int* intSexpVec = INTEGER(res);
-                    intSexpVec[0] = intVec[idx[j + z[j]]];
+                    intSexpVec[0] = intVec[starts[j] + z[j]];
                     if (IsFactor[j]) SetFactorClass(res, RList[j]);
                     DataFrame[j] = res;
                     break;
                 } case LGLSXP: {
                     cpp11::sexp res = Rf_allocVector(LGLSXP, 1);
                     int* boolSexpVec = LOGICAL(res);
-                    boolSexpVec[0] = boolVec[idx[j + z[j]]];
+                    boolSexpVec[0] = boolVec[starts[j] + z[j]];
                     DataFrame[j] = res;
                     break;
                 } case REALSXP: {
                     cpp11::sexp res = Rf_allocVector(REALSXP, 1);
                     double* dblSexpVec = REAL(res);
-                    dblSexpVec[0] = dblVec[idx[j + z[j]]];
+                    dblSexpVec[0] = dblVec[starts[j] + z[j]];
                     DataFrame[j] = res;
                     break;
                 } case CPLXSXP: {
                     cpp11::sexp res = Rf_allocVector(CPLXSXP, 1);
                     Rcomplex* cmplxSexpVec = COMPLEX(res);
-                    cmplxSexpVec[0] = cmplxVec[idx[j + z[j]]];
+                    cmplxSexpVec[0] = cmplxVec[starts[j] + z[j]];
                     DataFrame[j] = res;
                     break;
                 } case RAWSXP: {
                     cpp11::sexp res = Rf_allocVector(RAWSXP, 1);
                     Rbyte* rawSexpVec = RAW(res);
-                    rawSexpVec[0] = rawVec[idx[j + z[j]]];
+                    rawSexpVec[0] = rawVec[starts[j] + z[j]];
                     DataFrame[j] = res;
                     break;
                 } case STRSXP: {
                     cpp11::sexp res = Rf_allocVector(STRSXP, 1);
-                    SET_STRING_ELT(res, 0, STRING_ELT(charVec, idx[j + z[j]]));
+                    SET_STRING_ELT(res, 0,
+                                   STRING_ELT(charVec, starts[j] + z[j]));
                     DataFrame[j] = res;
                     break;
                 } default : {
@@ -151,7 +152,7 @@ SEXP CartesianClass::GeneralReturn(int numResults) {
                myType, nThreads, sexpNThreads, limit);
 
     cpp11::sexp res = GetProduct(
-        idx, typeCheck, IsFactor, RList, intVec, dblVec,
+        starts, typeCheck, IsFactor, RList, intVec, dblVec,
         boolVec, cmplxVec, rawVec, charVec, lenGrps, z,
         tempSample, tempBigSamp, dblIndex, mpzIndex, numResults,
         nCols, IsDF, nThreads, LocalPar, IsGmp, false
@@ -163,14 +164,14 @@ SEXP CartesianClass::GeneralReturn(int numResults) {
 
 CartesianClass::CartesianClass(
     SEXP Rv_RList, SEXP RcompRows, int RmaxThreads, SEXP RnumThreads,
-    bool Rparallel, bool RIsGmp, const std::vector<int> &Ridx,
+    bool Rparallel, bool RIsGmp, const std::vector<int> &Rstarts,
     const std::vector<int> &RtypeCheck, const std::vector<int> &RIsFactor,
     const std::vector<int> &RintVec, const std::vector<double> &RdblVec,
     const std::vector<int> &RlglVec, const std::vector<Rcomplex> &RcplxVec,
     const std::vector<Rbyte> &RrawVec, const cpp11::strings &RcharVec,
     const std::vector<int> &RlenGrps, bool RisDF, int RnCols, VecType RmyType
 ) : Iterator(Rv_RList, VecType::Raw, RcompRows, RmaxThreads,
-             RnumThreads, Rparallel, RIsGmp), RList(Rv_RList), idx(Ridx),
+             RnumThreads, Rparallel, RIsGmp), RList(Rv_RList), starts(Rstarts),
     lenGrps(RlenGrps), typeCheck(RtypeCheck), IsFactor(RIsFactor),
     intVec(RintVec), dblVec(RdblVec), boolVec(RlglVec), cmplxVec(RcplxVec),
     rawVec(RrawVec), charVec(RcharVec), IsDF(RisDF),
@@ -180,11 +181,6 @@ CartesianClass::CartesianClass(
     mpzIndex = 0;
 
     z.assign(nCols, 0);
-    lenNxtPr = lenGrps;
-
-    for (auto &v_i: lenNxtPr) {
-        v_i = (v_i / nCols) + 1;
-    }
 }
 
 void CartesianClass::startOver() {
@@ -248,7 +244,7 @@ SEXP CartesianClass::nextNumIters(SEXP RNum) {
         }
 
         increment(IsGmp, mpzIndex, dblIndex, numIncrement);
-        GetStartProd(lenNxtPr, z, mpzTemp, dblTemp, 0, IsGmp);
+        GetStartProd(lenGrps, z, mpzTemp, dblTemp, 0, IsGmp);
         return res;
     } else if (CheckEqInd(IsGmp, mpzIndex, dblIndex,
                           computedRowsMpz, computedRows)) {
@@ -347,7 +343,7 @@ SEXP CartesianClass::randomAccess(SEXP RindexVec) {
         const std::vector<int> before(z);
 
         cpp11::sexp res = GetProduct(
-            idx, typeCheck, IsFactor, RList, intVec, dblVec,
+            starts, typeCheck, IsFactor, RList, intVec, dblVec,
             boolVec, cmplxVec, rawVec, charVec, lenGrps, z,
             mySample, mpzVec, dblIndex, mpzIndex, sampSize,
             nCols, IsDF, nThreads, LocalPar, IsGmp, true
@@ -361,11 +357,11 @@ SEXP CartesianClass::randomAccess(SEXP RindexVec) {
         if (IsGmp) {
             mpzIndex = mpzVec.front() + 1;
             mpzTemp  = mpzVec.front();
-            z = nthProductGmp(mpzTemp, lenNxtPr);
+            z = nthProductGmp(mpzTemp, lenGrps);
         } else {
             dblIndex = mySample.front() + 1;
             dblTemp  = mySample.front();
-            z = nthProduct(dblTemp, lenNxtPr);
+            z = nthProduct(dblTemp, lenGrps);
         }
 
         return SingleReturn();
@@ -404,7 +400,7 @@ SEXP CartesianClass::back() {
         dblTemp  = computedRows - 1;
     }
 
-    GetStartProd(lenNxtPr, z, mpzTemp, dblTemp, 0, IsGmp);
+    GetStartProd(lenGrps, z, mpzTemp, dblTemp, 0, IsGmp);
     return SingleReturn();
 }
 
