@@ -2,20 +2,35 @@
 
 ## Cartesian iterator rejects valid ranks between two GMP thresholds
 
-Status: Open, reproduced on an ordinary build of `4dd9e064`
+Status: Fix implemented and approved for commit by the maintainer
 Discovered during: Cartesian index sizing review, December 13, 2026
 
-`it <- expandGridIter(rep(list(0:1), 52L))` followed by `it[[1L]]` reports
+On `4dd9e064` and `322c4626`, `it <- expandGridIter(rep(list(0:1), 52L))`
+followed by `it[[1L]]` reports
 that the requested rank exceeds the number of results. The same check
 succeeds at widths 51 and 54.
 
-`CartesianClass::randomAccess()` in `src/CartesianClass.cpp` switches to
-GMP validation above `SampleLimit` (4.5e15). At 2^52 rows, `CartClassNew()`
-still selects native iterator state, so `src/Iterator.cpp` leaves
-`computedRowsMpz` at zero. `SetIndexVecMpz()` compares the requested rank
-against that zero. Review both scalar and vector access, including which
-rank buffer is read after validation. This concerns rank dispatch and is
-separate from the size of the Cartesian index buffers.
+`CartesianClass::randomAccess()` in `src/CartesianClass.cpp` switched to
+GMP validation above `SampleLimit` (4.5e15). Through 2^53 - 1 rows,
+`CartClassNew()` selects native iterator state, so `src/Iterator.cpp`
+leaves `computedRowsMpz` at zero. `SetIndexVecMpz()` compared ranks
+against that zero. Both scalar and vector access now use the iterator's
+`IsGmp` flag for validation and retrieval. See the
+[threshold checks](testing.md#cartesian-iterator-rank-thresholds).
+
+## Group and partition iterator rank thresholds
+
+Status: Open, based on source inspection only
+Discovered during: Cartesian iterator threshold fix, December 13, 2026
+
+`ComboGroupsClass::randomAccess()` in `src/ComboGroupsClass.cpp` and
+`Partitions::randomAccess()` in `src/PartitionsClass.cpp` select the rank
+buffer using `SampleLimit`, then read it using `IsGmp`. The count paths
+in `src/ComboGroupsTemplate.cpp` and `src/PartitionsCount.cpp` use the
+higher default bound. For counts above 4.5e15 through 2^53 - 1, check
+whether the GMP count used for validation is initialized and whether
+the subsequent lookup reads the populated buffer. These classes initialize
+their counts differently. Neither path was exercised or changed here.
 
 ## Cartesian index table size can exceed a signed integer
 

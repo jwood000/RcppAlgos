@@ -435,6 +435,25 @@ The mixed integer and character case took 0.6825 vs 0.6416 ms over batches
 of 20 calls. The data frame path still stores one local position per output
 cell, so its temporary storage scales with the requested result.
 
+## Cartesian iterator rank thresholds
+
+On December 13, 2026, the new `testCartesianClass.R` regression failed
+on `322c4626` at rank 1 of a 52-pool binary grid. Explicit ranks should
+use the iterator's count representation, which stays native through
+2^53 - 1. The lower `SampleLimit` of 4.5e15 applies to random sampling.
+
+The ordinary macOS arm64 build (R 4.6.1, cpp11 0.5.5) passed 314 expectations
+across `testCartesianClass.R`, `testExpandGrid.R` and `testParallelIterators.R`.
+The regression covers totals of 4.5e15, 2^52, 2^53 - 2 and 2^53 with small
+input pools. It checks scalar positioning, repeated and reordered decimal
+and `bigz` ranks, rejection past the last rank, and the next row after
+multi-rank access.
+
+Additional checks decoded ranks independently by taking GMP remainders and
+integer quotients from the rightmost pool. All 72 vector results matched
+across seven shapes, matrix and data frame output, and one and two threads
+requested. The largest grid had 10^20 rows. Only selected ranks were read.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

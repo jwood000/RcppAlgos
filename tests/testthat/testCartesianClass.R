@@ -42,6 +42,39 @@ test_that("Cartesian endpoints remain available for native and GMP counts", {
     }
 })
 
+test_that("Cartesian random access uses the iterator's rank representation", {
+    # SampleLimit, 2^52, 2^53 - 2 and the first GMP total, respectively.
+    cases <- list(c(45L, rep(10L, 14L)), rep(2L, 52L),
+                  c(2L, 3L, 5L, 53L, 157L, 1613L, 2731L, 8191L),
+                  rep(2L, 53L))
+
+    for (sizes in cases) {
+        it <- expandGridIter(lapply(sizes, seq_len))
+        total <- prod(sizes)
+        last <- gmp::as.bigz(total)
+        first <- rep(1L, length(sizes))
+        penultimate <- sizes
+        penultimate[length(sizes)] <- sizes[length(sizes)] - 1L
+
+        expect_identical(unname(it[[1L]]), first)
+        expect_identical(unname(it[[total - 1]]), penultimate)
+        before <- it@summary()
+        expect_identical(inherits(before$totalResults, "bigz"), total >= 2^53)
+        expect_identical(gmp::as.bigz(before$currentIndex), last - 1L)
+
+        # Keep the last rank exact even when it is 2^53.
+        ranks <- c(as.character(last), "1", as.character(last))
+        expected <- unname(rbind(sizes, first, sizes))
+        expect_identical(unname(it[[ranks]]), expected)
+        expect_identical(unname(it[[gmp::as.bigz(ranks)]]), expected)
+        expect_error(it[[last + 1L]], "maximum number of possible results")
+
+        expect_identical(it@summary(), before)
+        expect_identical(unname(it@currIter()), penultimate)
+        expect_identical(unname(it@nextIter()), sizes)
+    }
+})
+
 test_that("expandGridIter produces correct results", {
 
     CartesianClassTest <- function(lst) {
