@@ -32,6 +32,26 @@ test_that("all seven functions agree with direct enumeration on 1:1000", {
     expect_identical(isPrimeRcpp(values), counts == 2L)
 })
 
+test_that("named integer factor lists retain empty vectors and duplicate names", {
+    v <- c(0L, 1L, 6L, 0L)
+    factors <- list(integer(), integer(), c(2L, 3L), integer())
+    divisors <- list(integer(), 1L, c(1L, 2L, 3L, 6L), integer())
+    expect_identical(primeFactorize(v, namedList = TRUE, nThreads = 2L),
+                     setNames(factors, as.character(v)))
+    expect_identical(divisorsRcpp(v, namedList = TRUE, nThreads = 2L),
+                     setNames(divisors, as.character(v)))
+})
+
+test_that("a prime above the integer limit survives list conversion", {
+    ## The factor itself requires a double, even though the sieve stores
+    ## it as a 64-bit integer until it constructs the R list.
+    p <- 2147483659
+    expect_identical(primeFactorizeSieve(p, p), list(p))
+    expect_identical(divisorsSieve(p, p), list(c(1, p)))
+    expect_identical(primeFactorize(c(2, p)), list(2, p))
+    expect_identical(divisorsRcpp(c(2, p)), list(c(1, 2), c(1, p)))
+})
+
 test_that("the largest magnitude determines storage for the entire input", {
     ## -2^31 is a valid double, but cannot be represented as a nonmissing
     ## R integer. Smaller inputs, including empty results, also use doubles.

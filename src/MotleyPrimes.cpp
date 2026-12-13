@@ -132,11 +132,8 @@ SEXP GlueMotley(T myMin, U myMax, bool IsEuler,
 
         MotleyMain(myMin, myMax, IsEuler, tempEuler,
                    tempVec, primeList, nThreads, maxThreads);
-        cpp11::writable::list myList(myRange);
 
-        for (std::size_t i = 0; i < myRange; ++i) {
-            myList[i] = cpp11::writable::r_vector<U>(primeList[i]);
-        }
+        auto myList = CppConvert::ToFactorList(primeList);
 
         if (keepNames) {
             CppConvert::SetNames(

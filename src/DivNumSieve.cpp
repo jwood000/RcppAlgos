@@ -198,11 +198,7 @@ SEXP GlueDiv(T myMin, U myMax, bool bDivSieve,
         DivisorMain(myMin, myMax, bDivSieve, tempNumDivs,
                     MyDivList, myRange, nThreads, maxThreads);
 
-        cpp11::writable::list myList(myRange);
-
-        for (std::size_t i = 0; i < myRange; ++i) {
-            myList[i] = cpp11::writable::r_vector<U>(MyDivList[i]);
-        }
+        auto myList = CppConvert::ToFactorList(MyDivList);
 
         if (keepNames) {
             CppConvert::SetNames(myList, static_cast<U>(myMin), myMax);

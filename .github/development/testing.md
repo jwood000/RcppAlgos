@@ -287,6 +287,39 @@ Additional checks compared primality and factorization to direct trial
 division on 643 inputs and checked totients at 19,999, 20,000 and 20,001
 values with one and two requested workers.
 
+## Factor and divisor list conversion
+
+On December 12, 2026, an ordinary macOS arm64 build with R 4.6.1 and
+cpp11 0.5.5 was compared with `450cb8b2`. Both versions returned identical
+results on all 12 workloads. Eight pairs of fresh R processes alternated
+version order. Each case ran once to warm up, followed by `gc()` and a
+timed batch using `Sys.time()`. The table gives median milliseconds per
+call. Each batch used one sieve call or two vector calls.
+
+| Call | Before | Shared helper |
+| --- | ---: | ---: |
+| `divisorsSieve(1e5, 1e5 + 2e5)` | 48.36 | 18.78 |
+| `divisorsSieve(1e11, 1e11 + 2e5)` | 65.59 | 34.20 |
+| `primeFactorizeSieve(1e5, 1e5 + 2e5)` | 42.04 | 13.60 |
+| `primeFactorizeSieve(1e11, 1e11 + 2e5)` | 44.82 | 15.79 |
+| `primeFactorize(1:50000)` | 15.06 | 8.14 |
+| `divisorsRcpp(1:50000)` | 27.04 | 19.94 |
+| `primeFactorize(v, namedList = TRUE, nThreads = 2)` | 5.74 | 2.91 |
+| `divisorsRcpp(v, namedList = TRUE, nThreads = 2)` | 8.74 | 5.70 |
+
+The named cases used `v <- c(-10000:9999, 2^32)`. The helper was faster
+in all eight pairs for each case above. Four short calls (2,500 per batch)
+also showed no median regression. In a separate comparison against 2.4.3,
+ten alternating pairs in one process with `gc()` before each call gave
+17.24 vs 17.32 ms and 33.47 vs 33.28 ms for the two divisor intervals.
+Those differences were smaller than the variation between pairs.
+
+The [nine focused files](#number-theory-integration-and-help) passed 330
+expectations, including named empty integer vectors and a prime above
+`INT_MAX` in all four lists. Additional checks retained named integer and
+double results across garbage collection and compared two-worker sieves
+with serial vector calls. The three native divisor boundary cases passed.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

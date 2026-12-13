@@ -96,11 +96,7 @@ SEXP PolRhoGlue(const std::vector<double> &myNums, T myMax,
             PollardRhoMain(myNums, myMax, bPrimeFacs, false, MyPrimeList,
                            tempVec, myRange, nThreads, maxThreads);
 
-            cpp11::writable::list myList(myRange);
-
-            for (std::size_t i = 0; i < myRange; ++i) {
-                myList[i] = cpp11::writable::r_vector<T>(MyPrimeList[i]);
-            }
+            auto myList = CppConvert::ToFactorList(MyPrimeList);
 
             if (keepNames) CppConvert::SetNames(myList, myNums);
             return myList;
@@ -152,11 +148,7 @@ SEXP PolRhoGlue(const std::vector<double> &myNums, T myMax,
         PollardRhoMain(myNums, myMax, bPrimeFacs, true, MyPrimeList,
                        tempVec, myRange, nThreads, maxThreads);
 
-        cpp11::writable::list myList(myRange);
-
-        for (std::size_t i = 0; i < myRange; ++i) {
-            myList[i] = cpp11::writable::r_vector<T>(MyPrimeList[i]);
-        }
+        auto myList = CppConvert::ToFactorList(MyPrimeList);
 
         if (keepNames) CppConvert::SetNames(myList, myNums);
         return myList;

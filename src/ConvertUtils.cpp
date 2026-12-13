@@ -1,4 +1,8 @@
 #include "CppConvert/ConvertUtils.h"
+#include "cpp11/protect.hpp"
+#include <algorithm>
+#include <cstdint>
+#include <type_traits>
 
 namespace CppConvert {
 
@@ -9,6 +13,7 @@ namespace CppConvert {
         for (R_xlen_t i = 0; i < myNames.size(); ++i) {
             myNames[i] = myMin + static_cast<T>(i);
         }
+
         Rf_setAttrib(res, R_NamesSymbol, myNames);
     }
 
@@ -16,6 +21,35 @@ namespace CppConvert {
     void SetNames(SEXP res, const std::vector<T> &myNums) {
         cpp11::writable::r_vector<T> myNames(myNums);
         Rf_setAttrib(res, R_NamesSymbol, myNames);
+    }
+
+    template <typename T>
+    cpp11::writable::list ToFactorList(const std::vector<std::vector<T>> &rows) {
+        // The wide factor sieve stores int64_t values. Like the other wide
+        // results, these are exact as R doubles through the input limit.
+        constexpr SEXPTYPE type = std::is_same<T, int>::value ? INTSXP : REALSXP;
+        cpp11::writable::list result(rows.size());
+        SEXP out = result;
+
+        // Run on the R thread after the workers finish. Use one unwind
+        // boundary and protect each vector until the list owns it.
+        cpp11::unwind_protect([&] {
+            for (R_xlen_t i = 0; i < result.size(); ++i) {
+                const auto &row = rows[i];
+                SEXP values = PROTECT(Rf_allocVector(type, row.size()));
+
+                if (type == INTSXP) {
+                    std::copy(row.begin(), row.end(), INTEGER(values));
+                } else {
+                    std::copy(row.begin(), row.end(), REAL(values));
+                }
+
+                SET_VECTOR_ELT(out, i, values);
+                UNPROTECT(1);
+            }
+        });
+
+        return result;
     }
 
     bool CheckNA(double val, VecType myType) {
@@ -141,6 +175,13 @@ template void CppConvert::SetNames(SEXP, int, int);
 
 template void CppConvert::SetNames(SEXP, const std::vector<double>&);
 template void CppConvert::SetNames(SEXP, const std::vector<int>&);
+
+template cpp11::writable::list CppConvert::ToFactorList(
+    const std::vector<std::vector<int>>&);
+template cpp11::writable::list CppConvert::ToFactorList(
+    const std::vector<std::vector<std::int64_t>>&);
+template cpp11::writable::list CppConvert::ToFactorList(
+    const std::vector<std::vector<double>>&);
 
 template std::vector<double> CppConvert::GetVec(SEXP);
 template std::vector<int> CppConvert::GetVec(SEXP);
