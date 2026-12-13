@@ -1,5 +1,23 @@
 # Deferred Investigations
 
+## Cartesian index table size can exceed a signed integer
+
+Status: Open, based on source inspection only
+Discovered during: `ProductPrepare()` optimization, December 13, 2026
+
+`ExpandGridCpp()` in `src/ProductCartesian.cpp` and `CartClassNew()` in
+`src/ExposeClass.cpp` use signed `int` arithmetic for the length
+`maxLen * nCols` of `mat_idx` and for offsets `i + j * nCols`. One pool of
+50,000 values and 49,999 singleton pools give only 50,000 possible rows,
+yet the table would need 2,500,000,000 entries. Limiting the output to a
+few rows leaves that product above `INT_MAX`.
+
+Review the size and offset calculations together, including the separate
+`sumLength` accumulation, using bounded arithmetic tests. No large
+allocation was attempted. The [distinct-combination finding](#distinct-combination-offsets-for-long-matrices)
+and the character-permutation case in [#38](https://github.com/jwood000/RcppAlgos/issues/38)
+concern other indexing paths.
+
 ## Signed factorization interprets integer and logical NA as -2^31
 
 Status: Fix implemented and approved for commit by the maintainer

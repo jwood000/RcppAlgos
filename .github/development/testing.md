@@ -349,6 +349,41 @@ starting at `9007199254741009` (500 consecutive ranks repeated twice),
 six calls per batch gave 1.32 vs 1.18 ms. Absolute gains depend on how
 much of the call is spent generating the samples.
 
+## Cartesian character inputs
+
+On December 13, 2026, the ordinary macOS arm64 build (R 4.6.1, cpp11 0.5.5)
+passed 183 expectations in `testExpandGrid.R` and `testCartesianClass.R`.
+Check `Encoding()` separately from `identical()` because equivalent strings
+can compare equal across encodings. Another 31 results matched `b60419a1`
+after garbage collection with one and two threads requested, including
+mixed columns, iterator endpoints and named GMP samples.
+
+The table gives median milliseconds per call for eight pairs of fresh R
+processes, alternating version order. Each case checked the result against
+the saved baseline, warmed up, ran `gc()` and timed a batch with `Sys.time()`.
+Here `x <- paste0("x", 1:50000)` and `y <- c("a", "b")`.
+
+| Call | Calls per batch | Before | One protected pass |
+| --- | ---: | ---: | ---: |
+| `expandGrid(x, y, upper = 10L)` | 10 | 1.264 | 0.284 |
+| `expandGrid(x, y)` | 4 | 2.177 | 1.190 |
+| `expandGrid(x[1:1000], x[1:100])` with subsets prepared in advance | 6 | 0.857 | 0.833 |
+| `expandGridSample(x, y, sampleVec = c(1L, 2L, 99999L, 100000L))` | 10 | 1.305 | 0.287 |
+| `expandGridIter(x, y)` and the first four rows | 4 | 1.418 | 0.467 |
+| `expandGrid(x, 1:2, upper = 10L)` | 10 | 1.299 | 0.275 |
+| 100 one-string pools prepared in advance | 50 | 0.0598 | 0.0579 |
+
+The two full character grids both return 100,000 rows. The copy cost
+depends on the 50,002 vs 1,100 input strings. A separate protected call
+per pool slowed the 100-column case by 16.5%, so `ProductPrepare()` makes
+one pass across the pools when any column is character.
+
+The integer control `expandGrid(1:1000, 1:100)` took 0.241 vs 0.243 ms.
+In isolation over 12 pairs of 150 calls it took 0.269 vs 0.272 ms.
+The small slowdown persisted even though integer inputs skip the new pass.
+With the same integer pools and `upper = 10L`, 400 calls per batch gave
+0.0170 vs 0.0169 ms.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

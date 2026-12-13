@@ -1,3 +1,4 @@
+#include "cpp11/protect.hpp"
 #include "cpp11/strings.hpp"
 
 #include "SetUpUtils.h"
@@ -82,10 +83,6 @@ void ProductPrepare(
                 myType = VecType::Numeric;
                 break;
             } case STRSXP: {
-                for (int j = 0; j < lenGrps[i]; ++j) {
-                    charVec[strt + j] = STRING_ELT(RList[i], j);
-                }
-
                 typeCheck[tStr] = 1;
                 myType = VecType::Character;
                 break;
@@ -97,6 +94,26 @@ void ProductPrepare(
 
         myVec[i] = idx;
         strt += lenGrps[i];
+    }
+
+    if (typeCheck[tStr]) {
+        // Batch all character pools under one unwind boundary. Reusing R's
+        // strings preserves NA and encoding marks without per-string wrappers.
+        SEXP dest = charVec;
+        cpp11::unwind_protect([&] {
+            for (int i = 0, strt = 0; i < nCols; ++i) {
+                SEXP source = PROTECT(RList[i]);
+
+                if (TYPEOF(source) == STRSXP) {
+                    for (int j = 0; j < lenGrps[i]; ++j) {
+                        SET_STRING_ELT(dest, strt + j, STRING_ELT(source, j));
+                    }
+                }
+
+                UNPROTECT(1);
+                strt += lenGrps[i];
+            }
+        });
     }
 
     int mySum = std::accumulate(typeCheck.cbegin(), typeCheck.cend(), 0);

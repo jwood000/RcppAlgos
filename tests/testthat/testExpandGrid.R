@@ -41,6 +41,28 @@ test_that("empty Cartesian factor matrices preserve levels", {
     expect_identical(expandGrid(a = values[FALSE], b = values), expected)
 })
 
+test_that("Cartesian character pools preserve missing values and encodings", {
+    latin <- "caf\xe9"
+    Encoding(latin) <- "latin1"
+    a <- c("A", "B")
+    b <- c(enc2utf8(latin), NA_character_, latin, "")
+    expected <- cbind(a = rep(a, each = length(b)), b = rep(b, length(a)))
+
+    mat <- expandGrid(a = a, b = b, lower = 2L, upper = 7L)
+    expect_identical(mat, expected[2:7, , drop = FALSE])
+    expect_identical(Encoding(mat[, 2L]), Encoding(expected[2:7, 2L]))
+
+    idx <- c(8L, 1L, 3L, 2L, 3L)
+    df <- expandGridSample(a = 1:2, b = b, sampleVec = idx)
+    expect_identical(df$b, expected[idx, 2L])
+    expect_identical(Encoding(df$b), Encoding(expected[idx, 2L]))
+
+    it <- expandGridIter(a = a, b = b)
+    block <- it@nextNIter(4L)
+    expect_identical(block, expected[1:4, , drop = FALSE])
+    expect_identical(Encoding(block[, 2L]), Encoding(b))
+})
+
 test_that("expandGrid generates correct output", {
     baseRCheck <- function(myList) {
         testOut <- expandGrid(myList)
