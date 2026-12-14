@@ -12,15 +12,21 @@ ComboGroupsTemplate::ComboGroupsTemplate(
     OneGrp = false;
 }
 
-void ComboGroupsTemplate::SetCount() {
+void ComboGroupsTemplate::SetCount(bool drawSample) {
     computedRows = numGroupCombs();
-    IsGmp = IsBeyondBound(computedRows);
 
-    if (IsGmp) {
+    // Rounded factorial ratios can lose a unit even below 2^53.
+    if (IsBeyondBound(computedRows, dblIntMax)) {
         computedRowsMpz = numGroupCombsGmp();
+        if (std::isfinite(computedRows)) {
+            computedRows = computedRowsMpz.get_d();
+        }
     } else {
         computedRowsMpz = computedRows;
     }
+
+    // Only random draws through R's sample() have the lower limit.
+    IsGmp = IsBeyondBound(computedRows, drawSample ? SampleLimit : Significand53);
 }
 
 std::unique_ptr<ComboGroupsTemplate> MakeComboGroup(

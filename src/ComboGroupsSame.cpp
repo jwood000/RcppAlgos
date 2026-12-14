@@ -196,8 +196,16 @@ std::vector<int> ComboGroupsSame::nthComboGroup(double myIndex) {
 
     int s = n - 1;
     const int g = grpSize - 1;
-    std::int64_t temp   = static_cast<std::int64_t>(nChooseK(s, g));
-    std::int64_t secLen = static_cast<std::int64_t>(computedRows) / temp;
+    const double choices = nChooseK(s, g);
+
+    // Each group fixes its smallest element. The first group has the
+    // most choices, so this bounds every local rank passed to SettleRes.
+    if (choices > dblIntMax) {
+        return nthComboGroupGmp(mpz_class(myIndex));
+    }
+
+    std::int64_t secLen = static_cast<std::int64_t>(computedRows) /
+                          static_cast<std::int64_t>(choices);
 
     std::vector<int> res(n, 0);
     std::vector<int> idx_used(n, 0);
@@ -224,8 +232,7 @@ std::vector<int> ComboGroupsSame::nthComboGroup(double myIndex) {
         ind2 = ind1;
 
         s -= grpSize;
-        temp = nChooseK(s, g);
-        secLen /= temp;
+        secLen /= static_cast<std::int64_t>(nChooseK(s, g));
     }
 
     res[(r - 1) * grpSize] = myMin;

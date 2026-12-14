@@ -278,14 +278,14 @@ SEXP ComboGroupsClass::randomAccess(SEXP RindexVec) {
 
     std::size_t sampSize;
     std::vector<double> mySample;
-    const bool SampIsGmp = IsBeyondBound(computedRows, SampleLimit);
 
-    SetIndexVec(RindexVec, mySample, sampSize, SampIsGmp, computedRows);
+    // Use the same rank representation as the iterator and its callbacks.
+    SetIndexVec(RindexVec, mySample, sampSize, IsGmp, computedRows);
 
-    const std::size_t bigSampSize = SampIsGmp ? sampSize : 1;
+    const std::size_t bigSampSize = IsGmp ? sampSize : 1;
     std::vector<mpz_class> mpzVec(bigSampSize);
 
-    if (SampIsGmp) {
+    if (IsGmp) {
         SetIndexVecMpz(RindexVec, mpzVec, sampSize, computedRowsMpz);
     }
 

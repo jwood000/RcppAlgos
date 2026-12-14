@@ -268,8 +268,10 @@ void GroupsMain(T* GroupsMat, SEXP res, nextGrpFunc nextCmbGrp,
                              IsSample, IsGmp);
             });
 
-            GetStartGrp(nthCmbGrp, nthCmbGrpGmp, z,
-                        lowerMpz, lower, stepSize, IsGmp);
+            if (!IsSample) {
+                GetStartGrp(nthCmbGrp, nthCmbGrpGmp, z,
+                            lowerMpz, lower, stepSize, IsGmp);
+            }
         }
 
         batch.launch([&, z, step]() mutable {

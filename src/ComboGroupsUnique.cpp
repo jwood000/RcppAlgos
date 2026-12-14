@@ -115,6 +115,11 @@ void removeFirst(std::vector<int> &v, int &a) {
 
 std::vector<int> ComboGroupsUnique::nthComboGroup(double myIndex) {
 
+    // A single group choice can take the full rank passed to SettleRes.
+    if (computedRows > dblIntMax) {
+        return nthComboGroupGmp(mpz_class(myIndex));
+    }
+
     int p = n;
     int q = n;
 
@@ -171,7 +176,8 @@ std::vector<int> ComboGroupsUnique::nthComboGroupGmp(
          i < (r - 1); ++i, j += g, g = grp[i]) {
 
         removeFirst(grpCopy, p);
-        secLen = numCmbGrpUniGmp(grpCopy, p);
+        // The final group is forced once the penultimate group is chosen.
+        secLen = grpCopy.size() == 1 ? 1 : numCmbGrpUniGmp(grpCopy, p);
         idx = mpzIndex / secLen;
 
         SettleResGmp(v, res, idx_used, idx, n, q, g, j);

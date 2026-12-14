@@ -29,7 +29,7 @@ SEXP ComboGroupsCpp(SEXP Rv, SEXP RNumGroups, SEXP RGrpSize, SEXP RRetType,
     const std::unique_ptr<ComboGroupsTemplate> CmbGrp =
         GroupPrep(Rv, RNumGroups, RGrpSize, n);
 
-    CmbGrp->SetCount();
+    CmbGrp->SetCount(IsSample && Rf_isNull(RindexVec));
     const bool IsGmp = CmbGrp->GetIsGmp();
 
     if (myType == VecType::Integer) {

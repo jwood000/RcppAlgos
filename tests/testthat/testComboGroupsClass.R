@@ -1,3 +1,79 @@
+test_that("group counts and ranks agree across both precision thresholds", {
+    # With two distinct sizes a row is determined by its first 26 elements.
+    # For n = 56, choose(56, 26) lies between SampleLimit and 2^53.
+    for (n in 55:57) {
+        sizes <- c(26L, n - 26L)
+        total <- gmp::chooseZ(n, 26L)
+        count <- comboGroupsCount(n, grpSizes = sizes)
+        it <- comboGroupsIter(n, grpSizes = sizes, nThreads = 2L)
+        expect_identical(inherits(count, "bigz"), n == 57L)
+        expect_identical(gmp::as.bigz(count), total)
+        expect_identical(it@summary()$totalResults, count)
+
+        # Cross from the last first group containing 1 to the first without it.
+        boundary <- gmp::chooseZ(n - 1L, 25L)
+        left <- c(1L, (n - 24L):n, 2L:(n - 25L))
+        right <- c(2:27, 1L, 28:n)
+        last <- c((n - 25L):n, seq_len(n - 26L))
+        expect_identical(unname(it[[as.character(boundary)]]), left)
+        expect_identical(unname(it@nextIter()), right)
+        expect_identical(unname(it[[total]]), last)
+        before <- it@summary()
+
+        ranks <- c(total, gmp::as.bigz(1L), boundary + 1L, boundary, total)
+        expected <- unname(rbind(last, seq_len(n), right, left, last))
+        expect_identical(unname(it[[ranks]]), expected)
+        expect_error(it[[total + 1L]], "maximum number of possible results")
+        expect_identical(it@summary(), before)
+        expect_identical(unname(it@currIter()), last)
+
+        rows <- comboGroups(n, grpSizes = sizes, lower = boundary,
+                            upper = boundary + 1L)
+        expect_identical(unname(rows), unname(rbind(left, right)))
+        samp <- comboGroupsSample(n, grpSizes = sizes, sampleVec = ranks,
+                                  namedSample = TRUE, nThreads = 2L)
+        expect_identical(rownames(samp), as.character(ranks))
+        expect_identical(unname(samp), expected)
+    }
+})
+
+test_that("random group draws above R's sampling limit have exact names", {
+    sizes <- c(26L, 30L)
+    rows <- comboGroupsSample(56L, grpSizes = sizes, n = 3L,
+                              seed = 42L, namedSample = TRUE)
+    it <- comboGroupsIter(56L, grpSizes = sizes)
+    expect_length(rownames(rows), 3L)
+    expect_identical(unname(it[[rownames(rows)]]), unname(rows))
+})
+
+test_that("uniform and repeated group sizes preserve large local ranks", {
+    # The 29!! pairings have at most 29 choices at any one step.
+    pairs <- comboGroupsIter(30L, 15L, retType = "3Darray")
+    total <- prod(seq(1, 29, 2))
+    expect_identical(pairs@summary()$totalResults, total)
+    rows <- pairs[[c(total, 1)]]
+    expect_identical(unname(rows[1, , ]), rbind(1:15, 30:16))
+    expect_identical(unname(rows[2, , ]), matrix(1:30, 2L))
+
+    # Two equal groups fix the first element, leaving choose(55, 27) choices.
+    halves <- comboGroupsIter(56L, 2L)
+    expect_identical(unname(halves[[gmp::chooseZ(55L, 27L)]]),
+                     c(1L, 30:56, 2:29))
+
+    sizes <- c(6L, 6L, 58L)
+    total <- (gmp::chooseZ(70L, 6L) * gmp::chooseZ(64L, 6L)) %/% 2L
+    it <- comboGroupsIter(70L, grpSizes = sizes)
+    expect_identical(it@summary()$totalResults, as.numeric(total))
+    expect_identical(unname(it[[total]]), c(59L, 66:70, 60:65, 1:58))
+})
+
+test_that("a small group count can have more than 170 singletons", {
+    it <- comboGroupsIter(202L, grpSizes = c(rep(1L, 200L), 2L))
+    total <- as.integer(choose(202, 2))
+    expect_identical(it@summary()$totalResults, total)
+    expect_identical(unname(it[[total]]), c(3:202, 1:2))
+})
+
 test_that("comboGroupsIter produces correct results", {
 
     comboGroupsClassTest <- function(

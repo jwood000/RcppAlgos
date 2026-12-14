@@ -32,13 +32,16 @@ constrained iterator's `IsGmp` flag throughout. See the
 
 ## Group iterator rank thresholds
 
-Status: Open
+Status: Fix implemented and approved for commit by the maintainer
 Discovered during: Cartesian iterator threshold fix, December 13, 2026
 
-`ComboGroupsClass::randomAccess()` selects the rank buffer using
-`SampleLimit`, then reads it using `IsGmp`. On `12be04e7`,
-`comboGroupsIter(56, grpSizes = c(26, 30))[[1L]]` checks the requested
-rank against a zero GMP count.
+On `12be04e7`, `comboGroupsIter(56, grpSizes = c(26, 30))[[1L]]`
+checked the requested rank against a zero GMP count.
+`ComboGroupsClass::randomAccess()` now uses the iterator's `IsGmp` flag
+throughout. The shared group paths also needed exact counts and protection
+against narrowing local ranks to `int`. The old 26/30 split reported one
+fewer row than choose(56, 26). See the
+[checks and timings](testing.md#group-and-partition-rank-thresholds).
 
 ## Cartesian index table size can exceed a signed integer
 

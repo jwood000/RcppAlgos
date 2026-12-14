@@ -64,7 +64,7 @@ public:
         const std::vector<mpz_class> &myBigSamp, bool IsSample
     ) = 0;
 
-    void SetCount();
+    void SetCount(bool drawSample = false);
     double GetDblCount() const {return computedRows;}
     mpz_class GetMpzCount() const {return computedRowsMpz;}
     bool GetIsGmp() const {return IsGmp;}

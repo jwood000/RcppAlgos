@@ -137,6 +137,10 @@ void removeFirstSet(std::vector<int> &v, int &p) {
 
 double intermediate(int nGrps, int grpS, int n) {
 
+    // A set of singletons is one subset. Its falling factorial and
+    // divisor can both overflow even when the binomial fits in an int.
+    if (grpS == 1) return nChooseK(n, nGrps);
+
     double result = 1;
 
     for (int i = 0; i < nGrps; ++i, n -= grpS) {
@@ -150,6 +154,11 @@ double intermediate(int nGrps, int grpS, int n) {
 mpz_class intermediateGmp(int nGrps, int grpS, int n) {
 
     mpz_class result(1);
+    if (grpS == 1) {
+        nChooseKGmp(result, n, nGrps);
+        return result;
+    }
+
     mpz_class temp(1);
 
     for (int i = 0; i < nGrps; ++i, n -= grpS) {
@@ -329,6 +338,11 @@ std::vector<int> GenerateGrpSet(const std::vector<int> &v, int r) {
 }
 
 std::vector<int> ComboGroupsGeneral::nthComboGroup(double myIndex) {
+
+    // ResolveSet and SettleRes take local ranks as int.
+    if (computedRows > dblIntMax) {
+        return nthComboGroupGmp(mpz_class(myIndex));
+    }
 
     int p = n;
     int q = n;

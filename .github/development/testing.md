@@ -462,6 +462,62 @@ and precision limits, first and last rows, and iterator state after vector
 lookups. For compositions of 57 into 27 positive parts the first
 choose(55, 25) rows begin with 1. The next row begins with 2.
 
+## Group and partition rank thresholds
+
+On December 13, 2026, a clean ordinary build on macOS arm64 with R 4.6.1
+and cpp11 0.5.5 passed 1,902 expectations with no warnings or failures.
+One existing skip covers unsupported multiset compositions. Use the focused
+workflow above with at most two threads and these files.
+
+```r
+files <- c("testComboGroupsClass.R", "testPartitionsClass.R", "testComboGroups.R",
+           "testPartitionsSampleRank.R", "testCartesianClass.R",
+           "testParallelIterators.R", "testPartitionsMultisetUnrank.R",
+           "testPartitionsGmp.R", "testPartitionsParallel.R", "testErrors.R")
+```
+
+The regressions cover counts below 4.5e15, between 4.5e15 and 2^53, and
+above 2^53. Explicit ranks use the iterator's representation. Random group
+draws above 4.5e15 use the GMP sampler. Counts above `INT_MAX` are checked
+with exact group arithmetic. For equal groups of size g, fixing the least
+remaining element leaves at most choose(n - 1, g - 1) choices at each step.
+When this fits in an `int`, native unranking can still handle a much larger
+total stored as a double.
+
+Independent integer calculations recovered the requested ranks of 322 group
+rows, 58 partitions and 58 compositions across 24 cases. The group check
+counted earlier subsets and completions by minimum element within each set
+of equal sizes. The partition check used p(n, k) = p(n - 1, k - 1) +
+p(n - k, k) for exactly k positive parts. The composition check used
+binomial coefficients. All rows agreed with one and two threads requested.
+For six group layouts, serial generation, two-thread generation and
+`nextNIter()` agreed on the final 20,001 rows, including the worker boundary.
+
+### Cost of exact group lookups
+
+These are median times per call across 11 batches in separate R sessions,
+alternating the build order. Each session warmed up before timing. Outputs
+were identical to `12be04e7` before timing. The comparison excludes invalid
+baseline accesses and uses one thread. Batches used 3,000 counts, 2,000
+scalar lookups, eight generation calls or 8–30 calls returning 1,000 rows.
+
+| Group sizes and operation | Before (ms) | After (ms) |
+| --- | ---: | ---: |
+| 26/29 count | 0.00124 | 0.00154 |
+| 26/29 generate first 10,000 | 0.441 | 0.442 |
+| 26/29 iterator rank 997 | 0.00163 | 0.00213 |
+| 8/12 iterator ranks 1–1,000 | 0.361 | 0.363 |
+| 26/29 iterator ranks 1–1,000 | 0.509 | 0.961 |
+| 26/30 explicit sample ranks 1–1,000 | 0.537 | 0.961 |
+| 26/31 iterator ranks 1–1,000 | 1.268 | 1.033 |
+| 7/7/40 explicit sample ranks 1–1,000 | 0.995 | 2.155 |
+| 14 pairs, 1,000 evenly spaced ranks | 1.131 | 1.111 |
+
+The extra cost is concentrated in lookups that now use GMP for intermediate
+group ranks. The 26/31 case already used GMP and now skips a factorial ratio
+for the forced last group. The interquartile ranges overlapped for sequential
+generation, the 8/12 layout and the pair layout.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only
