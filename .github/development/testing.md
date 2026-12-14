@@ -454,6 +454,14 @@ integer quotients from the rightmost pool. All 72 vector results matched
 across seven shapes, matrix and data frame output, and one and two threads
 requested. The largest grid had 10^20 rows. Only selected ranks were read.
 
+## Partition and composition rank thresholds
+
+The focused `testPartitionsClass.R` regressions passed 29 expectations
+on December 13, 2026. They check totals on both sides of the sampling
+and precision limits, first and last rows, and iterator state after vector
+lookups. For compositions of 57 into 27 positive parts the first
+choose(55, 25) rows begin with 1. The next row begins with 2.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

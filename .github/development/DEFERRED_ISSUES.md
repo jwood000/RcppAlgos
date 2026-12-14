@@ -18,19 +18,27 @@ against that zero. Both scalar and vector access now use the iterator's
 `IsGmp` flag for validation and retrieval. See the
 [threshold checks](testing.md#cartesian-iterator-rank-thresholds).
 
-## Group and partition iterator rank thresholds
+## Partition and composition iterator rank thresholds
 
-Status: Open, based on source inspection only
+Status: Fix implemented and approved for commit by the maintainer
 Discovered during: Cartesian iterator threshold fix, December 13, 2026
 
-`ComboGroupsClass::randomAccess()` in `src/ComboGroupsClass.cpp` and
-`Partitions::randomAccess()` in `src/PartitionsClass.cpp` select the rank
-buffer using `SampleLimit`, then read it using `IsGmp`. The count paths
-in `src/ComboGroupsTemplate.cpp` and `src/PartitionsCount.cpp` use the
-higher default bound. For counts above 4.5e15 through 2^53 - 1, check
-whether the GMP count used for validation is initialized and whether
-the subsequent lookup reads the populated buffer. These classes initialize
-their counts differently. Neither path was exercised or changed here.
+In a diagnostic build of `12be04e7`, `partitionsIter(350, 30, repetition = TRUE)`
+and `compositionsIter(57, 27, repetition = TRUE)` passed GMP validation
+while the native vector needed for lookup was empty. The diagnostic
+stopped before the read. `Partitions::randomAccess()` now uses the
+constrained iterator's `IsGmp` flag throughout. See the
+[threshold checks](testing.md#partition-and-composition-rank-thresholds).
+
+## Group iterator rank thresholds
+
+Status: Open
+Discovered during: Cartesian iterator threshold fix, December 13, 2026
+
+`ComboGroupsClass::randomAccess()` selects the rank buffer using
+`SampleLimit`, then reads it using `IsGmp`. On `12be04e7`,
+`comboGroupsIter(56, grpSizes = c(26, 30))[[1L]]` checks the requested
+rank against a zero GMP count.
 
 ## Cartesian index table size can exceed a signed integer
 

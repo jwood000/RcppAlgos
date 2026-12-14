@@ -231,6 +231,44 @@ test_that(paste("partitionsGeneral and partitionsIter produces empty",
     expect_null(noMore)
 })
 
+test_that("partition iterator ranks follow the constrained count", {
+    # Coefficients of x^(n - 30) in the product of 1/(1 - x^j), j = 1:30.
+    # These totals lie below SampleLimit, between the limits, and above 2^53.
+    totals <- gmp::as.bigz(c("4439342739207616", "4699146685887392",
+                             "9212984735745681"))
+    for (i in 1:3) {
+        n <- c(349L, 350L, 362L)[i]
+        it <- partitionsIter(n, 30L, repetition = TRUE, nThreads = 2L)
+        first <- c(rep(1L, 29L), n - 29L)
+        second <- c(rep(1L, 28L), 2L, n - 30L)
+        last <- rep(n %/% 30L, 30L) + as.integer(seq_len(30L) > 30L - n %% 30L)
+
+        expect_identical(inherits(it@summary()$totalResults, "bigz"), i == 3L)
+        expect_identical(gmp::as.bigz(it@summary()$totalResults), totals[i])
+        expect_identical(it[[1L]], first)
+        before <- it@summary()
+        ranks <- c(totals[i], gmp::as.bigz(1L), totals[i])
+        expect_identical(it[[ranks]], unname(rbind(last, first, last)))
+        expect_error(it[[totals[i] + 1L]], "maximum number of possible results")
+        expect_identical(it@summary(), before)
+        expect_identical(it@nextIter(), second)
+        expect_identical(it[[as.character(totals[i])]], last)
+    }
+})
+
+test_that("composition random access crosses a large first-part boundary", {
+    # The first choose(55, 25) compositions of 57 into 27 parts start with 1.
+    it <- compositionsIter(57L, 27L, repetition = TRUE)
+    boundary <- as.numeric(gmp::chooseZ(55L, 25L))
+    left <- c(1L, 31L, rep(1L, 25L))
+    right <- c(2L, rep(1L, 25L), 30L)
+    expect_identical(it[[boundary]], left)
+    expect_identical(it[[c(boundary + 1, boundary)]], unname(rbind(right, left)))
+    expect_identical(it@summary()$currentIndex, boundary)
+    expect_identical(it@currIter(), left)
+    expect_identical(it@nextIter(), right)
+})
+
 test_that("partitionsIter produces correct results", {
 
     partitionClassTest <- function(

@@ -286,14 +286,14 @@ SEXP Partitions::randomAccess(SEXP RindexVec) {
 
     std::size_t sampSize;
     std::vector<double> mySample;
-    const bool SampIsGmp = IsBeyondBound(cnstrtCount, SampleLimit);
 
-    SetIndexVec(RindexVec, mySample, sampSize, SampIsGmp, cnstrtCount);
+    // Explicit ranks must match the constrained count and nthParts.
+    SetIndexVec(RindexVec, mySample, sampSize, IsGmp, cnstrtCount);
 
-    const std::size_t bigSampSize = SampIsGmp ? sampSize : 1;
+    const std::size_t bigSampSize = IsGmp ? sampSize : 1;
     std::vector<mpz_class> mpzVec(bigSampSize);
 
-    if (SampIsGmp) {
+    if (IsGmp) {
         SetIndexVecMpz(RindexVec, mpzVec, sampSize, cnstrtCountMpz);
     }
 
