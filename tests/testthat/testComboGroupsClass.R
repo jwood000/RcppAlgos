@@ -37,6 +37,45 @@ test_that("group counts and ranks agree across both precision thresholds", {
     }
 })
 
+test_that("distinct groups preserve order at the 64-bit product limit", {
+    # The count times the first size fits uint64_t at n = 62, overflows
+    # at n = 63, and the count itself exceeds uint64_t at n = 68.
+    for (n in c(62L, 63L, 68L)) {
+        g <- (n - 1L) %/% 2L
+        it <- comboGroupsIter(n, grpSizes = c(g, n - g))
+        boundary <- gmp::chooseZ(n - 1L, g - 1L)
+        total <- gmp::chooseZ(n, g)
+        ranks <- c(boundary, boundary + 1L, total)
+        expected <- rbind(c(1L, (n - g + 2L):n, 2L:(n - g + 1L)),
+                          c(2L:(g + 1L), 1L, (g + 2L):n),
+                          c((n - g + 1L):n, seq_len(n - g)))
+        expect_identical(unname(it[[ranks]]), expected)
+    }
+})
+
+test_that("a pair of equal groups preserves the minimum and suffix order", {
+    # Count rows whose first group includes 1. The next row starts with 2.
+    # choose(n, 7) first exceeds INT_MAX at n = 76.
+    for (n in c(54L, 75L, 76L)) {
+        it <- comboGroupsIter(n, grpSizes = c(7L, 7L, n - 14L))
+        block <- gmp::chooseZ(n - 7L, 7L)
+        boundary <- gmp::chooseZ(n - 1L, 6L) * block
+        left <- c(1L, (n - 5L):n, (n - 12L):(n - 6L), 2L:(n - 13L))
+        right <- c(2:15, 1L, 16:n)
+        ranks <- c(block, block + 1L, boundary, boundary + 1L)
+        expected <- rbind(c(1:7, (n - 6L):n, 8L:(n - 7L)),
+                          c(1:6, 8L, 7L, 9:n), left, right)
+        expect_identical(unname(it[[ranks]]), unname(expected))
+    }
+
+    # At 2^53 the next zero-based rank crosses the native conversion limit.
+    sizes <- c(7L, 7L, 42L)
+    it <- comboGroupsIter(56L, grpSizes = sizes)
+    rank <- gmp::as.bigz(2)^53L
+    rows <- comboGroups(56L, grpSizes = sizes, lower = rank, upper = rank + 2L)
+    expect_identical(it[[rank + 0:2]], rows)
+})
+
 test_that("random group draws above R's sampling limit have exact names", {
     sizes <- c(26L, 30L)
     rows <- comboGroupsSample(56L, grpSizes = sizes, n = 3L,

@@ -1,4 +1,6 @@
 #include "ComboGroups/ComboGroupsUnique.h"
+#include <cstdint>
+#include <limits>
 
 // This algorithm is for the case where the length of each group is different.
 // The skeleton of the algorithm is exactly the same as the special case. The
@@ -113,7 +115,54 @@ void removeFirst(std::vector<int> &v, int &a) {
     }
 }
 
+namespace {
+
+// With two distinct sizes the second group is the sorted complement.
+// Both the number of completions and the unfilled places decrease, so
+// this one check bounds every product in the binomial recurrence.
+bool FitsTwoGroups(std::uint64_t total, int g) {
+    return total <= std::numeric_limits<std::uint64_t>::max() / g;
+}
+
+std::vector<int> NthTwoGroups(int n, int g, std::uint64_t total,
+                              std::uint64_t rank) {
+    std::vector<int> res(n);
+    int first = 0;
+    int second = g;
+
+    int i = 0;
+    for (; first < g && second < n; ++i) {
+        // Of C(n-i, g-first) choices, C(n-i-1, g-first-1) include i.
+        const std::uint64_t with = total * (g - first) / (n - i);
+
+        if (rank < with) {
+            res[first++] = i;
+            total = with;
+        } else {
+            res[second++] = i;
+            rank -= with;
+            total -= with;
+        }
+    }
+
+    // Once one group is full, every remaining element goes to the other.
+    std::iota(res.begin() + first, res.begin() + g, i);
+    std::iota(res.begin() + second, res.end(), i);
+    return res;
+}
+
+}
+
 std::vector<int> ComboGroupsUnique::nthComboGroup(double myIndex) {
+
+    if (r == 2) {
+        // The native iterator stores exact integers through 2^53 - 1.
+        const auto total = static_cast<std::uint64_t>(computedRows);
+        if (FitsTwoGroups(total, grp.front())) {
+            return NthTwoGroups(n, grp.front(), total,
+                                static_cast<std::uint64_t>(myIndex));
+        }
+    }
 
     // A single group choice can take the full rank passed to SettleRes.
     if (computedRows > dblIntMax) {
@@ -157,6 +206,13 @@ std::vector<int> ComboGroupsUnique::nthComboGroup(double myIndex) {
 std::vector<int> ComboGroupsUnique::nthComboGroupGmp(
     const mpz_class &lowerMpz
 ) {
+
+    // The validated zero-based rank is smaller than the exact count.
+    if (r == 2 && computedRowsMpz.fits_ulong_p() &&
+        FitsTwoGroups(computedRowsMpz.get_ui(), grp.front())) {
+        return NthTwoGroups(n, grp.front(), computedRowsMpz.get_ui(),
+                            lowerMpz.get_ui());
+    }
 
     int p = n;
     int q = n;

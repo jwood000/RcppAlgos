@@ -18,9 +18,12 @@ std::vector<int> nthComb(int n, int m, double dblIdx,
             temp /= n1;
         }
 
-        temp *= r1;
-        temp /= n1;
         res[k] = j;
+        // No next block is needed after the last choice, when n1 can be 0.
+        if (r1 > 0) {
+            temp *= r1;
+            temp /= n1;
+        }
     }
 
     return res;

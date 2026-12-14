@@ -176,7 +176,7 @@ mpz_class intermediateGmp(int nGrps, int grpS, int n) {
 
 void ResolveSet(std::vector<int> &v, std::vector<int> &res,
                 std::vector<int> &idx_used, const mpz_class &mpzIdx,
-                int n, int q, int g, int k, int idx, int setSize) {
+                int n, int q, int g, int k, std::int64_t idx, int setSize) {
 
     int grp_idx = 0;
     int q_g = q - g;
@@ -224,14 +224,8 @@ void ResolveSet(std::vector<int> &v, std::vector<int> &res,
         idx -= ((idx / secLen) * secLen);
     }
 
-    while (p > 0 && p < idx) {
-        idx     -= p;
-        grp_idx += p;
-        --p;
-    }
-
-    grp_idx += idx;
-    SettleRes(v, res, idx_used, mpzIdx, n, q, g, k, grp_idx);
+    // The remainder is already the rank of the last group in this set.
+    SettleRes(v, res, idx_used, mpzIdx, n, q, g, k, static_cast<int>(idx));
     k += g;
 
     std::fill(idx_used.begin(), idx_used.end(), 0);
@@ -246,6 +240,16 @@ void ResolveSet(std::vector<int> &v, std::vector<int> &res,
 void ResolveSetGmp(std::vector<int> &v, std::vector<int> &res,
                    std::vector<int> &idx_used, const mpz_class &mpzIdx,
                    int n, int q, int g, int k, int setSize) {
+
+    // For a pair, each local rank and both factors of secLen * m are
+    // bounded by C(q, g). The product then fits in int64_t. Larger sets
+    // also need factorial ratios, so keep their exact GMP calculation.
+    if (setSize == 2 && cmp(mpzIdx, Significand53) <= 0 &&
+        nChooseK(q, g) <= dblIntMax) {
+        ResolveSet(v, res, idx_used, mpzIdx, n, q, g, k,
+                   static_cast<std::int64_t>(mpzIdx.get_d()), setSize);
+        return;
+    }
 
     mpz_class grp_idx(0);
     int q_g = q - g;
@@ -294,14 +298,7 @@ void ResolveSetGmp(std::vector<int> &v, std::vector<int> &res,
         idx -= ((idx / secLen) * secLen);
     }
 
-    while (p > 0 && cmp(p, idx) < 0) {
-        idx     -= p;
-        grp_idx += p;
-        --p;
-    }
-
-    grp_idx += idx;
-    SettleResGmp(v, res, idx_used, grp_idx, n, q, g, k);
+    SettleResGmp(v, res, idx_used, idx, n, q, g, k);
     k += g;
 
     std::fill(idx_used.begin(), idx_used.end(), 0);
@@ -363,7 +360,7 @@ std::vector<int> ComboGroupsGeneral::nthComboGroup(double myIndex) {
 
         removeFirstSet(grpCopy, p);
 
-        const std::int64_t secLen = grpCopy.empty() ? 1 :
+        const std::int64_t secLen = grpCopy.size() <= 1 ? 1 :
             static_cast<std::int64_t>(
                 numCmbGrpGen(grpCopy, p, grpCopy.front() == 1)
             );
@@ -378,8 +375,14 @@ std::vector<int> ComboGroupsGeneral::nthComboGroup(double myIndex) {
                        n, q, g, k, idx, grpSets[i]);
         }
 
-        intIdx -= (idx * secLen);
         k += (g * grpSets[i]);
+        // With one group left, the sorted unused values are the only suffix.
+        if (grpCopy.size() == 1) {
+            std::copy(v.begin(), v.end(), res.begin() + k);
+            break;
+        }
+
+        intIdx -= (idx * secLen);
         q = p;
     }
 
@@ -410,7 +413,7 @@ std::vector<int> ComboGroupsGeneral::nthComboGroupGmp(
 
         removeFirstSet(grpCopy, p);
 
-        secLen = grpCopy.empty() ? 1 :
+        secLen = grpCopy.size() <= 1 ? 1 :
             numCmbGrpGenGmp(grpCopy, p, grpCopy.front() == 1);
 
         idx = mpzIdx / secLen;
@@ -422,8 +425,13 @@ std::vector<int> ComboGroupsGeneral::nthComboGroupGmp(
             ResolveSetGmp(v, res, idx_used, idx, n, q, g, k, grpSets[i]);
         }
 
-        mpzIdx -= (idx * secLen);
         k += (g * grpSets[i]);
+        if (grpCopy.size() == 1) {
+            std::copy(v.begin(), v.end(), res.begin() + k);
+            break;
+        }
+
+        mpzIdx -= (idx * secLen);
         q = p;
     }
 

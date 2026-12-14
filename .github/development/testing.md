@@ -518,6 +518,56 @@ group ranks. The 26/31 case already used GMP and now skips a factorial ratio
 for the forced last group. The interquartile ranges overlapped for sequential
 generation, the 8/12 layout and the pair layout.
 
+### Recovering group lookup performance
+
+The comparison below uses the corrected `a65ce642` as the baseline. The
+two-group lookup specializes the existing binomial recurrence. With q items
+remaining and g first-group slots, T = choose(q, g) completions remain.
+Exactly T × g / q include the next item. The zero-based rank selects this
+block or skips it, in which case the block size is subtracted from the rank.
+Writing each item to its chosen group also produces the sorted complement.
+Both T and g are nonincreasing, so checking T ≤ UINT64_MAX / g initially
+protects every multiplication. The GMP entry point also checks that the
+count fits `unsigned long` before extracting the count and rank. Platforms
+with a 32-bit `unsigned long` consequently use GMP more often.
+
+For two equal sizes within a mixed layout, both local choice counts are
+bounded by choose(q, g). When this fits in an `int`, their product fits in
+`int64_t`. For g ≥ 2, q ≥ 2g implies choose(q, 2) ≤ choose(q, g), so q ≤ 65,536.
+The products inside `nthComb()` are then below 2^47 and the integer quotients
+are exact in a double. Singletons use direct indexing. The GMP path also
+requires the set rank to fit through 2^53 − 1 before converting via double.
+
+On December 13, 2026, a clean macOS arm64 build passed 2,438 expectations
+with the same skip and no warnings or failures. The 10 files above were
+supplemented by `testCombPermSample.R`, `testCombPermRank.R`,
+`testCombPermParallel.R`, `testComboClass.R` and `testComboGeneral.R`.
+All 94,417 rows from 51 small layouts agreed with sequential generation.
+All 8,178 nonempty distinct combinations for n = 1 through 12 agreed with
+`utils::combn()`. Independent ranking recovered 1,703 group ranks with
+one and two threads requested, including ranks beyond 2^64. The last
+20,001 rows also agreed across the six serial and parallel checks above.
+
+The timing protocol used 11 alternating batches as above, checking identical
+outputs before timing. Times are medians per call in milliseconds for 1,000
+rows. Spread ranks run from the first to the last row at even intervals.
+
+| Group sizes and operation | Corrected | Optimized |
+| --- | ---: | ---: |
+| 8/12 iterator ranks 1–1,000 | 0.360 | 0.093 |
+| 26/29 iterator ranks 1–1,000 | 0.938 | 0.212 |
+| 26/30 explicit sample ranks 1–1,000 | 0.949 | 0.230 |
+| 26/30 iterator, spread ranks | 1.405 | 0.307 |
+| 26/31 iterator, spread ranks | 1.510 | 0.381 |
+| 7/7/40 explicit sample ranks 1–1,000 | 2.131 | 0.875 |
+| 7/7/40 iterator, spread ranks | 3.350 | 1.370 |
+| 31/32 iterator ranks 1–1,000, GMP fallback | 1.070 | 1.074 |
+| 14 pairs, spread ranks | 1.105 | 1.106 |
+
+The 26/29 scalar lookup at rank 997 went from 2.13 to 1.32 microseconds.
+Interquartile ranges overlapped for counting, generating the first 10,000
+rows, the GMP fallback and the 14-pair control.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only
