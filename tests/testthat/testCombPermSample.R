@@ -44,6 +44,57 @@ test_that("distinct combination lookup respects product and rank limits", {
     }
 })
 
+test_that("repeated combinations cross exact inclusion and exclusion boundaries", {
+    # Exactly choose(54, 21) rows start with two 1s.
+    boundary <- as.numeric(gmp::chooseZ(54L, 21L))
+    left <- c(1L, 1L, rep(34L, 21L))
+    right <- c(1L, rep(2L, 22L))
+    it <- comboIter(34L, 23L, repetition = TRUE)
+    expect_identical(it[[boundary + 1]], right)
+    expect_identical(it[[boundary]], left)
+    expect_identical(it@nextIter(), right)
+
+    ranks <- c(boundary + 1, boundary, boundary + 1)
+    rows <- comboSample(34L, 23L, repetition = TRUE, sampleVec = ranks,
+                        nThreads = 2L)
+    expect_identical(rows, unname(rbind(right, left, right)))
+
+    # Start the second worker at the first row without two initial 1s.
+    rows <- comboGeneral(34L, 23L, repetition = TRUE, lower = boundary - 9999,
+                         upper = boundary + 10001, nThreads = 2L)
+    expect_identical(rows[10000:10001, ], unname(rbind(left, right)))
+
+    # The next block skips both 1 and 2.
+    boundary <- as.numeric(gmp::chooseZ(56L, 22L) - gmp::chooseZ(54L, 22L))
+    rows <- comboSample(35L, 22L, repetition = TRUE, sampleVec = boundary + 0:1)
+    expect_identical(rows, rbind(c(2L, rep(35L, 21L)), rep(3L, 22L)))
+})
+
+test_that("repeated combinations preserve ranks across integer limits", {
+    # Effective sizes 62, 63 and 68 cross the product and count limits.
+    # The dense case has only five possible skips.
+    for (shape in list(c(33L, 30L), c(33L, 31L), c(36L, 33L), c(6L, 3695L))) {
+        n <- shape[1L]
+        m <- shape[2L]
+        boundary <- gmp::chooseZ(n + m - 2L, m - 1L)
+        total <- gmp::chooseZ(n + m - 1L, m)
+        ranks <- c(boundary, boundary + 1L, total)
+        expected <- rbind(c(1L, rep(n, m - 1L)), rep(2L, m), rep(n, m))
+        it <- comboIter(n, m, repetition = TRUE, nThreads = 2L)
+        expect_identical(it[[ranks]], expected)
+        expect_identical(it@back(), rep(n, m))
+    }
+})
+
+test_that("repeated counts can use a transformed size beyond INT_MAX", {
+    # Just count. Each binomial has at most two factors.
+    m <- .Machine$integer.max
+    expect_identical(comboCount(1L, m, repetition = TRUE), 1L)
+    expect_identical(comboCount(2L, m, repetition = TRUE), m + 1)
+    expected <- gmp::chooseZ(gmp::as.bigz(m) + 2L, 2L)
+    expect_identical(comboCount(3L, m, repetition = TRUE), expected)
+})
+
 test_that("sample names preserve full GMP ranks and their order", {
     ## Alternate long and short labels, including a rank above 2^64.
     labels <- c("18446744073709551617", "1", "9007199254740993",

@@ -631,6 +631,59 @@ Interquartile ranges overlapped for spread ranks at 50 choose 25 and
 The GMP entry point will retain arbitrary precision more often on platforms
 where `unsigned long` is 32 bits.
 
+## Repeated combination unranking
+
+For a nondecreasing row x of length m, adding k to x[k] at each zero-based
+position gives a strictly increasing row from n + m − 1 items. Subtracting
+the same offsets reverses this map. The first differing position has the
+same offset in both rows, so the map preserves lexicographic rank.
+
+`NthComb64` and `NthCombExact` specialize on `IsRep`. For repetition,
+the current value stays available after selection and advances only when
+skipped. This emits x directly. At rank zero the suffix repeats the current
+value. The product bound above uses min(m, n − 1) for repetition. Counting
+and lookup widen the effective size before addition. Even with 32-bit
+`unsigned long`, two positive 32-bit `int` arguments give an effective
+size at most 2^32 − 3.
+
+The December 14, 2026 clean build on macOS arm64 with R 4.6.1 and cpp11
+0.5.5 passed 2,764 expectations across the same 18 files as the distinct
+checks, with no failures or warnings and the existing multiset-composition
+skip. `testCombPermSample.R` exercises both sides of the rounding error,
+a worker boundary, the 64-bit limits and counts with m = INT_MAX. Those
+last tests use n = 1, 2 and 3 and never allocate rows.
+
+All 24,301 rows with n and m independently ranging from 1 to 8 matched
+Python's `itertools.combinations_with_replacement`. All 8,178 distinct
+combinations through n = 12 matched `utils::combn()`. Applying the binomial
+rank formula above to the transformed rows recovered 1,335 repeated ranks,
+alongside 1,335 distinct ranks, with one and two threads requested. Serial
+generation, two-thread generation and iterator chunks of 20,001 rows agreed
+on 12 shapes. The independent checks avoid the separate
+[ranking error](DEFERRED_ISSUES.md#fractional-ranks-for-distinct-and-repeated-combinations).
+
+Median milliseconds per one-thread iterator call across 11 alternating
+batches in separate R sessions are shown below. Both builds returned
+identical outputs before timing. Each call looked up 1,000 spread ranks
+unless marked otherwise. For native repeated cases the comparison excluded
+rows ending in n to avoid the old unused final division by zero.
+
+| Available values | Selections with repetition | 06f0d680 | Updated |
+| ---: | ---: | ---: | ---: |
+| 16 | 10 | 0.140 | 0.122 |
+| 26 | 25 | 0.296 | 0.236 |
+| 31 | 26 | 0.981 | 0.323 |
+| 32 | 26 | 0.994 | 0.323 |
+| 33 | 30 | 1.075 | 0.360 |
+| 33 | 31 | 1.086 | 1.049 |
+| 66 | 35 | 1.723 | 1.652 |
+| 999 | 2 | 2.243 | 0.962 |
+| 6 | 3,695 (100 ranks) | 2.665 | 1.215 |
+
+The 33/31 case needs the GMP fallback. Its interquartile ranges overlapped,
+as did those for generating 10,000 consecutive rows at 26/25 and the three
+distinct-combination controls at 50/25, 56/26 and 63/31.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

@@ -35,7 +35,14 @@ void nChooseKGmp(mpz_class &result, int n, int m) {
 }
 
 void NumCombsWithRepGmp(mpz_class &result, int n, int m) {
-    mpz_bin_uiui(result.get_mpz_t(), n + m - 1, m);
+    if (n < 1 || m < 0) {
+        result = 0;
+        return;
+    }
+
+    // The transformed size can exceed INT_MAX even for small counts.
+    const unsigned long size = static_cast<unsigned long>(n - 1) + m;
+    mpz_bin_uiui(result.get_mpz_t(), size, std::min(n - 1, m));
 }
 
 bool OnlyOneCombo(int n, int m, const std::deque<int> &Reps) {

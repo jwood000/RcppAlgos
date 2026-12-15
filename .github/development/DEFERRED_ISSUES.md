@@ -1,22 +1,41 @@
 # Deferred Investigations
 
+## Fractional ranks for distinct and repeated combinations
+
+Status: Open, confirmed on December 14, 2026
+Discovered during: Repeated-combination unranking review
+
+Both calls below give `520341450264091.0625` on `06f0d680` and the
+repeated-lookup build. The exact rank is choose(54, 21) + 1.
+
+```r
+sprintf("%.4f", comboRank(c(1L, 3:24), v = 56L))
+sprintf("%.4f", comboRank(c(1L, rep(2L, 22L)), v = 34L, repetition = TRUE))
+```
+
+`rankComb()` and `rankCombRep()` in `src/RankCombination.cpp` calculate
+the skipped block with a double multiply and divide. `RankResults()`
+in `src/RankCombPermMain.cpp` increments that fractional value directly.
+Consider exact block arithmetic for ranking. Also review the last
+unused division and the width of `n1 + r1` in the repeated rank paths.
+The unranking fixes leave these separate recurrences unchanged.
+
 ## Repeated combinations can round a block boundary upward
 
-Status: Open, based on source inspection and an independent arithmetic trace
+Status: Fix implemented, awaiting maintainer review
 Discovered during: Distinct-combination unranking review, December 13, 2026
 
-In `src/NthCombination.cpp`, `nthCombRep()` uses double multiplication and
+On `06f0d680`, `nthCombRep()` in `src/NthCombination.cpp` used double multiplication and
 division for block sizes. For 23 choices from 34 items with repetition,
 exactly choose(54, 21) rows start with two 1s. After the first 1, the
 computed block size is 520341450264090.0625, one sixteenth too large.
 At one-based rank 520341450264091 a bounded trace predicts
 `c(1L, 1L, rep(34L, 21L))` instead of `c(1L, rep(2L, 22L))`.
 
-This path is separate from the distinct-combination fix. Adding offsets
-0 through m - 1 to a nondecreasing tuple gives a strictly increasing
-tuple from n + m - 1 items in the same order. Check the width of that
-sum before considering reuse of the distinct lookup. Also inspect the
-unused last update when both the remaining width and divisor are zero.
+Both repeated lookup paths now share the exact distinct-combination
+recurrences. They track the transformed size in an unsigned type and
+stop before the unused final division. See the
+[checks and timings](testing.md#repeated-combination-unranking).
 
 ## Cartesian iterator rejects valid ranks between two GMP thresholds
 

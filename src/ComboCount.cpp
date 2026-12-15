@@ -1,4 +1,5 @@
 #include "cpp11/R.hpp"
+#include "Combinations/BigComboCount.h"
 #include <algorithm> // std::min
 #include <gmpxx.h>
 #include <numeric>   // std::accumulate
@@ -44,7 +45,9 @@ double nChooseK(int n, int m) {
 }
 
 double NumCombsWithRep(int n, int m) {
-    return nChooseK(n + m - 1, m);
+    mpz_class total;
+    NumCombsWithRepGmp(total, n, m);
+    return total.get_d();
 }
 
 // The resulting vector, "triangleVec" resembles triangle numbers. In
