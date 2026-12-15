@@ -534,8 +534,9 @@ with a 32-bit `unsigned long` consequently use GMP more often.
 For two equal sizes within a mixed layout, both local choice counts are
 bounded by choose(q, g). When this fits in an `int`, their product fits in
 `int64_t`. For g ≥ 2, q ≥ 2g implies choose(q, 2) ≤ choose(q, g), so q ≤ 65,536.
-The products inside `nthComb()` are then below 2^47 and the integer quotients
-are exact in a double. Singletons use direct indexing. The GMP path also
+The products in the `nthComb()` implementation at `6dbf3472` were then below
+2^47 and the integer quotients were exact in a double. Singletons use direct
+indexing. The GMP path also
 requires the set rank to fit through 2^53 − 1 before converting via double.
 
 On December 13, 2026, a clean macOS arm64 build passed 2,438 expectations
@@ -567,6 +568,68 @@ rows. Spread ranks run from the first to the last row at even intervals.
 The 26/29 scalar lookup at rank 997 went from 2.13 to 1.32 microseconds.
 Interquartile ranges overlapped for counting, generating the first 10,000
 rows, the GMP fallback and the 14-pair control.
+
+## Distinct combination unranking
+
+On `6dbf3472`, one-based rank 520341450264091 for 56 choose 23
+returned `c(1L, 2L, 36:56)` in `comboGeneral()`, `comboSample()` and
+`comboIter()`. Exactly choose(54, 21) rows start with 1, 2, so the
+requested row must be `c(1L, 3:24)`. Computing choose(55, 22) × 22 / 55
+in double rounded the integer product up by two and the final block
+length up by 1/16. The rank itself was exact.
+
+For q candidates and g places remaining, let T = choose(q, g).
+The first T × g / q completions include the next candidate. For dense
+choices compute this as T − T × (q − g) / q. Selecting the formula once
+using the smaller initial side bounds the multiplier by min(m, n − m).
+The product is divisible by q in either formula. Both the multiplier
+and T are nonincreasing. For native counts the smaller side is at most
+28 because choose(58, 29) exceeds 2^53. For GMP counts, check that the
+count fits `unsigned long` before extraction and that the initial product
+fits `uint64_t`. Wider cases stay in GMP. This keeps the existing count
+types, sample limits and one-based R ranks.
+
+The December 13, 2026 clean macOS arm64 build passed 2,747 expectations
+across the 15 files in the group checks above plus `testCombPermResults.R`,
+`testConstraintsClass.R` and `testNumericConstraints.R`. There were no
+failures or warnings and one existing multiset-composition skip. The new
+`testCombPermSample.R` cases cover selecting and skipping a candidate,
+a worker starting exactly at the failing rank, and product and count
+limits. The dense case chooses 3,695 out of 3,700.
+
+All 8,178 nonempty distinct combinations through n = 12 matched
+`utils::combn()`. Independent integer arithmetic recovered 1,503 ranks
+across 27 shapes, with one and two threads requested. For the increasing
+one-based row x the check used choose(n, m) minus the sum of
+choose(n − x[i], m + 1 − i) over i = 1 through m. For six shapes,
+generation and iterator chunks of 20,001 rows matched across worker
+boundaries. The group enumeration and independent ranking checks above
+also passed with the new shared lookup.
+
+The table shows median milliseconds per iterator call over 11 alternating
+batches in separate R sessions on one thread. Each build was warmed up.
+Only calls with identical outputs were timed. Unless marked otherwise,
+each call looked up 1,000 ranks spread from the first to the last.
+
+| n choose m | 6dbf3472 | Bounded integer lookup |
+| --- | ---: | ---: |
+| 25 choose 10 | 0.142 | 0.127 |
+| 50 choose 25, ranks 1–1,000 | 0.219 | 0.169 |
+| 50 choose 25 | 0.243 | 0.246 |
+| 56 choose 26 | 0.982 | 0.329 |
+| 57 choose 26 | 0.994 | 0.332 |
+| 62 choose 30 | 1.080 | 0.379 |
+| 63 choose 31 | 1.086 | 1.053 |
+| 100 choose 35 | 1.695 | 1.699 |
+| 1,000 choose 1 | 1.629 | 0.020 |
+| 1,000 choose 2 | 2.182 | 0.957 |
+| 1,000 choose 998, 100 ranks | 0.377 | 0.222 |
+
+The largest gain comes from using the rank directly for a single element.
+Interquartile ranges overlapped for spread ranks at 50 choose 25 and
+100 choose 35, and for generating 10,000 consecutive rows at 50 choose 25.
+The GMP entry point will retain arbitrary precision more often on platforms
+where `unsigned long` is 32 bits.
 
 ## Full-suite timing and CRAN test workloads
 

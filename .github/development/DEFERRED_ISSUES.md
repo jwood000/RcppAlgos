@@ -1,5 +1,23 @@
 # Deferred Investigations
 
+## Repeated combinations can round a block boundary upward
+
+Status: Open, based on source inspection and an independent arithmetic trace
+Discovered during: Distinct-combination unranking review, December 13, 2026
+
+In `src/NthCombination.cpp`, `nthCombRep()` uses double multiplication and
+division for block sizes. For 23 choices from 34 items with repetition,
+exactly choose(54, 21) rows start with two 1s. After the first 1, the
+computed block size is 520341450264090.0625, one sixteenth too large.
+At one-based rank 520341450264091 a bounded trace predicts
+`c(1L, 1L, rep(34L, 21L))` instead of `c(1L, rep(2L, 22L))`.
+
+This path is separate from the distinct-combination fix. Adding offsets
+0 through m - 1 to a nondecreasing tuple gives a strictly increasing
+tuple from n + m - 1 items in the same order. Check the width of that
+sum before considering reuse of the distinct lookup. Also inspect the
+unused last update when both the remaining width and divisor are zero.
+
 ## Cartesian iterator rejects valid ranks between two GMP thresholds
 
 Status: Fix implemented and approved for commit by the maintainer

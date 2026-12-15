@@ -1,5 +1,49 @@
 context("testing comboSample and permuteSample")
 
+test_that("distinct combinations cross exact inclusion and exclusion boundaries", {
+    # The first choose(54, 21) rows start with 1, 2. Computing the block
+    # as choose(55, 22) * 22 / 55 in double overstates its size by 1/16.
+    boundary <- as.numeric(gmp::chooseZ(54L, 21L))
+    left <- c(1L, 2L, 36:56)
+    right <- c(1L, 3:24)
+    it <- comboIter(56L, 23L)
+    expect_identical(it[[boundary]], left)
+    expect_identical(it@nextIter(), right)
+    expect_identical(it[[boundary + 1]], right)
+    expect_identical(comboGeneral(56L, 23L, lower = boundary + 1,
+                                  upper = boundary + 1)[1, ], right)
+    ranks <- c(boundary + 1, boundary, boundary + 1)
+    expect_identical(comboSample(56L, 23L, sampleVec = ranks, nThreads = 2L),
+                     unname(rbind(right, left, right)))
+
+    # Place the first row without 2 at the second worker's starting rank.
+    rows <- comboGeneral(56L, 23L, lower = boundary - 9999,
+                         upper = boundary + 10001, nThreads = 2L)
+    expect_identical(rows[10000:10001, ], unname(rbind(left, right)))
+
+    # With 22 elements, skip all rows whose first element is 1 or 2.
+    boundary <- as.numeric(gmp::chooseZ(56L, 22L) - gmp::chooseZ(54L, 22L))
+    expect_identical(comboSample(56L, 22L, sampleVec = boundary + 0:1),
+                     rbind(c(2L, 36:56), 3:24))
+})
+
+test_that("distinct combination lookup respects product and rank limits", {
+    # The first two products choose(n, m) * m straddle 2^64. The third
+    # count exceeds 2^64. In the dense case only five elements are omitted.
+    for (shape in list(c(62L, 30L), c(63L, 31L), c(68L, 33L), c(3700L, 3695L))) {
+        n <- shape[1L]
+        m <- shape[2L]
+        boundary <- gmp::chooseZ(n - 1L, m - 1L)
+        total <- gmp::chooseZ(n, m)
+        ranks <- c(boundary, boundary + 1L, total)
+        expected <- rbind(c(1L, (n - m + 2L):n), 2L:(m + 1L), (n - m + 1L):n)
+        it <- comboIter(n, m, nThreads = 2L)
+        expect_identical(it[[ranks]], expected)
+        expect_identical(comboGeneral(n, m, lower = boundary, upper = boundary + 1L),
+                         expected[1:2, ])
+    }
+})
+
 test_that("sample names preserve full GMP ranks and their order", {
     ## Alternate long and short labels, including a rank above 2^64.
     labels <- c("18446744073709551617", "1", "9007199254740993",
