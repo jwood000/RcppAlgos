@@ -19,12 +19,12 @@ void rankCompsRep(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, j = 0, ++iter) {
-        double temp = CountCompsRepLen(n, m);
+        double block = CountCompsRepLen(n, m);
 
         for (int idx = *iter; j < idx; ++j) {
             --n;
-            dblIdx += temp;
-            temp = CountCompsRepLen(n, m);
+            dblIdx += block;
+            block = CountCompsRepLen(n, m);
         }
     }
 }
@@ -35,7 +35,7 @@ void rankCompsRepGmp(
 ) {
 
     const int width = m;
-    mpz_class temp;
+    mpz_class block;
     mpzIdx = 0;
 
     --n;
@@ -46,12 +46,12 @@ void rankCompsRepGmp(
     );
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, j = 0, ++iter) {
-        Counter->GetCount(temp, n, m);
+        Counter->GetCount(block, n, m);
 
         for (int idx = *iter; j < idx; ++j) {
             --n;
-            mpzIdx += temp;
-            Counter->GetCount(temp, n, m);
+            mpzIdx += block;
+            Counter->GetCount(block, n, m);
         }
     }
 }
@@ -70,12 +70,12 @@ void rankCompsRepCapped(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, j = 0, ++iter) {
-        double temp = CountCompsRepLenCap(n, m, allowed);
+        double block = CountCompsRepLenCap(n, m, allowed);
 
         for (int idx = *iter; j < idx; ++j) {
             --n;
-            dblIdx += temp;
-            temp = CountCompsRepLenCap(n, m, allowed);
+            dblIdx += block;
+            block = CountCompsRepLenCap(n, m, allowed);
         }
     }
 }
@@ -87,7 +87,7 @@ void rankCompsRepCappedGmp(
 
     std::vector<int> allowed(1, cap);
     const int width = m;
-    mpz_class temp;
+    mpz_class block;
     mpzIdx = 0;
 
     --n;
@@ -98,12 +98,12 @@ void rankCompsRepCappedGmp(
     );
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, j = 0, ++iter) {
-        Counter->GetCount(temp, n, m, allowed);
+        Counter->GetCount(block, n, m, allowed);
 
         for (int idx = *iter; j < idx; ++j) {
             --n;
-            mpzIdx += temp;
-            Counter->GetCount(temp, n, m, allowed);
+            mpzIdx += block;
+            Counter->GetCount(block, n, m, allowed);
         }
     }
 }
@@ -120,14 +120,14 @@ void rankCompsRepZero(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, j = incr_j, ++iter) {
-        double temp = incr_j ? CountCompsRepLen(n, m) :
+        double block = incr_j ? CountCompsRepLen(n, m) :
             CountCompsRepZero(n, m);
 
         for (int idx = *iter; j < idx; ++j) {
             incr_j = true;
             --n;
-            dblIdx += temp;
-            temp = CountCompsRepLen(n, m);
+            dblIdx += block;
+            block = CountCompsRepLen(n, m);
         }
 
         if (incr_j) --n;
@@ -145,7 +145,7 @@ void rankCompsRepZeroGmp(
     bool incr_j = false;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     std::unique_ptr<CountClass> Counter = MakeCount(
         PartitionType::CompRepZero
     );
@@ -153,16 +153,16 @@ void rankCompsRepZeroGmp(
     std::vector<int> empty_allowed;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, j = incr_j, ++iter) {
-        Counter->GetCount(temp, n, m, empty_allowed, k, !incr_j);
+        Counter->GetCount(block, n, m, empty_allowed, k, !incr_j);
 
         for (int idx = *iter; j < idx; ++j) {
             incr_j = true;
             --n;
-            mpzIdx += temp;
-            Counter->GetCount(temp, n, m, empty_allowed, k, false);
+            mpzIdx += block;
+            Counter->GetCount(block, n, m, empty_allowed, k, false);
         }
 
-        temp = 0;
+        block = 0;
         if (incr_j) --n;
     }
 }
@@ -181,14 +181,14 @@ void rankCompsRepZeroCap(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, j = incr_j, ++iter) {
-        double temp = incr_j ? CountCompsRepLenCap(n, m, allowed) :
+        double block = incr_j ? CountCompsRepLenCap(n, m, allowed) :
             CountCompsRepCapZero(n, m, allowed);
 
         for (int idx = *iter; j < idx; ++j) {
             incr_j = true;
             --n;
-            dblIdx += temp;
-            temp = CountCompsRepLenCap(n, m, allowed);
+            dblIdx += block;
+            block = CountCompsRepLenCap(n, m, allowed);
         }
 
         if (incr_j) --n;
@@ -207,22 +207,22 @@ void rankCompsRepZeroCapGmp(
     bool incr_j = false;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     std::unique_ptr<CountClass> Counter = MakeCount(
         PartitionType::CompRepCapZero
     );
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, j = incr_j, ++iter) {
-        Counter->GetCount(temp, n, m, allowed, k, !incr_j);
+        Counter->GetCount(block, n, m, allowed, k, !incr_j);
 
         for (int idx = *iter; j < idx; ++j) {
             incr_j = true;
             --n;
-            mpzIdx += temp;
-            Counter->GetCount(temp, n, m, allowed, k, false);
+            mpzIdx += block;
+            Counter->GetCount(block, n, m, allowed, k, false);
         }
 
-        temp = 0;
+        block = 0;
         if (incr_j) --n;
     }
 }
@@ -247,7 +247,7 @@ void rankCompsDistinct(
     int cur_val = 1;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, ++iter) {
-        double temp = CountCompsDistLenRstrctd(n - partial_sum, m, allowed);
+        double block = CountCompsDistLenRstrctd(n - partial_sum, m, allowed);
         bool keepGoing = false;
 
         for (int idx = *iter; j < idx || keepGoing; cur_val = j) {
@@ -259,8 +259,8 @@ void rankCompsDistinct(
             UpdateAllowed(mask, allowed, i, j + 1, width,
                           n, cur_val, partial_sum);
 
-            dblIdx += temp;
-            temp = CountCompsDistLenRstrctd(n - partial_sum, m, allowed);
+            dblIdx += block;
+            block = CountCompsDistLenRstrctd(n - partial_sum, m, allowed);
 
             ++j;
             keepGoing = j <= idx;
@@ -295,7 +295,7 @@ void rankCompsDistinctGmp(
     std::vector<int> allowed(max_val - 1);
     std::iota(allowed.begin(), allowed.end(), 2);
 
-    mpz_class temp;
+    mpz_class block;
     const PartitionType ptype = PartitionType::PrmDstPrtCap;
     std::unique_ptr<CountClass> Counter = MakeCount(ptype);
 
@@ -306,7 +306,7 @@ void rankCompsDistinctGmp(
     int cur_val = 1;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, ++iter) {
-        Counter->GetCount(temp, n - partial_sum, m, allowed);
+        Counter->GetCount(block, n - partial_sum, m, allowed);
         bool keepGoing = false;
 
         for (int idx = *iter; j < idx || keepGoing; cur_val = j) {
@@ -318,8 +318,8 @@ void rankCompsDistinctGmp(
             UpdateAllowed(mask, allowed, i, j + 1, width,
                           n, cur_val, partial_sum);
 
-            mpzIdx += temp;
-            Counter->GetCount(temp, n - partial_sum, m, allowed);
+            mpzIdx += block;
+            Counter->GetCount(block, n - partial_sum, m, allowed);
 
             ++j;
             keepGoing = j <= idx;
@@ -347,7 +347,7 @@ void rankCompsDistinctMZ(
     std::iota(allowed.begin(), allowed.end(), 1);
     dblIdx = 0;
 
-    double temp = (cap == n) ?
+    double block = (cap == n) ?
         CountCompsDistinctLen(n, k) :
             CountCompsDistLenRstrctd(n, k, allowed);
 
@@ -365,9 +365,9 @@ void rankCompsDistinctMZ(
     }
 
     while (k < width) {
-        dblIdx += temp;
+        dblIdx += block;
         ++k;
-        temp = (cap == n) ?
+        block = (cap == n) ?
             CountCompsDistinctLen(n, k) :
                 CountCompsDistLenRstrctd(n, k, allowed);
     }
@@ -380,7 +380,7 @@ void rankCompsDistinctMZGmp(
     double &dblIdx, mpz_class &mpzIdx, const std::vector<int> &Reps
 ) {
 
-    mpz_class temp;
+    mpz_class block;
 
     // NOTE: iter is guaranteed by the calling rank dispatcher to reference
     // a contiguous buffer of at least m elements representing the index vector.
@@ -401,12 +401,12 @@ void rankCompsDistinctMZGmp(
 
         Counter->SetArrSize(ptype, n, m);
         Counter->InitializeMpz();
-        Counter->GetCount(temp, n, k);
+        Counter->GetCount(block, n, k);
 
         while (k < width) {
-            mpzIdx += temp;
+            mpzIdx += block;
             ++k;
-            Counter->GetCount(temp, n, k);
+            Counter->GetCount(block, n, k);
         }
     } else {
         std::vector<int> allowed(cap);
@@ -417,12 +417,12 @@ void rankCompsDistinctMZGmp(
 
         Counter->SetArrSize(ptype, n, m);
         Counter->InitializeMpz();
-        Counter->GetCount(temp, n, k, allowed);
+        Counter->GetCount(block, n, k, allowed);
 
         while (k < width) {
-            mpzIdx += temp;
+            mpzIdx += block;
             ++k;
-            Counter->GetCount(temp, n, k, allowed);
+            Counter->GetCount(block, n, k, allowed);
         }
     }
 
@@ -456,7 +456,7 @@ void rankCompsDistinctMZWeak(
         int strtLen = std::max(1, m - zeros_remaining);
         if (anyZeros) ++zeros_remaining;
 
-        double temp = CountCompsDistinctRstrctdMZWeak(
+        double block = CountCompsDistinctRstrctdMZWeak(
             n - partial_sum, m, allowed, strtLen
         );
 
@@ -471,9 +471,9 @@ void rankCompsDistinctMZWeak(
             UpdateAllowed(mask, allowed, i, j, width - zeros_remaining,
                           n, cur_val, partial_sum);
 
-            dblIdx += temp;
+            dblIdx += block;
             strtLen = std::max(1, m - zeros_remaining);
-            temp = CountCompsDistinctRstrctdMZWeak(
+            block = CountCompsDistinctRstrctdMZWeak(
                 n - partial_sum, m, allowed, strtLen
             );
         }
@@ -517,7 +517,7 @@ void rankCompsDistinctMZWeakGmp(
     bool anyZeros = true;
     const int mask_size = mask.size();
 
-    mpz_class temp;
+    mpz_class block;
     const PartitionType ptype = PartitionType::CompDistinctCapMZWeak;
     std::unique_ptr<CountClass> Counter = MakeCount(ptype);
 
@@ -529,7 +529,7 @@ void rankCompsDistinctMZWeakGmp(
         if (anyZeros) ++zeros_remaining;
 
         Counter->GetCount(
-            temp, n - partial_sum, m, allowed, strtLen, true
+            block, n - partial_sum, m, allowed, strtLen, true
         );
 
         for (int idx = *iter; j < idx && n > partial_sum; cur_val = j) {
@@ -543,10 +543,10 @@ void rankCompsDistinctMZWeakGmp(
             UpdateAllowed(mask, allowed, i, j, width - zeros_remaining,
                           n, cur_val, partial_sum);
 
-            mpzIdx += temp;
+            mpzIdx += block;
             strtLen = std::max(1, m - zeros_remaining);
             Counter->GetCount(
-                temp, n - partial_sum, m, allowed, strtLen, true
+                block, n - partial_sum, m, allowed, strtLen, true
             );
         }
 

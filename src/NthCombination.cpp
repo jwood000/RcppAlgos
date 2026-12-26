@@ -12,7 +12,7 @@ namespace {
     // a distinct combination of n + m - 1 elements in the same order.
     // Keep the original index j by advancing it only on skips for repetition.
     template <bool IsRep>
-    std::vector<int> NthComb64(int n, int m, std::uint64_t temp,
+    std::vector<int> NthComb64(int n, int m, std::uint64_t block,
                                std::uint64_t u64idx) {
 
         std::vector<int> res(m);
@@ -23,22 +23,22 @@ namespace {
         std::uint64_t n1 = n - 1;
         if (IsRep) n1 += r1;
 
-        // temp = C(n1, r1) counts completions that include j.
+        // block = C(n1, r1) counts completions that include j.
         for (; u64idx && r1 > 0; ++k, --n1, --r1) {
             std::uint64_t s = n1 - r1;
 
-            for (; temp <= u64idx; --n1, ++j, --s) {
-                u64idx -= temp;
-                temp *= s;
-                temp /= n1;
+            for (; block <= u64idx; --n1, ++j, --s) {
+                u64idx -= block;
+                block *= s;
+                block /= n1;
             }
 
             res[k] = j;
             if (!IsRep) ++j;
 
-            // C(n1 - 1, r1 - 1) = temp - C(n1 - 1, r1).
-            // Using the complement avoids the potentially large temp * r1.
-            if (u64idx && r1 > 1) temp -= temp * s / n1;
+            // C(n1 - 1, r1 - 1) = block - C(n1 - 1, r1).
+            // Using the complement avoids the potentially large block * r1.
+            if (u64idx && r1 > 1) block -= block * s / n1;
         }
 
         // Rank zero takes the first available suffix. For one remaining
@@ -89,20 +89,20 @@ namespace {
         if (m == 0) return {};
 
         int r1 = m - 1;
-        mpz_class temp;
+        mpz_class block;
 
         if (IsRep) {
-            NumCombsWithRepGmp(temp, n, r1);
+            NumCombsWithRepGmp(block, n, r1);
         } else {
-            nChooseKGmp(temp, n - 1, r1);
+            nChooseKGmp(block, n - 1, r1);
         }
 
         int s = IsRep ? n - 1 : n - m;
 
         // A valid index can exceed the first block. Check both before
-        // extraction. Neither factor of temp * s increases in NthComb64.
-        if (temp.fits_ulong_p() && inputIdx.fits_ulong_p()) {
-            const std::uint64_t first = temp.get_ui();
+        // extraction. Neither factor of block * s increases in NthComb64.
+        if (block.fits_ulong_p() && inputIdx.fits_ulong_p()) {
+            const std::uint64_t first = block.get_ui();
 
             if (s == 0 ||
                 first <= std::numeric_limits<std::uint64_t>::max() / s) {
@@ -117,18 +117,18 @@ namespace {
         unsigned long n1 = static_cast<unsigned long>(s) + r1;
 
         for (; mpzIdx != 0 && r1 > 0; ++k, --n1, --r1) {
-            for (; cmp(temp, mpzIdx) <= 0; --n1, ++j, --s) {
-                mpzIdx -= temp;
-                temp *= s;
-                mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), n1);
+            for (; cmp(block, mpzIdx) <= 0; --n1, ++j, --s) {
+                mpzIdx -= block;
+                block *= s;
+                mpz_divexact_ui(block.get_mpz_t(), block.get_mpz_t(), n1);
             }
 
             res[k] = j;
             if (!IsRep) ++j;
 
             if (mpzIdx != 0 && r1 > 1) {
-                temp *= r1;
-                mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), n1);
+                block *= r1;
+                mpz_divexact_ui(block.get_mpz_t(), block.get_mpz_t(), n1);
             }
         }
 
@@ -153,10 +153,10 @@ std::vector<int> nthComb(int n, int m, double dblIdx,
         static_cast<int>(dblIdx)
     };
 
-    const std::uint64_t temp = nChooseK(n - 1, m - 1);
+    const std::uint64_t block = nChooseK(n - 1, m - 1);
 
     // C(58,29) > 2^53, so min(m,n-m) <= 28 for native counts.
-    return NthComb64<false>(n, m, temp, static_cast<std::uint64_t>(dblIdx));
+    return NthComb64<false>(n, m, block, static_cast<std::uint64_t>(dblIdx));
 }
 
 std::vector<int> nthCombRep(int n, int m, double dblIdx,
@@ -167,8 +167,8 @@ std::vector<int> nthCombRep(int n, int m, double dblIdx,
         static_cast<int>(dblIdx)
     };
 
-    const std::uint64_t temp = NumCombsWithRep(n, m - 1);
-    return NthComb64<true>(n, m, temp, static_cast<std::uint64_t>(dblIdx));
+    const std::uint64_t block = NumCombsWithRep(n, m - 1);
+    return NthComb64<true>(n, m, block, static_cast<std::uint64_t>(dblIdx));
 }
 
 std::vector<int> nthCombMult(int n, int m, double dblIdx,

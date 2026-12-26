@@ -24,10 +24,10 @@ std::vector<int> nthPartsRepLen(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m) {
-        for (double temp = CountPartsRepLen(n, m); temp <= dblIdx; ++j) {
+        for (double block = CountPartsRepLen(n, m); block <= dblIdx; ++j) {
             n -= (m + 1);
-            dblIdx -= temp;
-            temp = CountPartsRepLen(n, m);
+            dblIdx -= block;
+            block = CountPartsRepLen(n, m);
         }
 
         res[i] = j;
@@ -50,7 +50,7 @@ std::vector<int> nthPartsRepLenGmp(
     --n;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     const PartitionType ptype = PartitionType::RepShort;
@@ -60,12 +60,12 @@ std::vector<int> nthPartsRepLenGmp(
     Counter->InitializeMpz();
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m) {
-        Counter->GetCount(temp, n, m);
+        Counter->GetCount(block, n, m);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             n -= (m + 1);
-            index -= temp;
-            Counter->GetCount(temp, n, m);
+            index -= block;
+            Counter->GetCount(block, n, m);
         }
 
         res[i] = j;
@@ -124,12 +124,12 @@ std::vector<int> nthPartsRepCap(
     std::iota(allowed.begin(), allowed.end(), 1);
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m) {
-        for (double temp = CountPartsRepLenRstrctd(n, m, allowed);
-             temp <= dblIdx; ++j) {
+        for (double block = CountPartsRepLenRstrctd(n, m, allowed);
+             block <= dblIdx; ++j) {
             n -= (m + 1);
             allowed.pop_back();
-            dblIdx -= temp;
-            temp = CountPartsRepLenRstrctd(n, m, allowed);
+            dblIdx -= block;
+            block = CountPartsRepLenRstrctd(n, m, allowed);
         }
 
         res[i] = j;
@@ -152,7 +152,7 @@ std::vector<int> nthPartsRepCapGmp(
     --n;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     const PartitionType ptype = PartitionType::RepCapped;
@@ -165,13 +165,13 @@ std::vector<int> nthPartsRepCapGmp(
     std::iota(allowed.begin(), allowed.end(), 1);
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m) {
-        Counter->GetCount(temp, n, m, allowed);
+        Counter->GetCount(block, n, m, allowed);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             n -= (m + 1);
             allowed.pop_back();
-            index -= temp;
-            Counter->GetCount(temp, n, m, allowed);
+            index -= block;
+            Counter->GetCount(block, n, m, allowed);
         }
 
         res[i] = j;
@@ -195,10 +195,10 @@ std::vector<int> nthPartsDistinctLen(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, n -= m, --m, ++j) {
-        for (double temp = CountPartsDistinctLen(n, m); temp <= dblIdx; ++j) {
+        for (double block = CountPartsDistinctLen(n, m); block <= dblIdx; ++j) {
             n -= (m + 1);
-            dblIdx -= temp;
-            temp = CountPartsDistinctLen(n, m);
+            dblIdx -= block;
+            block = CountPartsDistinctLen(n, m);
         }
 
         res[i] = j;
@@ -221,7 +221,7 @@ std::vector<int> nthPartsDistinctLenGmp(
     n -= m;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     const PartitionType ptype = PartitionType::DistinctNoZero;
@@ -231,12 +231,12 @@ std::vector<int> nthPartsDistinctLenGmp(
     Counter->InitializeMpz();
 
     for (int i = 0, j = 0; i < (width - 1); ++i, n -= m, --m, ++j) {
-        Counter->GetCount(temp, n, m);
+        Counter->GetCount(block, n, m);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             n -= (m + 1);
-            index -= temp;
-            Counter->GetCount(temp, n, m);
+            index -= block;
+            Counter->GetCount(block, n, m);
         }
 
         res[i] = j;
@@ -262,15 +262,15 @@ std::vector<int> nthPartsDistinctMZ(
     std::vector<int> empty_allowed;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m) {
-        double temp = (incr_j || i >= (width - k)) ?
+        double block = (incr_j || i >= (width - k)) ?
                       CountPartsDistinctLen(n, m) :
                       CountPartsDistinctMZ(n, m, empty_allowed, k);
 
-        for (; temp <= dblIdx; ++j) {
+        for (; block <= dblIdx; ++j) {
             incr_j = true;
             n -= (m + 1);
-            dblIdx -= temp;
-            temp = CountPartsDistinctLen(n, m);
+            dblIdx -= block;
+            block = CountPartsDistinctLen(n, m);
         }
 
         res[i] = j;
@@ -297,7 +297,7 @@ std::vector<int> nthPartsDistinctMZGmp(
     bool incr_j = false;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     const PartitionType ptype = PartitionType::DistinctMZ;
@@ -310,13 +310,13 @@ std::vector<int> nthPartsDistinctMZGmp(
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m) {
         const bool bLiteral = !(incr_j || i >= (width - k));
-        Counter->GetCount(temp, n, m, empty_allowed, k, bLiteral);
+        Counter->GetCount(block, n, m, empty_allowed, k, bLiteral);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             incr_j = true;
             n -= (m + 1);
-            index -= temp;
-            Counter->GetCount(temp, n, m, empty_allowed, k, false);
+            index -= block;
+            Counter->GetCount(block, n, m, empty_allowed, k, false);
         }
 
         res[i] = j;
@@ -348,12 +348,12 @@ std::vector<int> nthPartsDistinctCap(
     std::iota(allowed.begin(), allowed.end(), 1);
 
     for (int i = 0, j = 0; i < (width - 1); ++i, n -= m, --m, ++j) {
-        for (double temp = CountPartsDistLenRstrctd(n, m, allowed);
-             temp <= dblIdx; ++j) {
+        for (double block = CountPartsDistLenRstrctd(n, m, allowed);
+             block <= dblIdx; ++j) {
             n -= (m + 1);
             allowed.pop_back();
-            dblIdx -= temp;
-            temp = CountPartsDistLenRstrctd(n, m, allowed);
+            dblIdx -= block;
+            block = CountPartsDistLenRstrctd(n, m, allowed);
         }
 
         res[i] = j;
@@ -378,7 +378,7 @@ std::vector<int> nthPartsDistinctCapGmp(
     --cap;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     const PartitionType ptype = PartitionType::DistinctCapped;
@@ -391,13 +391,13 @@ std::vector<int> nthPartsDistinctCapGmp(
     std::iota(allowed.begin(), allowed.end(), 1);
 
     for (int i = 0, j = 0; i < (width - 1); ++i, n -= m, --m, ++j) {
-        Counter->GetCount(temp, n, m, allowed, k);
+        Counter->GetCount(block, n, m, allowed, k);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             n -= (m + 1);
             allowed.pop_back();
-            index -= temp;
-            Counter->GetCount(temp, n, m, allowed, k);
+            index -= block;
+            Counter->GetCount(block, n, m, allowed, k);
         }
 
         res[i] = j;
@@ -425,16 +425,16 @@ std::vector<int> nthPartsDistinctCapMZ(
     std::iota(allowed.begin(), allowed.end(), 1);
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m) {
-        double temp = (incr_j || i >= (width - k)) ?
+        double block = (incr_j || i >= (width - k)) ?
                 CountPartsDistLenRstrctd(n, m, allowed) :
                 CountPartsDistinctRstrctdMZ(n, m, allowed, k);
 
-        for (; temp <= dblIdx; ++j) {
+        for (; block <= dblIdx; ++j) {
             incr_j = true;
             n -= (m + 1);
             allowed.pop_back();
-            dblIdx -= temp;
-            temp = CountPartsDistLenRstrctd(n, m, allowed);
+            dblIdx -= block;
+            block = CountPartsDistLenRstrctd(n, m, allowed);
         }
 
         res[i] = j;
@@ -462,7 +462,7 @@ std::vector<int> nthPartsDistinctCapMZGmp(
     bool incr_j = false;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     const PartitionType ptype = PartitionType::DistinctCappedMZ;
@@ -476,14 +476,14 @@ std::vector<int> nthPartsDistinctCapMZGmp(
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m) {
         const bool bLiteral = !(incr_j || i >= (width - k));
-        Counter->GetCount(temp, n, m, allowed, k, bLiteral);
+        Counter->GetCount(block, n, m, allowed, k, bLiteral);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             incr_j = true;
             n -= (m + 1);
             allowed.pop_back();
-            index -= temp;
-            Counter->GetCount(temp, n, m, allowed, k, false);
+            index -= block;
+            Counter->GetCount(block, n, m, allowed, k, false);
         }
 
         res[i] = j;
@@ -541,9 +541,9 @@ std::vector<int> nthPartsMultiset(
             --lclReps.front();
         }
 
-        double temp = counter.Count(n, m, allowed, lclReps);
+        double block = counter.Count(n, m, allowed, lclReps);
 
-        for (; temp <= dblIdx; ++j) {
+        for (; block <= dblIdx; ++j) {
             lclReps.erase(lclReps.begin());
             allowed.pop_back();
 
@@ -551,8 +551,8 @@ std::vector<int> nthPartsMultiset(
             --lclReps.front();
 
             n -= (m + 1);
-            dblIdx -= temp;
-            temp = counter.Count(n, m, allowed, lclReps);
+            dblIdx -= block;
+            block = counter.Count(n, m, allowed, lclReps);
         }
 
         res[i] = j;
@@ -578,7 +578,7 @@ std::vector<int> nthPartsMultisetGmp(
     --n;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
     PartsMultiset counter(Reps);
     counter.SetArrSize(PartitionType::Multiset, n, m);
@@ -597,9 +597,9 @@ std::vector<int> nthPartsMultisetGmp(
             --lclReps.front();
         }
 
-        counter.GetCount(temp, n, m, allowed, lclReps);
+        counter.GetCount(block, n, m, allowed, lclReps);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             lclReps.erase(lclReps.begin());
             allowed.pop_back();
 
@@ -607,8 +607,8 @@ std::vector<int> nthPartsMultisetGmp(
             --lclReps.front();
 
             n -= (m + 1);
-            index -= temp;
-            counter.GetCount(temp, n, m, allowed, lclReps);
+            index -= block;
+            counter.GetCount(block, n, m, allowed, lclReps);
         }
 
         res[i] = j;

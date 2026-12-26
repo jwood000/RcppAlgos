@@ -20,12 +20,12 @@ void rankPartsRepLen(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, ++iter) {
-        double temp = CountPartsRepLen(n, m);
+        double block = CountPartsRepLen(n, m);
 
         for (int idx = *iter; j < idx; ++j) {
             n -= (m + 1);
-            dblIdx += temp;
-            temp = CountPartsRepLen(n, m);
+            dblIdx += block;
+            block = CountPartsRepLen(n, m);
         }
     }
 }
@@ -41,7 +41,7 @@ void rankPartsRepLenGmp(
     --n;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     const PartitionType ptype = PartitionType::RepShort;
     std::unique_ptr<CountClass> Counter = MakeCount(ptype);
 
@@ -49,12 +49,12 @@ void rankPartsRepLenGmp(
     Counter->InitializeMpz();
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, ++iter) {
-        Counter->GetCount(temp, n, m);
+        Counter->GetCount(block, n, m);
 
         for (int idx = *iter; j < idx; ++j) {
             n -= (m + 1);
-            mpzIdx += temp;
-            Counter->GetCount(temp, n, m);
+            mpzIdx += block;
+            Counter->GetCount(block, n, m);
         }
     }
 }
@@ -106,13 +106,13 @@ void rankPartsRepCap(
     std::iota(allowed.begin(), allowed.end(), 1);
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, ++iter) {
-        double temp = CountPartsRepLenRstrctd(n, m, allowed);
+        double block = CountPartsRepLenRstrctd(n, m, allowed);
 
         for (int idx = *iter; j < idx; ++j) {
             n -= (m + 1);
             allowed.pop_back();
-            dblIdx += temp;
-            temp = CountPartsRepLenRstrctd(n, m, allowed);
+            dblIdx += block;
+            block = CountPartsRepLenRstrctd(n, m, allowed);
         }
     }
 }
@@ -128,7 +128,7 @@ void rankPartsRepCapGmp(
     --n;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     const PartitionType ptype = PartitionType::RepCapped;
     std::unique_ptr<CountClass> Counter = MakeCount(ptype);
 
@@ -139,13 +139,13 @@ void rankPartsRepCapGmp(
     std::iota(allowed.begin(), allowed.end(), 1);
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, ++iter) {
-        Counter->GetCount(temp, n, m, allowed, k);
+        Counter->GetCount(block, n, m, allowed, k);
 
         for (int idx = *iter; j < idx; ++j) {
             n -= (m + 1);
             allowed.pop_back();
-            mpzIdx += temp;
-            Counter->GetCount(temp, n, m, allowed, k);
+            mpzIdx += block;
+            Counter->GetCount(block, n, m, allowed, k);
         }
     }
 }
@@ -162,12 +162,12 @@ void rankPartsDistinctLen(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, n -= m, --m, ++j, ++iter) {
-        double temp = CountPartsDistinctLen(n, m);
+        double block = CountPartsDistinctLen(n, m);
 
         for (int idx = *iter; j < idx; ++j) {
             n -= (m + 1);
-            dblIdx += temp;
-            temp = CountPartsDistinctLen(n, m);
+            dblIdx += block;
+            block = CountPartsDistinctLen(n, m);
         }
     }
 }
@@ -183,7 +183,7 @@ void rankPartsDistinctLenGmp(
     n -= m;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     const PartitionType ptype = PartitionType::DistinctNoZero;
     std::unique_ptr<CountClass> Counter = MakeCount(ptype);
 
@@ -191,12 +191,12 @@ void rankPartsDistinctLenGmp(
     Counter->InitializeMpz();
 
     for (int i = 0, j = 0; i < (width - 1); ++i, n -= m, --m, ++j, ++iter) {
-        Counter->GetCount(temp, n, m);
+        Counter->GetCount(block, n, m);
 
         for (int idx = *iter; j < idx; ++j) {
             n -= (m + 1);
-            mpzIdx += temp;
-            Counter->GetCount(temp, n, m);
+            mpzIdx += block;
+            Counter->GetCount(block, n, m);
         }
     }
 }
@@ -231,15 +231,15 @@ void rankPartsDistinctMZ(
     std::vector<int> empty_allowed;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, ++iter) {
-        double temp = (incr_j || i >= (width - k)) ?
+        double block = (incr_j || i >= (width - k)) ?
                       CountPartsDistinctLen(n, m) :
                       CountPartsDistinctMZ(n, m, empty_allowed, k);
 
         for (int idx = *iter; j < idx; ++j) {
             incr_j = true;
             n -= (m + 1);
-            dblIdx += temp;
-            temp = CountPartsDistinctLen(n, m);
+            dblIdx += block;
+            block = CountPartsDistinctLen(n, m);
         }
 
         if (incr_j || (i + 1) >= (width - k)) {
@@ -260,7 +260,7 @@ void rankPartsDistinctMZGmp(
     bool incr_j = false;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     const PartitionType ptype = PartitionType::DistinctMZ;
     std::unique_ptr<CountClass> Counter = MakeCount(ptype);
 
@@ -271,13 +271,13 @@ void rankPartsDistinctMZGmp(
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, ++iter) {
         const bool bLiteral = !(incr_j || i >= (width - k));
-        Counter->GetCount(temp, n, m, empty_allowed, k, bLiteral);
+        Counter->GetCount(block, n, m, empty_allowed, k, bLiteral);
 
         for (int idx = *iter; j < idx; ++j) {
             incr_j = true;
             n -= (m + 1);
-            mpzIdx += temp;
-            Counter->GetCount(temp, n, m, empty_allowed, k, false);
+            mpzIdx += block;
+            Counter->GetCount(block, n, m, empty_allowed, k, false);
         }
 
         if (incr_j || (i + 1) >= (width - k)) {
@@ -303,13 +303,13 @@ void rankPartsDistinctCap(
     std::iota(allowed.begin(), allowed.end(), 1);
 
     for (int i = 0, j = 0; i < (width - 1); ++i, n -= m, --m, ++j, ++iter) {
-        double temp = CountPartsDistLenRstrctd(n, m, allowed, k);
+        double block = CountPartsDistLenRstrctd(n, m, allowed, k);
 
         for (int idx = *iter; j < idx; ++j) {
             n -= (m + 1);
             allowed.pop_back();
-            dblIdx += temp;
-            temp = CountPartsDistLenRstrctd(n, m, allowed, k);
+            dblIdx += block;
+            block = CountPartsDistLenRstrctd(n, m, allowed, k);
         }
 
         allowed.pop_back();
@@ -328,7 +328,7 @@ void rankPartsDistinctCapGmp(
     --cap;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     const PartitionType ptype = PartitionType::DistinctCapped;
     std::unique_ptr<CountClass> Counter = MakeCount(ptype);
 
@@ -339,13 +339,13 @@ void rankPartsDistinctCapGmp(
     std::iota(allowed.begin(), allowed.end(), 1);
 
     for (int i = 0, j = 0; i < (width - 1); ++i, n -= m, --m, ++j, ++iter) {
-        Counter->GetCount(temp, n, m, allowed, k);
+        Counter->GetCount(block, n, m, allowed, k);
 
         for (int idx = *iter; j < idx; ++j) {
             n -= (m + 1);
             allowed.pop_back();
-            mpzIdx += temp;
-            Counter->GetCount(temp, n, m, allowed, k);
+            mpzIdx += block;
+            Counter->GetCount(block, n, m, allowed, k);
         }
 
         allowed.pop_back();
@@ -367,7 +367,7 @@ void rankPartsDistinctCapMZ(
     std::iota(allowed.begin(), allowed.end(), 1);
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, ++iter) {
-        double temp = (incr_j || i >= (width - k)) ?
+        double block = (incr_j || i >= (width - k)) ?
                     CountPartsDistLenRstrctd(n, m, allowed, k) :
                     CountPartsDistinctRstrctdMZ(n, m, allowed, k);
 
@@ -375,8 +375,8 @@ void rankPartsDistinctCapMZ(
             incr_j = true;
             n -= (m + 1);
             allowed.pop_back();
-            dblIdx += temp;
-            temp = CountPartsDistLenRstrctd(n, m, allowed, k);
+            dblIdx += block;
+            block = CountPartsDistLenRstrctd(n, m, allowed, k);
         }
 
         if (incr_j || (i + 1) >= (width - k)) {
@@ -398,7 +398,7 @@ void rankPartsDistinctCapMZGmp(
     bool incr_j = false;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     const PartitionType ptype = PartitionType::DistinctCappedMZ;
     std::unique_ptr<CountClass> Counter = MakeCount(ptype);
 
@@ -410,14 +410,14 @@ void rankPartsDistinctCapMZGmp(
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, ++iter) {
         const bool bLiteral = !(incr_j || i >= (width - k));
-        Counter->GetCount(temp, n, m, allowed, k, bLiteral);
+        Counter->GetCount(block, n, m, allowed, k, bLiteral);
 
         for (int idx = *iter; j < idx; ++j) {
             incr_j = true;
             n -= (m + 1);
             allowed.pop_back();
-            mpzIdx += temp;
-            Counter->GetCount(temp, n, m, allowed, k, false);
+            mpzIdx += block;
+            Counter->GetCount(block, n, m, allowed, k, false);
         }
 
         if (incr_j || (i + 1) >= (width - k)) {
@@ -490,7 +490,7 @@ void rankPartsMultisetGmp(
     --n;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     PartsMultiset counter(Reps);
     counter.SetArrSize(PartitionType::Multiset, n, m);
     counter.InitializeMpz();
@@ -512,8 +512,8 @@ void rankPartsMultisetGmp(
         // Input values and multiplicities are validated by the caller.
         // Only blocks preceding the selected value contribute to its rank.
         for (; j < *iter; ++j) {
-            counter.GetCount(temp, n, m, allowed, lclReps);
-            mpzIdx += temp;
+            counter.GetCount(block, n, m, allowed, lclReps);
+            mpzIdx += block;
             lclReps.erase(lclReps.begin());
             allowed.pop_back();
             --lclReps.front();

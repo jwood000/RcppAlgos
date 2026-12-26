@@ -23,10 +23,10 @@ std::vector<int> nthCompsRep(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, j = 0) {
-        for (double temp = CountCompsRepLen(n, m); temp <= dblIdx; ++j) {
+        for (double block = CountCompsRepLen(n, m); block <= dblIdx; ++j) {
             --n;
-            dblIdx -= temp;
-            temp = CountCompsRepLen(n, m);
+            dblIdx -= block;
+            block = CountCompsRepLen(n, m);
         }
 
         res[i] = j;
@@ -49,7 +49,7 @@ std::vector<int> nthCompsRepGmp(
     --n;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     std::unique_ptr<CountClass> Counter = MakeCount(
@@ -57,12 +57,12 @@ std::vector<int> nthCompsRepGmp(
     );
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, j = 0) {
-        Counter->GetCount(temp, n, m);
+        Counter->GetCount(block, n, m);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             --n;
-            index -= temp;
-            Counter->GetCount(temp, n, m);
+            index -= block;
+            Counter->GetCount(block, n, m);
         }
 
         res[i] = j;
@@ -89,11 +89,11 @@ std::vector<int> nthCompsRepCapped(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, j = 0) {
-        for (double temp = CountCompsRepLenCap(n, m, allowed);
-             temp <= dblIdx; ++j) {
+        for (double block = CountCompsRepLenCap(n, m, allowed);
+             block <= dblIdx; ++j) {
             --n;
-            dblIdx -= temp;
-            temp = CountCompsRepLenCap(n, m, allowed);
+            dblIdx -= block;
+            block = CountCompsRepLenCap(n, m, allowed);
         }
 
         res[i] = j;
@@ -118,7 +118,7 @@ std::vector<int> nthCompsRepCappedGmp(
     --n;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     std::unique_ptr<CountClass> Counter = MakeCount(
@@ -126,12 +126,12 @@ std::vector<int> nthCompsRepCappedGmp(
     );
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --n, --m, j = 0) {
-        Counter->GetCount(temp, n, m, allowed);
+        Counter->GetCount(block, n, m, allowed);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             --n;
-            index -= temp;
-            Counter->GetCount(temp, n, m, allowed);
+            index -= block;
+            Counter->GetCount(block, n, m, allowed);
         }
 
         res[i] = j;
@@ -155,14 +155,14 @@ std::vector<int> nthCompsRepZero(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, j = incr_j) {
-        double temp = incr_j ? CountCompsRepLen(n, m) :
+        double block = incr_j ? CountCompsRepLen(n, m) :
                     CountCompsRepZero(n, m);
 
-        for (; temp <= dblIdx; ++j) {
+        for (; block <= dblIdx; ++j) {
             incr_j = true;
             --n;
-            dblIdx -= temp;
-            temp = CountCompsRepLen(n, m);
+            dblIdx -= block;
+            block = CountCompsRepLen(n, m);
         }
 
         if (incr_j) --n;
@@ -185,7 +185,7 @@ std::vector<int> nthCompsRepZeroGmp(
     bool incr_j = false;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
     std::unique_ptr<CountClass> Counter = MakeCount(
         PartitionType::CompRepZero
@@ -194,16 +194,16 @@ std::vector<int> nthCompsRepZeroGmp(
     std::vector<int> empty_allowed;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, j = incr_j) {
-        Counter->GetCount(temp, n, m, empty_allowed, k, !incr_j);
+        Counter->GetCount(block, n, m, empty_allowed, k, !incr_j);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             incr_j = true;
             --n;
-            index -= temp;
-            Counter->GetCount(temp, n, m, empty_allowed, k, false);
+            index -= block;
+            Counter->GetCount(block, n, m, empty_allowed, k, false);
         }
 
-        temp = 0;
+        block = 0;
         if (incr_j) --n;
         res[i] = j;
     }
@@ -227,14 +227,14 @@ std::vector<int> nthCompsRepZeroCap(
     --m;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, j = incr_j) {
-        double temp = incr_j ? CountCompsRepLenCap(n, m, allowed) :
+        double block = incr_j ? CountCompsRepLenCap(n, m, allowed) :
             CountCompsRepCapZero(n, m, allowed);
 
-        for (; temp <= dblIdx; ++j) {
+        for (; block <= dblIdx; ++j) {
             incr_j = true;
             --n;
-            dblIdx -= temp;
-            temp = CountCompsRepLenCap(n, m, allowed);
+            dblIdx -= block;
+            block = CountCompsRepLenCap(n, m, allowed);
         }
 
         if (incr_j) --n;
@@ -258,23 +258,23 @@ std::vector<int> nthCompsRepZeroCapGmp(
     bool incr_j = false;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
     std::unique_ptr<CountClass> Counter = MakeCount(
         PartitionType::CompRepCapZero
     );
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m, j = incr_j) {
-        Counter->GetCount(temp, n, m, allowed, k, !incr_j);
+        Counter->GetCount(block, n, m, allowed, k, !incr_j);
 
-        for (; cmp(temp, index) <= 0; ++j) {
+        for (; cmp(block, index) <= 0; ++j) {
             incr_j = true;
             --n;
-            index -= temp;
-            Counter->GetCount(temp, n, m, allowed, k, false);
+            index -= block;
+            Counter->GetCount(block, n, m, allowed, k, false);
         }
 
-        temp = 0;
+        block = 0;
         if (incr_j) --n;
         res[i] = j;
     }
@@ -359,9 +359,9 @@ std::vector<int> nthCompsDistinct(
     int cur_val = 1;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m) {
-        double temp = CountCompsDistLenRstrctd(n - partial_sum, m, allowed);
+        double block = CountCompsDistLenRstrctd(n - partial_sum, m, allowed);
 
-        for (; temp <= dblIdx; cur_val = j) {
+        for (; block <= dblIdx; cur_val = j) {
             while ((j + 1) < mask_size && mask[j + 1]) {
                 ++j;
             }
@@ -370,10 +370,10 @@ std::vector<int> nthCompsDistinct(
             UpdateAllowed(mask, allowed, i, j + 1, width,
                           n, cur_val, partial_sum);
 
-            dblIdx -= temp;
-            temp = CountCompsDistLenRstrctd(n - partial_sum, m, allowed);
+            dblIdx -= block;
+            block = CountCompsDistLenRstrctd(n - partial_sum, m, allowed);
 
-            if (temp <= dblIdx) {
+            if (block <= dblIdx) {
                 ++j;
             }
         }
@@ -414,7 +414,7 @@ std::vector<int> nthCompsDistinctGmp(
     std::vector<int> allowed(max_val - 1);
     std::iota(allowed.begin(), allowed.end(), 2);
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     const PartitionType ptype = PartitionType::PrmDstPrtCap;
@@ -427,9 +427,9 @@ std::vector<int> nthCompsDistinctGmp(
     int cur_val = 1;
 
     for (int i = 0, j = 0; i < (width - 1); ++i, --m) {
-        Counter->GetCount(temp, n - partial_sum, m, allowed);
+        Counter->GetCount(block, n - partial_sum, m, allowed);
 
-        for (; cmp(temp, index) <= 0; cur_val = j) {
+        for (; cmp(block, index) <= 0; cur_val = j) {
             while ((j + 1) < mask_size && mask[j + 1]) {
                 ++j;
             }
@@ -438,10 +438,10 @@ std::vector<int> nthCompsDistinctGmp(
             UpdateAllowed(mask, allowed, i, j + 1, width,
                           n, cur_val, partial_sum);
 
-            index -= temp;
-            Counter->GetCount(temp, n - partial_sum, m, allowed);
+            index -= block;
+            Counter->GetCount(block, n - partial_sum, m, allowed);
 
-            if (cmp(temp, index) <= 0) {
+            if (cmp(block, index) <= 0) {
                 ++j;
             }
         }
@@ -472,14 +472,14 @@ std::vector<int> nthCompsDistinctMZ(
     std::vector<int> allowed(cap);
     std::iota(allowed.begin(), allowed.end(), 1);
 
-    double temp = (cap == n) ?
+    double block = (cap == n) ?
         CountCompsDistinctLen(n, k) :
         CountCompsDistLenRstrctd(n, k, allowed);
 
-    while (dblIdx >= temp && k < m) {
-        dblIdx -= temp;
+    while (dblIdx >= block && k < m) {
+        dblIdx -= block;
         ++k;
-        temp = (cap == n) ?
+        block = (cap == n) ?
             CountCompsDistinctLen(n, k) :
             CountCompsDistLenRstrctd(n, k, allowed);
     }
@@ -501,7 +501,7 @@ std::vector<int> nthCompsDistinctMZGmp(
     const mpz_class &mpzIdx, const std::vector<int> &Reps
 ) {
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     if (cap == n) {
@@ -510,12 +510,12 @@ std::vector<int> nthCompsDistinctMZGmp(
 
         Counter->SetArrSize(ptype, n, m);
         Counter->InitializeMpz();
-        Counter->GetCount(temp, n, k);
+        Counter->GetCount(block, n, k);
 
-        while (cmp(index, temp) >= 0 && k < m) {
-            index -= temp;
+        while (cmp(index, block) >= 0 && k < m) {
+            index -= block;
             ++k;
-            Counter->GetCount(temp, n, k);
+            Counter->GetCount(block, n, k);
         }
     } else {
         std::vector<int> allowed(cap);
@@ -526,12 +526,12 @@ std::vector<int> nthCompsDistinctMZGmp(
 
         Counter->SetArrSize(ptype, n, m);
         Counter->InitializeMpz();
-        Counter->GetCount(temp, n, k, allowed);
+        Counter->GetCount(block, n, k, allowed);
 
-        while (cmp(index, temp) >= 0 && k < m) {
-            index -= temp;
+        while (cmp(index, block) >= 0 && k < m) {
+            index -= block;
             ++k;
-            Counter->GetCount(temp, n, k, allowed);
+            Counter->GetCount(block, n, k, allowed);
         }
     }
 
@@ -581,11 +581,11 @@ std::vector<int> nthCompsDistinctMZWeak(
         int strtLen = std::max(1, m - zeros_remaining);
         if (anyZeros) ++zeros_remaining;
 
-        double temp = CountCompsDistinctRstrctdMZWeak(
+        double block = CountCompsDistinctRstrctdMZWeak(
             n - partial_sum, m, allowed, strtLen
         );
 
-        for (; temp <= dblIdx && n > partial_sum; cur_val = j) {
+        for (; block <= dblIdx && n > partial_sum; cur_val = j) {
             ++j;
 
             while (j < mask_size && mask[j]) {
@@ -596,9 +596,9 @@ std::vector<int> nthCompsDistinctMZWeak(
             UpdateAllowed(mask, allowed, i, j, width - zeros_remaining,
                           n, cur_val, partial_sum);
 
-            dblIdx -= temp;
+            dblIdx -= block;
             strtLen = std::max(1, m - zeros_remaining);
-            temp = CountCompsDistinctRstrctdMZWeak(
+            block = CountCompsDistinctRstrctdMZWeak(
                 n - partial_sum, m, allowed, strtLen
             );
         }
@@ -640,7 +640,7 @@ std::vector<int> nthCompsDistinctMZWeakGmp(
     --zeros_remaining;
     --m;
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index(mpzIdx);
 
     mask[0] = 1;
@@ -664,10 +664,10 @@ std::vector<int> nthCompsDistinctMZWeakGmp(
         if (anyZeros) ++zeros_remaining;
 
         Counter->GetCount(
-            temp, n - partial_sum, m, allowed, strtLen, true
+            block, n - partial_sum, m, allowed, strtLen, true
         );
 
-        for (; cmp(temp, index) <= 0 && n > partial_sum; cur_val = j) {
+        for (; cmp(block, index) <= 0 && n > partial_sum; cur_val = j) {
             ++j;
 
             while (j < mask_size && mask[j]) {
@@ -678,10 +678,10 @@ std::vector<int> nthCompsDistinctMZWeakGmp(
             UpdateAllowed(mask, allowed, i, j, width - zeros_remaining,
                           n, cur_val, partial_sum);
 
-            index -= temp;
+            index -= block;
             strtLen = std::max(1, m - zeros_remaining);
             Counter->GetCount(
-                temp, n - partial_sum, m, allowed, strtLen, true
+                block, n - partial_sum, m, allowed, strtLen, true
             );
         }
 

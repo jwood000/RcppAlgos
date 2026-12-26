@@ -11,15 +11,15 @@ std::vector<int> nthPerm(int n, int m, double dblIdx, const mpz_class &mpzIdx,
     double index1 = dblIdx;
     std::vector<int> res(m);
 
-    double temp = NumPermsNoRep(n, m);
+    double block = NumPermsNoRep(n, m);
     std::vector<int> indexVec(n);
     std::iota(indexVec.begin(), indexVec.end(), 0);
 
     for (int k = 0, n1 = n; k < m; ++k, --n1) {
-        temp /= n1;
-        int j = static_cast<int>(index1 / temp);
+        block /= n1;
+        int j = static_cast<int>(index1 / block);
         res[k] = indexVec[j];
-        index1 -= (temp * j);
+        index1 -= (block * j);
         indexVec.erase(indexVec.begin() + j);
     }
 
@@ -32,14 +32,14 @@ std::vector<int> nthPermRep(int n, int m, double dblIdx, const mpz_class &mpzIdx
     double index1 = dblIdx;
     std::vector<int> res(m);
 
-    double temp = std::pow(static_cast<double>(n),
+    double block = std::pow(static_cast<double>(n),
                            static_cast<double>(m));
 
     for (int k = 0; k < m; ++k) {
-        temp /= n;
-        int j = static_cast<int>(index1 / temp);
+        block /= n;
+        int j = static_cast<int>(index1 / block);
         res[k] = j;
-        index1 -= (temp * j);
+        index1 -= (block * j);
     }
 
     return res;
@@ -65,10 +65,10 @@ std::vector<int> nthPermMult(int n, int m, double dblIdx, const mpz_class &mpzId
         --TempReps[j];
         std::vector<int> Counts = nonZeroVec(TempReps);
         double test = MultisetPermRowNum(Counts.size(), r1, Counts);
-        double temp = test;
+        double block = test;
 
-        for (; test < index1; test += temp) {
-            index2 -= temp;
+        for (; test < index1; test += block) {
+            index2 -= block;
             ++TempReps[j];
             ++j;
 
@@ -78,7 +78,7 @@ std::vector<int> nthPermMult(int n, int m, double dblIdx, const mpz_class &mpzId
 
             --TempReps[j];
             Counts = nonZeroVec(TempReps);
-            temp = MultisetPermRowNum(Counts.size(), r1, Counts);
+            block = MultisetPermRowNum(Counts.size(), r1, Counts);
         }
 
         res[k] = j;
@@ -92,21 +92,21 @@ std::vector<int> nthPermGmp(int n, int m, double dblIdx,
                             const mpz_class &mpzIdx,
                             const std::vector<int> &Reps) {
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class temp2;
     mpz_class index1(mpzIdx);
-    NumPermsNoRepGmp(temp, n, m);
+    NumPermsNoRepGmp(block, n, m);
 
     std::vector<int> res(m);
     std::vector<int> indexVec(n);
     std::iota(indexVec.begin(), indexVec.end(), 0);
 
     for (int k = 0, n1 = n; k < m; ++k, --n1) {
-        mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), n1);
-        temp2 = index1 / temp;
+        mpz_divexact_ui(block.get_mpz_t(), block.get_mpz_t(), n1);
+        temp2 = index1 / block;
         int j = temp2.get_si();
         res[k] = indexVec[j];
-        index1 -= (temp * j);
+        index1 -= (block * j);
         indexVec.erase(indexVec.begin() + j);
     }
 
@@ -117,19 +117,19 @@ std::vector<int> nthPermRepGmp(int n, int m, double dblIdx,
                                const mpz_class &mpzIdx,
                                const std::vector<int> &Reps) {
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class temp2;
     mpz_class index1(mpzIdx);
 
     std::vector<int> res(m);
-    mpz_ui_pow_ui(temp.get_mpz_t(), n, m);
+    mpz_ui_pow_ui(block.get_mpz_t(), n, m);
 
     for (int k = 0; k < m; ++k) {
-        mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), n);
-        temp2 = index1 / temp;
+        mpz_divexact_ui(block.get_mpz_t(), block.get_mpz_t(), n);
+        temp2 = index1 / block;
         int j = temp2.get_si();
         res[k] = j;
-        index1 -= (temp * j);
+        index1 -= (block * j);
     }
 
     return res;
@@ -139,7 +139,7 @@ std::vector<int> nthPermMultGmp(int n, int m, double dblIdx,
                                 const mpz_class &mpzIdx,
                                 const std::vector<int> &Reps) {
 
-    mpz_class temp;
+    mpz_class block;
     mpz_class index1(mpzIdx);
     ++index1;
 
@@ -159,12 +159,12 @@ std::vector<int> nthPermMultGmp(int n, int m, double dblIdx,
 
         --TempReps[j];
         std::vector<int> Counts = nonZeroVec(TempReps);
-        MultisetPermRowNumGmp(temp, static_cast<int>(Counts.size()),
+        MultisetPermRowNumGmp(block, static_cast<int>(Counts.size()),
                               r1, Counts);
-        test = temp;
+        test = block;
 
         while (cmp(test, index1) < 0) {
-            index2 -= temp;
+            index2 -= block;
             ++TempReps[j];
             ++j;
 
@@ -174,9 +174,9 @@ std::vector<int> nthPermMultGmp(int n, int m, double dblIdx,
 
             --TempReps[j];
             Counts = nonZeroVec(TempReps);
-            MultisetPermRowNumGmp(temp, static_cast<int>(Counts.size()),
+            MultisetPermRowNumGmp(block, static_cast<int>(Counts.size()),
                                   r1, Counts);
-            test += temp;
+            test += block;
         }
 
         res[k] = j;

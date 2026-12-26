@@ -8,19 +8,19 @@ void rankComb(std::vector<int>::iterator iter, int n, int m,
               const std::vector<int> &Reps) {
 
     dblIdx = 0;
-    double temp = nChooseK(n - 1, m - 1);
+    double block = nChooseK(n - 1, m - 1);
 
     for (int k = 0, j = 0, n1 = n - 1, r1 = m - 1;
          k < m; ++k, --n1, --r1, ++j, ++iter) {
 
         for (int s = n1 - r1, idx = *iter; j < idx; --n1, ++j, --s) {
-            dblIdx += temp;
-            temp *= s;
-            temp /= n1;
+            dblIdx += block;
+            block *= s;
+            block /= n1;
         }
 
-        temp *= r1;
-        temp /= n1;
+        block *= r1;
+        block /= n1;
     }
 }
 
@@ -29,17 +29,17 @@ void rankCombRep(std::vector<int>::iterator iter, int n, int m,
                  const std::vector<int> &Reps) {
 
     dblIdx = 0;
-    double temp = NumCombsWithRep(n, m - 1);
+    double block = NumCombsWithRep(n, m - 1);
 
     for (int k = 0, j = 0, n1 = n, r1 = m - 1; k < m; ++k, --r1, ++iter) {
         for (int idx = *iter; j < idx; --n1, ++j) {
-            dblIdx += temp;
-            temp *= (n1 - 1);
-            temp /= (n1 + r1 - 1);
+            dblIdx += block;
+            block *= (n1 - 1);
+            block /= (n1 + r1 - 1);
         }
 
-        temp *= r1;
-        temp /= (n1 + r1 - 1);
+        block *= r1;
+        block /= (n1 + r1 - 1);
     }
 }
 
@@ -90,21 +90,21 @@ void rankCombGmp(std::vector<int>::iterator iter, int n, int m,
                  double &dblIdx, mpz_class &mpzIdx,
                  const std::vector<int> &Reps) {
 
-    mpz_class temp;
+    mpz_class block;
     mpzIdx = 0;
-    nChooseKGmp(temp, n - 1, m - 1);
+    nChooseKGmp(block, n - 1, m - 1);
 
     for (int k = 0, j = 0, n1 = n - 1, r1 = m - 1;
          k < m; ++k, --n1, --r1, ++j, ++iter) {
 
         for (int s = n1 - r1, idx = *iter; j < idx; --s, ++j, --n1) {
-            mpzIdx += temp;
-            temp *= s;
-            mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), n1);
+            mpzIdx += block;
+            block *= s;
+            mpz_divexact_ui(block.get_mpz_t(), block.get_mpz_t(), n1);
         }
 
-        temp *= r1;
-        if (n1 > 0) mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), n1);
+        block *= r1;
+        if (n1 > 0) mpz_divexact_ui(block.get_mpz_t(), block.get_mpz_t(), n1);
     }
 }
 
@@ -112,19 +112,19 @@ void rankCombRepGmp(std::vector<int>::iterator iter, int n, int m,
                     double &dblIdx, mpz_class &mpzIdx,
                     const std::vector<int> &Reps) {
 
-    mpz_class temp;
+    mpz_class block;
     mpzIdx = 0;
-    NumCombsWithRepGmp(temp, n, m - 1);
+    NumCombsWithRepGmp(block, n, m - 1);
 
     for (int k = 0, j = 0, n1 = n, r1 = m - 1; k < m; ++k, --r1, ++iter) {
         for (int idx = *iter; j < idx; ++j, --n1) {
-            mpzIdx += temp;
-            temp *= (n1 - 1);
-            mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), n1 + r1 - 1);
+            mpzIdx += block;
+            block *= (n1 - 1);
+            mpz_divexact_ui(block.get_mpz_t(), block.get_mpz_t(), n1 + r1 - 1);
         }
 
-        temp *= r1;
-        if ((n1 + r1) > 2) mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), n1 + r1 - 1);
+        block *= r1;
+        if ((n1 + r1) > 2) mpz_divexact_ui(block.get_mpz_t(), block.get_mpz_t(), n1 + r1 - 1);
     }
 }
 
