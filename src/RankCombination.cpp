@@ -1,6 +1,7 @@
 #include "Combinations/RankCombination.h"
 #include "Combinations/BigComboCount.h"
 #include "Combinations/ComboCount.h"
+#include "Combinations/MultisetBlocks.h"
 
 void rankComb(std::vector<int>::iterator iter, int n, int m,
               double &dblIdx, mpz_class &mpzIdx,
@@ -42,35 +43,47 @@ void rankCombRep(std::vector<int>::iterator iter, int n, int m,
     }
 }
 
+namespace {
+
+template <typename T>
+void RankCombMult(std::vector<int>::iterator iter, int n, int m,
+                  T &rank, const std::vector<int> &Reps) {
+
+    rank = 0;
+    MultisetBlocks<T> blocks(Reps, m);
+
+    // The input is sorted. Skip every block using more copies of i
+    // than the row does. The last value has only one feasible choice.
+    for (int i = 0; i < n - 1 && m; ++i) {
+        int used = 0;
+        while (used < m && *iter == i) {
+            ++iter;
+            ++used;
+        }
+
+        blocks.Remove(Reps[i], m);
+        for (int take = std::min(m, Reps[i]); take > used; --take) {
+            rank += blocks[m - take];
+        }
+
+        m -= used;
+    }
+}
+
+}
+
 void rankCombMult(std::vector<int>::iterator iter, int n, int m,
                   double &dblIdx, mpz_class &mpzIdx,
                   const std::vector<int> &Reps) {
 
-    dblIdx = 0;
-    std::vector<int> Counts = Reps;
-    std::vector<int> TempReps = Reps;
-
-    for (int k = 0, j = 0, n1 = n, r1 = m - 1; k < m; ++k, --r1, ++iter) {
-
-        ManageCountsVector(Counts, n1);
-        double temp = MultisetCombRowNumFast(n1, r1, Counts);
-
-        for (int idx = *iter; j < idx; ++j) {
-            dblIdx += temp;
-            TempReps[j] = 0;
-
-            if (static_cast<int>(Counts.size()) == (n - j)) {
-                --n1;
-                Counts.erase(Counts.begin());
-            }
-
-            ManageCountsVector(Counts, n1);
-            temp = MultisetCombRowNumFast(n1, r1, Counts);
-        }
-
-        --TempReps[j];
-        if (TempReps[j] <= 0) ++j;
+    if (m == 1) {
+        dblIdx = *iter;
+        return;
     }
+
+    std::uint64_t rank;
+    RankCombMult(iter, n, m, rank, Reps);
+    dblIdx = rank;
 }
 
 void rankCombGmp(std::vector<int>::iterator iter, int n, int m,
@@ -115,42 +128,11 @@ void rankCombRepGmp(std::vector<int>::iterator iter, int n, int m,
     }
 }
 
-// N.B. In the non-Gmp version, Counts is a vector. Here, we use a deque.
-// We have empirically determined that using a vector with smaller cases is
-// computationally faster than using a deque, even though the algorithmic
-// complexity is larger. However, with larger cases, deque proves to be
-// more efficient.
 void rankCombMultGmp(std::vector<int>::iterator iter, int n, int m,
                      double &dblIdx, mpz_class &mpzIdx,
                      const std::vector<int> &Reps) {
 
-    mpz_class temp;
-    mpzIdx = 0;
-
-    std::deque<int> Counts(Reps.cbegin(), Reps.cend());
-    std::vector<int> TempReps(Reps.cbegin(), Reps.cend());
-
-    for (int k = 0, n1 = n, j = 0, r1 = m - 1; k < m; ++k, --r1, ++iter) {
-
-        ManageCountsDeque(Counts, n1);
-        MultisetCombRowNumGmp(temp, n1, r1, Counts);
-
-        for (int idx = *iter; j < idx; ++j) {
-            mpzIdx += temp;
-            TempReps[j] = 0;
-
-            if (static_cast<int>(Counts.size()) == (n - j)) {
-                --n1;
-                Counts.pop_front();
-            }
-
-            ManageCountsDeque(Counts, n1);
-            MultisetCombRowNumGmp(temp, n1, r1, Counts);
-        }
-
-        --TempReps[j];
-        if (TempReps[j] <= 0) ++j;
-    }
+    RankCombMult(iter, n, m, mpzIdx, Reps);
 }
 
 rankCombPtr GetRankCombFunc(bool IsMult, bool IsRep, bool IsGmp) {

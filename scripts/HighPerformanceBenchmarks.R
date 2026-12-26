@@ -246,7 +246,7 @@ reprex::reprex({
     #'
     #' ### Partitions - Multisets
     #'
-    #' Currently, `RcppAlgos` is the only package capable of efficiently generating partitions of multisets. Therefore, we will only time `RcppAlgos` and use this as a reference for future improvements.
+    #' Currently, `RcppAlgos` is the only package capable of efficiently generating partitions of multisets. Therefore, we will only time `RcppAlgos` and use this as a reference for future improvements. As of version `2.10.3`, we can efficiently construct the _n<sup>th</sup>_ result for multiset partitions which allows for parallel generation, so this will now be included as well.
     #'
 
     t1 <- comboGeneral(120, 10, freqs = rep(1:8, 15),
@@ -254,8 +254,12 @@ reprex::reprex({
     				   limitConstraints = 120)
     dim(t1)
     stopifnot(all(rowSums(t1) == 120))
-    microbenchmark(cbRcppAlgos = partitionsGeneral(120, 10, freqs = rep(1:8, 15)),
-                   times = 10)
+    microbenchmark(
+        cbRcppAlgosPar = partitionsGeneral(120, 10, freqs = rep(1:8, 15),
+                                           nThreads = numThreads),
+        cbRcppAlgosSer = partitionsGeneral(120, 10, freqs = rep(1:8, 15)),
+        times = 10
+    )
 
     #'
     #' ## Compositions

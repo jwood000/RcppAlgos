@@ -1,5 +1,11 @@
 context("testing comboRank and permuteRank")
 
+test_that("dense multiset ranking counts every completion of the first prefix", {
+    # Omitting 1 gives the only row without a 1, after all 36 rows with a 1.
+    f <- c(1L, rep(2L, 36L))
+    expect_identical(comboRank(rep(2:37, each = 2L), v = 37L, freqs = f), 37L)
+})
+
 test_that("comboRank produces correct results", {
 
     expect_equal(comboRank(), integer(0))

@@ -53,6 +53,14 @@ test_that("distinct groups preserve order at the 64-bit product limit", {
     }
 })
 
+test_that("a group index can need more bits than the first inclusion count", {
+    # For the final two groups, choose(34, 16) fits a 32-bit unsigned long
+    # but the last zero-based index, choose(35, 17) - 1, does not.
+    it <- comboGroupsIter(41L, grpSizes = c(1L, 2L, 3L, 17L, 18L))
+    pos <- gmp::chooseZ(35L, 17L)
+    expect_identical(unname(it[[pos]]), c(1:6, 25:41, 7:24))
+})
+
 test_that("a pair of equal groups preserves the minimum and suffix order", {
     # Count rows whose first group includes 1. The next row starts with 2.
     # choose(n, 7) first exceeds INT_MAX at n = 76.

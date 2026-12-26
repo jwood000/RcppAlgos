@@ -1,6 +1,7 @@
 #include "Combinations/NthCombination.h"
 #include "Combinations/BigComboCount.h"
 #include "Combinations/ComboCount.h"
+#include "Combinations/MultisetBlocks.h"
 #include <algorithm>
 #include <cstdint>
 #include <limits>
@@ -9,44 +10,135 @@
 namespace {
     // Adding k to the kth zero-based index turns a nondecreasing row into
     // a distinct combination of n + m - 1 elements in the same order.
-    // Keep the original index i by advancing it only on skips for repetition.
+    // Keep the original index j by advancing it only on skips for repetition.
     template <bool IsRep>
-    std::vector<int> NthComb64(int n, int m, std::uint64_t total,
-                               std::uint64_t rank) {
+    std::vector<int> NthComb64(int n, int m, std::uint64_t temp,
+                               std::uint64_t u64idx) {
 
         std::vector<int> res(m);
-        const int skips = IsRep ? n - 1 : n - m;
-        const bool dense = m > skips;
-        unsigned long q = static_cast<unsigned long>(skips) + m;
+
         int k = 0;
-        int i = 0;
+        int j = 0;
+        int r1 = m - 1;
+        std::uint64_t n1 = n - 1;
+        if (IsRep) n1 += r1;
 
-        for (; rank && k < m - 1; --q) {
-            const int g = m - k;
-            // Of C(q,g) completions, C(q-1,g-1) include i. For dense
-            // choices subtract the block omitting i to bound the product.
-            const std::uint64_t with = dense ?
-                total - total * (q - g) / q : total * g / q;
+        // temp = C(n1, r1) counts completions that include j.
+        for (; u64idx && r1 > 0; ++k, --n1, --r1) {
+            std::uint64_t s = n1 - r1;
 
-            if (rank < with) {
-                res[k++] = i;
-                if (!IsRep) ++i;
-                total = with;
-            } else {
-                ++i;
-                rank -= with;
-                total -= with;
+            for (; temp <= u64idx; --n1, ++j, --s) {
+                u64idx -= temp;
+                temp *= s;
+                temp /= n1;
             }
+
+            res[k] = j;
+            if (!IsRep) ++j;
+
+            // C(n1 - 1, r1 - 1) = temp - C(n1 - 1, r1).
+            // Using the complement avoids the potentially large temp * r1.
+            if (u64idx && r1 > 1) temp -= temp * s / n1;
         }
 
         // Rank zero takes the first available suffix. For one remaining
         // element the rank is its offset among the remaining candidates.
-        i += static_cast<int>(rank);
+        j += static_cast<int>(u64idx);
 
         if (IsRep) {
-            std::fill(res.begin() + k, res.end(), i);
+            std::fill(res.begin() + k, res.end(), j);
         } else {
-            std::iota(res.begin() + k, res.end(), i);
+            std::iota(res.begin() + k, res.end(), j);
+        }
+
+        return res;
+    }
+
+    template <typename T>
+    std::vector<int> NthCombMult(int n, int m, T rank,
+                                 const std::vector<int> &Reps) {
+
+        std::vector<int> res(m);
+        MultisetBlocks<T> blocks(Reps, m);
+        auto res_it = res.begin();
+
+        for (int i = 0; i < n && m; ++i) {
+            int take = std::min(m, Reps[i]);
+
+            // More copies of the smallest available value come first.
+            // Rank zero always takes the maximum feasible multiplicity.
+            if (rank != 0) {
+                blocks.Remove(Reps[i], m);
+
+                while (take && rank >= blocks[m - take]) {
+                    rank -= blocks[m - take];
+                    --take;
+                }
+            }
+
+            res_it = std::fill_n(res_it, take, i);
+            m -= take;
+        }
+
+        return res;
+    }
+
+    template <bool IsRep>
+    std::vector<int> NthCombExact(int n, int m, const mpz_class &inputIdx) {
+
+        if (m == 0) return {};
+
+        int r1 = m - 1;
+        mpz_class temp;
+
+        if (IsRep) {
+            NumCombsWithRepGmp(temp, n, r1);
+        } else {
+            nChooseKGmp(temp, n - 1, r1);
+        }
+
+        int s = IsRep ? n - 1 : n - m;
+
+        // A valid index can exceed the first block. Check both before
+        // extraction. Neither factor of temp * s increases in NthComb64.
+        if (temp.fits_ulong_p() && inputIdx.fits_ulong_p()) {
+            const std::uint64_t first = temp.get_ui();
+
+            if (s == 0 ||
+                first <= std::numeric_limits<std::uint64_t>::max() / s) {
+                return NthComb64<IsRep>(n, m, first, inputIdx.get_ui());
+            }
+        }
+
+        mpz_class mpzIdx(inputIdx);
+        std::vector<int> res(m);
+        int k = 0;
+        int j = 0;
+        unsigned long n1 = static_cast<unsigned long>(s) + r1;
+
+        for (; mpzIdx != 0 && r1 > 0; ++k, --n1, --r1) {
+            for (; cmp(temp, mpzIdx) <= 0; --n1, ++j, --s) {
+                mpzIdx -= temp;
+                temp *= s;
+                mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), n1);
+            }
+
+            res[k] = j;
+            if (!IsRep) ++j;
+
+            if (mpzIdx != 0 && r1 > 1) {
+                temp *= r1;
+                mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), n1);
+            }
+        }
+
+        // A nonzero index now selects the last element, so it is below n - j.
+        j += static_cast<int>(mpzIdx.get_si());
+
+        if (IsRep) {
+            std::fill(res.begin() + k, res.end(), j);
+        } else {
+            std::iota(res.begin() + k, res.end(), j);
         }
 
         return res;
@@ -61,10 +153,10 @@ std::vector<int> nthComb(int n, int m, double dblIdx,
         static_cast<int>(dblIdx)
     };
 
-    const std::uint64_t total = nChooseK(n, m);
+    const std::uint64_t temp = nChooseK(n - 1, m - 1);
 
     // C(58,29) > 2^53, so min(m,n-m) <= 28 for native counts.
-    return NthComb64<false>(n, m, total, static_cast<std::uint64_t>(dblIdx));
+    return NthComb64<false>(n, m, temp, static_cast<std::uint64_t>(dblIdx));
 }
 
 std::vector<int> nthCombRep(int n, int m, double dblIdx,
@@ -75,102 +167,19 @@ std::vector<int> nthCombRep(int n, int m, double dblIdx,
         static_cast<int>(dblIdx)
     };
 
-    const std::uint64_t total = NumCombsWithRep(n, m);
-    return NthComb64<true>(n, m, total, static_cast<std::uint64_t>(dblIdx));
+    const std::uint64_t temp = NumCombsWithRep(n, m - 1);
+    return NthComb64<true>(n, m, temp, static_cast<std::uint64_t>(dblIdx));
 }
 
 std::vector<int> nthCombMult(int n, int m, double dblIdx,
                              const mpz_class &mpzIdx,
                              const std::vector<int> &Reps) {
 
-    std::vector<int> res(m);
-    std::vector<int> Counts = Reps;
-    std::vector<int> TempReps = Reps;
+    if (m == 1) return {
+        static_cast<int>(dblIdx)
+    };
 
-    for (int k = 0, j = 0, n1 = n, r1 = m - 1; k < m; ++k, --r1) {
-
-        ManageCountsVector(Counts, n1);
-        double temp = MultisetCombRowNumFast(n1, r1, Counts);
-
-        for (; temp <= dblIdx; ++j) {
-            dblIdx -= temp;
-            TempReps[j] = 0;
-
-            if (static_cast<int>(Counts.size()) == (n - j)) {
-                --n1;
-                Counts.erase(Counts.begin());
-            }
-
-            ManageCountsVector(Counts, n1);
-            temp = MultisetCombRowNumFast(n1, r1, Counts);
-        }
-
-        res[k] = j;
-        --TempReps[j];
-        if (TempReps[j] <= 0) ++j;
-    }
-
-    return res;
-}
-
-namespace {
-
-template <bool IsRep>
-std::vector<int> NthCombExact(int n, int m, const mpz_class &mpzIdx) {
-
-    if (m == 0) return {};
-
-    mpz_class temp;
-    if (IsRep) {
-        NumCombsWithRepGmp(temp, n, m);
-    } else {
-        nChooseKGmp(temp, n, m);
-    }
-
-    int skips = IsRep ? n - 1 : n - m;
-    const int width = std::min(m, skips);
-
-    // The validated rank is below the count. Both the count and the
-    // chosen multiplier are nonincreasing throughout the recurrence.
-    if (temp.fits_ulong_p()) {
-        const std::uint64_t total = temp.get_ui();
-        if (width == 0 ||
-            total <= std::numeric_limits<std::uint64_t>::max() / width) {
-            return NthComb64<IsRep>(n, m, total, mpzIdx.get_ui());
-        }
-    }
-
-    mpz_class idx(mpzIdx);
-    std::vector<int> res(m);
-    // Of q remaining positions, skips can be omitted. The block
-    // including the current position has size C(q - 1, m - k - 1).
-    unsigned long q = static_cast<unsigned long>(skips) + m;
-    temp *= m;
-    mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), q);
-
-    int j = 0;
-    for (int k = 0; k < m - 1; ++k) {
-        while (cmp(temp, idx) <= 0) {
-            idx -= temp;
-            temp *= skips;
-            --skips;
-            ++j;
-            --q;
-            mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), q);
-        }
-
-        res[k] = j;
-        if (!IsRep) ++j;
-        temp *= m - k - 1;
-        --q;
-        mpz_divexact_ui(temp.get_mpz_t(), temp.get_mpz_t(), q);
-    }
-
-    // Only one element remains, so 0 <= idx < n - j.
-    res.back() = j + static_cast<int>(idx.get_si());
-    return res;
-}
-
+    return NthCombMult(n, m, static_cast<std::uint64_t>(dblIdx), Reps);
 }
 
 std::vector<int> nthCombGmp(int n, int m, double dblIdx,
@@ -187,46 +196,11 @@ std::vector<int> nthCombRepGmp(int n, int m, double dblIdx,
     return NthCombExact<true>(n, m, mpzIdx);
 }
 
-// N.B. In the non-Gmp version, Counts is a vector. Here, we use a deque.
-// We have empirically determined that using a vector with smaller cases is
-// computationally faster than using a deque, even though the algorithmic
-// complexity is larger. However, with larger cases, deque proves to be
-// more efficient.
 std::vector<int> nthCombMultGmp(int n, int m, double dblIdx,
                                 const mpz_class &mpzIdx,
                                 const std::vector<int> &Reps) {
 
-    mpz_class idx(mpzIdx);
-    mpz_class temp;
-
-    std::vector<int> res(m);
-    std::deque<int> Counts(Reps.cbegin(), Reps.cend());
-    std::vector<int> TempReps(Reps.cbegin(), Reps.cend());
-
-    for (int k = 0, n1 = n, j = 0, r1 = m - 1; k < m; ++k, --r1) {
-
-        ManageCountsDeque(Counts, n1);
-        MultisetCombRowNumGmp(temp, n1, r1, Counts);
-
-        for (; cmp(temp, idx) <= 0; ++j) {
-            idx -= temp;
-            TempReps[j] = 0;
-
-            if (static_cast<int>(Counts.size()) == (n - j)) {
-                --n1;
-                Counts.pop_front();
-            }
-
-            ManageCountsDeque(Counts, n1);
-            MultisetCombRowNumGmp(temp, n1, r1, Counts);
-        }
-
-        res[k] = j;
-        --TempReps[j];
-        if (TempReps[j] <= 0) ++j;
-    }
-
-    return res;
+    return NthCombMult(n, m, mpzIdx, Reps);
 }
 
 nthCombPtr GetNthCombFunc(bool IsMult, bool IsRep, bool IsGmp) {

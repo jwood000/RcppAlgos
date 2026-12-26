@@ -578,6 +578,7 @@ requested row must be `c(1L, 3:24)`. Computing choose(55, 22) × 22 / 55
 in double rounded the integer product up by two and the final block
 length up by 1/16. The rank itself was exact.
 
+The initial integer implementation in `06f0d680` tracked the total.
 For q candidates and g places remaining, let T = choose(q, g).
 The first T × g / q completions include the next candidate. For dense
 choices compute this as T − T × (q − g) / q. Selecting the formula once
@@ -680,9 +681,211 @@ rows ending in n to avoid the old unused final division by zero.
 | 999 | 2 | 2.243 | 0.962 |
 | 6 | 3,695 (100 ranks) | 2.665 | 1.215 |
 
-The 33/31 case needs the GMP fallback. Its interquartile ranges overlapped,
-as did those for generating 10,000 consecutive rows at 26/25 and the three
-distinct-combination controls at 50/25, 56/26 and 63/31.
+The 33/31 case needed the GMP fallback in those builds. Its interquartile
+ranges overlapped, as did those for generating 10,000 consecutive rows at
+26/25 and the three distinct-combination controls at 50/25, 56/26 and 63/31.
+
+## Complementary recurrence for distinct and repeated lookups
+
+`NthComb64` now carries the first block size as in `6dbf3472`. With
+`n1` positions after the current candidate and `r1` more picks after
+taking it, `temp = choose(n1, r1)` and `s = n1 − r1`. Skipping the
+candidate gives a new first block of size `temp * s / n1`. Taking it
+gives the complement `temp − temp * s / n1` by Pascal's identity.
+Both updates use the same exact quotient. The loop stops at rank zero
+or one remaining pick, so it never divides by zero.
+
+Initially the total T and first block I satisfy I = T × m / (m + s).
+Consequently I × s ≤ T × min(m, s). Neither factor of I × s increases
+during traversal. Native callers compute I directly. For the comparison
+below the GMP entry still checked the total and derived I in GMP before
+narrowing it.
+For 14,996 picks from 15,000, the old product choose(14999, 4) × 14995
+exceeds 2^64 even though T is below the sampling limit. The regression
+checks both sides of the second inclusion boundary for this case and
+for 14,996 picks from five values with repetition.
+
+The same 18 test files passed 2,781 expectations with no warnings or
+failures and one existing multiset-composition skip. Exhaustive checks
+against `utils::combn()` and its offset transform matched 8,178 distinct
+and 24,301 repeated rows. Independent Python binomial ranks matched
+1,948 lookups across 48 shapes. Serial generation, two-thread generation
+and two-thread iterator chunks agreed across 12 ranges of 20,001 rows.
+
+### Comparison with the preceding NthComb64
+
+Both builds used the same working tree, including the pending multiset
+work. The baseline used the previous `dense` and `includeCount` loop.
+Each cell shows median milliseconds before → after for a single-thread
+`comboIter` vector lookup on macOS arm64 with R 4.6.1. Each of 12 batches
+used separate warmed R sessions, rotating build order. All outputs were
+checked for equality. Ranks span the first through last row, except for
+the early case. Repeated inputs use n = N − m + 1 for the same effective
+size N as the distinct input.
+
+| N | m | Ranks per call | Distinct | Repeated |
+| ---: | ---: | ---: | ---: | ---: |
+| 25 | 10 | 1,000 | 0.123 → 0.115 | 0.121 → 0.119 |
+| 50 | 25 | First 1,000 | 0.169 → 0.171 | 0.154 → 0.156 |
+| 50 | 25 | 1,000 | 0.233 → 0.215 | 0.236 → 0.197 |
+| 56 | 23 | 1,000 | 0.249 → 0.232 | 0.257 → 0.207 |
+| 56 | 26 | 1,000 | 0.306 → 0.312 | 0.309 → 0.284 |
+| 62 | 30 | 1,000 | 0.347 → 0.342 | 0.379 → 0.346 |
+| 63 | 31 | 1,000 | 1.026 → 1.026 | 1.021 → 1.026 |
+| 1,000 | 2 | 1,000 | 0.955 → 0.874 | 0.960 → 0.881 |
+| 1,000 | 998 | 100 | 0.221 → 0.220 | 0.254 → 0.246 |
+| 3,700 | 3,695 | 40 | 0.472 → 0.466 | 0.466 → 0.468 |
+| 15,000 | 14,996 | 10 | 0.408 → 0.414 | 0.364 → 0.371 |
+
+The interquartile ranges overlapped for every increase in median time.
+With seeded irregular ranks, median time at N = 50 and m = 25 fell by
+9.3% for distinct and 16.8% for repeated lookups. In a separate C++11
+comparison with the two starting counts precomputed (Apple Clang 17,
+`-O3`), the first 1,000 ranks at that shape took 0.063 → 0.068 ms for
+distinct and 0.062 → 0.068 ms for repeated lookups. The very dense
+shapes and the GMP fallback at N = 63 and m = 31 saw little change.
+
+### Computing the first block directly in NthCombExact
+
+For m > 0, let N = n for distinct combinations and N = n + m − 1
+with repetition. The GMP entry now computes I = choose(N − 1, m − 1)
+directly. It checks that both I and the zero-based index fit
+`unsigned long` before extracting them. A valid index can exceed I.
+For example, the last index for 35 choose 17 exceeds 2^32 while
+choose(34, 16) fits. The group iterator test exercises this subproblem.
+
+With s = N − m, the largest product in `NthComb64` is bounded by I × s.
+Check I ≤ UINT64_MAX / s unless s is zero. At N = 63 and m = 31 the old
+bound T × 31 exceeds 2^64, while I × 32 fits. At N = 64 and m = 32 even
+I × 32 exceeds 2^64. In GMP, taking a candidate uses the exact quotient
+`temp * r1 / n1` directly. Both loops fill the suffix at index zero and
+use a remaining index as the offset for the last pick.
+
+The baseline already included the complementary `NthComb64` above.
+The two isolated package builds produced identical results for all 22
+workloads. The table uses the same one-thread iterator procedure and
+effective N as above, with 12 alternating batches on macOS arm64,
+R 4.6.1 and Apple Clang 17. Times are median milliseconds per call.
+
+| N | m | Ranks per call | Distinct before → after | Repeated before → after |
+| ---: | ---: | ---: | ---: | ---: |
+| 50 | 25 | 1,000 | 0.224 → 0.225 | 0.194 → 0.194 |
+| 56 | 26 | 1,000 | 0.315 → 0.286 | 0.286 → 0.261 |
+| 62 | 30 | 1,000 | 0.341 → 0.312 | 0.304 → 0.291 |
+| 63 | 31 | 1,000 | 1.030 → 0.329 | 1.029 → 0.293 |
+| 63 | 31 | First 1,000 | 0.506 → 0.222 | 0.508 → 0.222 |
+| 64 | 32 | 1,000 | 1.052 → 1.024 | 1.051 → 1.014 |
+| 64 | 32 | First 1,000 | 0.513 → 0.498 | 0.514 → 0.495 |
+| 68 | 33 | 1,000 | 1.119 → 1.104 | 1.132 → 1.104 |
+| 100 | 35 | 1,000 | 1.624 → 1.612 | 1.626 → 1.606 |
+| 1,000 | 10 | 1,000 | 9.154 → 9.165 | 9.022 → 9.434 |
+| 1,000 | 992 | 100 | 0.748 → 0.650 | 0.751 → 0.653 |
+
+At N = 1,000 and m = 10, a separate 12-batch comparison with 12 calls
+per timing gave 9.156 → 9.246 ms distinct and 9.187 → 9.304 ms repeated.
+The interquartile ranges overlapped in both runs. Keeping s as an `int`
+and widening before adding r1 reduced the slowdown seen with an
+`unsigned long` skip counter in the longer batches.
+
+A separate C++11 comparison (`-O3`, 12 alternating batches) timed 1,000
+direct calls to the GMP entry points. At N = 64 and m = 32, spread ranks
+took 0.969 → 0.937 ms distinct and 0.987 → 0.944 ms repeated. Alternating
+zero-based indices 0 and I made the suffix shortcut applicable on every
+lookup and took 0.296 → 0.098 ms distinct and 0.303 → 0.099 ms repeated.
+
+The same 18 test files passed 2,796 expectations with no failures or
+warnings and one existing multiset-composition skip. The independent row
+and rank checks above passed again, along with 14 ranges of 20,001 rows.
+A temporary C++ harness compared both the normal and forced GMP paths
+with 65,532 exhaustive rows through N = 14, including empty selections.
+It also checked the handoff at 800 spread ranks and simulated 32-bit
+extraction on either side of 2^32. The host had 64-bit `unsigned long`.
+
+## Multiset combination ranking and unranking
+
+On `474ca8f7`, let `f <- c(1L, rep(2L, 36L))` and choose 72 items.
+Each row omits one copy of a value, in order from 37 down to 1. The
+first 36 rows contain 1. The old fast counter returned 33 for this
+block because rounding near the middle of (1 + x + x²)^36 propagated
+through the sliding sums to degree 71. Looking up row 34 returned row
+37, and ranking row 37 returned 34. A round trip missed both errors.
+
+A bounded arithmetic trace also showed the opposite error. With 56
+singletons followed by a pair and m = 57, the old first block came to
+57 instead of 56. At the last rank this would accept 1, then skip blocks
+of 55 and 1, leaving too few copies for the requested suffix. The old
+counter assumed enough copies and could then read past its frequency
+vector. Only the replacement was run on that last rank.
+
+For frequencies f and S = sum(f), multiply the factors 1 + x + … + x^f
+through degree d = min(m, S − m). `MultisetBlocks` stores these d + 1
+coefficients in one vector. If A = B (1 + x + … + x^f), then
+
+    A[j] = B[j] + B[j−1] + … + B[j−f].
+
+Adding a factor proceeds from high to low so the preceding coefficients
+are still available. Removing it proceeds from low to high, subtracting
+the previous f recovered coefficients of B. Missing terms are zero.
+After removing a value, the block using t copies of it has size B[m−t].
+Larger t comes first. Lookup subtracts blocks until one contains the
+zero-based rank. Ranking sums the blocks before the observed multiplicity.
+
+**Why the native arithmetic fits.** The product is symmetric and unimodal.
+Multiplying a symmetric unimodal polynomial B by one factor preserves
+symmetry. Up to the new midpoint, A[j] − A[j−1] = B[j] − B[j−f−1] is
+nonnegative because j is at least as close to the midpoint of B as
+j−f−1. Starting with 1 proves the claim by induction. Every partial
+product is bounded coefficient by coefficient by the full product since
+the other factors have constant term 1. Thus every stored coefficient is
+at most the full count at d, equal to the count at m. Each window drops
+the outgoing term before adding the next. Its sum stays nonnegative and
+bounded by the corresponding coefficient.
+
+Fixing t copies reduces the number selected by t and the number omitted
+by f − t. The smaller of the two can only decrease. Complement symmetry
+therefore supplies every needed block from the retained degrees. For n
+values, each row takes O(n(d + 1) + m) arithmetic and output operations
+and O(d + 1) scratch coefficients. The existing dispatch selects
+`uint64_t` or GMP. The initial public count is unchanged.
+
+The December 14, 2026 clean macOS arm64 build with R 4.6.1 and cpp11
+0.5.5 passed 2,779 expectations across the 18 files used for repeated
+combinations, with no failures or warnings and the same multiset
+composition skip. The new tests cover the 37 rows above, the opposite
+rounding direction, and boundaries between using two, one and zero
+copies of 1 when every other frequency is one. Each such block is a
+binomial coefficient, including cases above 2^64.
+
+Independent Python checks enumerated all multiplicity vectors for one
+to five values, frequencies 1 through 3 excluding the all-ones case,
+and every nonempty width. All 66,009 sorted rows matched generation,
+sampling and ranking. A separate recursive sum over feasible multiplicities
+checked 999 selected ranks across 21 additional cases, including iterator
+lookups with one and two threads requested. Serial generation, two-thread
+generation and iterator chunks agreed on 12 ranges of 20,001 rows.
+
+Median milliseconds per one-thread call over 11 alternating batches in
+separate R sessions are below. Each build was warmed up and checked for
+identical outputs before timing. Iterator lookups used evenly spread ranks
+from first to last. `comboRank()` used the corresponding matrices.
+
+| Frequencies | m | Rows | Lookup 474ca8f7 | Lookup updated | Rank 474ca8f7 | Rank updated |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1, 2, 1, 2, 1 | 3 | 12 | 0.0049 | 0.0023 | 0.0093 | 0.0066 |
+| 1–4 twice | 8 | 500 | 0.437 | 0.075 | 0.587 | 0.221 |
+| 1–4 four times | 36 | 500 | 2.644 | 0.095 | 3.167 | 0.592 |
+| 200 pairs | 1 | 200 | 0.210 | 0.005 | 0.222 | 0.018 |
+| 200 pairs | 2 | 200 | 4.038 | 0.177 | 4.070 | 0.193 |
+| 35 pairs | 35 | 100 | 1.537 | 0.087 | 1.696 | 0.242 |
+| 36 pairs | 36 | 30 | 7.164 | 0.476 | 7.128 | 0.533 |
+| 50 pairs | 50 | 15 | 8.907 | 0.465 | 8.909 | 0.516 |
+| 50 pairs | 70 | 15 | 11.922 | 0.304 | 11.879 | 0.356 |
+| 1–4 repeated 25 times | 20 | 10 | 6.916 | 0.318 | 6.991 | 0.335 |
+
+The last four cases use GMP. The interquartile ranges were disjoint
+for every lookup and ranking comparison. Generating the first 10,000
+rows with m = 14 and frequencies 1–4 repeated four times took 0.125
+and 0.108 ms respectively. This control bypasses the changed lookup.
 
 ## Full-suite timing and CRAN test workloads
 

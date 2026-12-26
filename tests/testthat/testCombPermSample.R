@@ -28,9 +28,10 @@ test_that("distinct combinations cross exact inclusion and exclusion boundaries"
 })
 
 test_that("distinct combination lookup respects product and rank limits", {
-    # The first two products choose(n, m) * m straddle 2^64. The third
-    # count exceeds 2^64. In the dense case only five elements are omitted.
-    for (shape in list(c(62L, 30L), c(63L, 31L), c(68L, 33L), c(3700L, 3695L))) {
+    # choose(n - 1, m - 1) * (n - m) fits in 64 bits at (63, 31) and
+    # overflows at (64, 32). At (68, 33) even the total exceeds 2^64.
+    for (shape in list(c(62L, 30L), c(63L, 31L), c(64L, 32L),
+                       c(68L, 33L), c(3700L, 3695L))) {
         n <- shape[1L]
         m <- shape[2L]
         boundary <- gmp::chooseZ(n - 1L, m - 1L)
@@ -38,10 +39,28 @@ test_that("distinct combination lookup respects product and rank limits", {
         ranks <- c(boundary, boundary + 1L, total)
         expected <- rbind(c(1L, (n - m + 2L):n), 2L:(m + 1L), (n - m + 1L):n)
         it <- comboIter(n, m, nThreads = 2L)
+        # Keep the first m - 1 elements and vary only the last one.
+        expect_identical(it[[gmp::as.bigz(c(1L, n - m + 1L))]],
+                         rbind(seq_len(m), c(seq_len(m - 1L), n)))
         expect_identical(it[[ranks]], expected)
         expect_identical(comboGeneral(n, m, lower = boundary, upper = boundary + 1L),
                          expected[1:2, ])
     }
+})
+
+test_that("dense inclusion counts avoid an overflowing intermediate product", {
+    # The count fits below the sampling limit, but choose(14999, 4) * 14995
+    # exceeds 2^64. Cross the end of the block starting with 1, 2.
+    m <- 14996L
+    boundary <- as.numeric(gmp::chooseZ(14998L, 4L))
+    ranks <- boundary + 0:1
+    expected <- rbind(c(1L, 2L, 7:15000), c(1L, 3:14997))
+    expect_identical(comboSample(15000L, m, sampleVec = ranks), expected)
+
+    # The same transformed positions correspond to an initial 1, 1.
+    expected <- rbind(c(1L, 1L, rep(5L, m - 2L)), c(1L, rep(2L, m - 1L)))
+    expect_identical(comboSample(5L, m, repetition = TRUE, sampleVec = ranks),
+                     expected)
 })
 
 test_that("repeated combinations cross exact inclusion and exclusion boundaries", {
@@ -71,9 +90,10 @@ test_that("repeated combinations cross exact inclusion and exclusion boundaries"
 })
 
 test_that("repeated combinations preserve ranks across integer limits", {
-    # Effective sizes 62, 63 and 68 cross the product and count limits.
+    # Effective sizes 63 and 64 straddle the same product limit as above.
     # The dense case has only five possible skips.
-    for (shape in list(c(33L, 30L), c(33L, 31L), c(36L, 33L), c(6L, 3695L))) {
+    for (shape in list(c(33L, 30L), c(33L, 31L), c(33L, 32L),
+                       c(36L, 33L), c(6L, 3695L))) {
         n <- shape[1L]
         m <- shape[2L]
         boundary <- gmp::chooseZ(n + m - 2L, m - 1L)
@@ -81,6 +101,8 @@ test_that("repeated combinations preserve ranks across integer limits", {
         ranks <- c(boundary, boundary + 1L, total)
         expected <- rbind(c(1L, rep(n, m - 1L)), rep(2L, m), rep(n, m))
         it <- comboIter(n, m, repetition = TRUE, nThreads = 2L)
+        expect_identical(it[[gmp::as.bigz(c(1L, n))]],
+                         rbind(rep(1L, m), c(rep(1L, m - 1L), n)))
         expect_identical(it[[ranks]], expected)
         expect_identical(it@back(), rep(n, m))
     }
@@ -93,6 +115,52 @@ test_that("repeated counts can use a transformed size beyond INT_MAX", {
     expect_identical(comboCount(2L, m, repetition = TRUE), m + 1)
     expected <- gmp::chooseZ(gmp::as.bigz(m) + 2L, 2L)
     expect_identical(comboCount(3L, m, repetition = TRUE), expected)
+})
+
+test_that("dense multiset lookups omit the right value", {
+    # The 37 rows omit exactly one copy of 37, 36, ..., 1 in that order.
+    # The old counter assigned just 33 of the first 36 rows to the 1 prefix.
+    f <- c(1L, rep(2L, 36L))
+    row <- function(omit) rep(1:37, f - (1:37 == omit))
+    it <- comboIter(37L, 72L, freqs = f)
+    expect_identical(it[[34L]], row(4L))
+    expect_identical(it@nextIter(), row(3L))
+    expect_identical(comboGeneral(37L, 72L, freqs = f, lower = 34L,
+                                  upper = 34L)[1L, ], row(4L))
+    expected <- t(vapply(37:1, row, integer(72L)))
+    expect_identical(comboSample(37L, 72L, freqs = f, sampleVec = 1:37),
+                     expected)
+
+    # A pair at the other end made the old counter overstate the first block.
+    f <- c(rep(1L, 56L), 2L)
+    expect_identical(comboIter(57L, 57L, freqs = f)@back(), c(2:57, 57L))
+})
+
+test_that("multiset block boundaries agree across native and GMP ranks", {
+    # Two, one or zero copies of 1, then distinct values chosen from 2:n.
+    for (shape in list(c(54L, 27L), c(55L, 29L), c(68L, 34L), c(68L, 35L))) {
+        n <- shape[1L]
+        m <- shape[2L]
+        f <- c(2L, rep(1L, n - 1L))
+        two <- gmp::chooseZ(n - 1L, m - 2L)
+        one <- two + gmp::chooseZ(n - 1L, m - 1L)
+        total <- one + gmp::chooseZ(n - 1L, m)
+        ranks <- c(two, two + 1L, one, one + 1L, total)
+        expected <- rbind(c(1L, 1L, (n - m + 3L):n), 1:m,
+                          c(1L, (n - m + 2L):n), 2:(m + 1L), (n - m + 1L):n)
+        rows <- comboSample(n, m, freqs = f, sampleVec = ranks, nThreads = 2L)
+        expect_identical(rows, expected)
+        got <- comboRank(expected, v = n, freqs = f, nThreads = 2L)
+        expect_identical(got, if (n == 68L) ranks else as.numeric(ranks))
+
+        if (n == 55L) {
+            # Generation uses native ranks here. Start the second worker
+            # on the first row containing just one copy of 1.
+            rows <- comboGeneral(n, m, freqs = f, lower = as.numeric(two) - 9999,
+                                 upper = as.numeric(two) + 10001, nThreads = 2L)
+            expect_identical(rows[10000:10001, ], expected[1:2, ])
+        }
+    }
 })
 
 test_that("sample names preserve full GMP ranks and their order", {
