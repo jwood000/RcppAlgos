@@ -1,3 +1,25 @@
+# RcppAlgos 2.10.6
+
+## Bug Fixes
+
+* Prevented integer overflow near `.Machine$integer.max` in `eulerPhiSieve()`, `primeFactorizeSieve()`, `divisorsSieve()`, and `numDivisorSieve()`, including during parallel execution.
+* Fixed rounding errors at prime-power endpoints in `eulerPhiSieve()` and `primeFactorizeSieve()`. These errors could cause `eulerPhiSieve()` to return different results for different thread counts.
+* Fixed a potential out-of-bounds write in `numDivisorSieve()` and `divisorsSieve()` when an interval ends one below a large perfect square.
+* Fixed incorrect primality results, incomplete factorizations, and missing divisors for certain multiples of 3989 in `isPrimeRcpp()`, `primeFactorize()`, and `divisorsRcpp()`.
+* Fixed handling of integer and logical `NA` values in number-theory functions, constraint limits, sampling positions, and iterator indices. In particular, `primeFactorize()` and `divisorsRcpp()` could mistake missing values for `-2^31`. Both functions still accept `-2^31` as a double.
+
+## Improvements
+
+* Updated the number-theory help pages and examples to clarify input requirements, return types, interval ordering, primality testing, and the handling of negative values and zero.
+
+## Performance
+
+* Reduced the time spent building large R lists of prime factors and divisors in `primeFactorize()`, `primeFactorizeSieve()`, `divisorsRcpp()`, and `divisorsSieve()`.
+* Sped up `divisorsSieve()` for narrow intervals of large integers.
+* Sped up primality testing in `isPrimeRcpp()` and `primeFactorize()` for values of `n` where `n - 1` has repeated prime factors.
+* Sped up divisor generation in `divisorsRcpp()`, particularly for prime powers.
+* Reduced memory use and improved serial performance in `eulerPhiSieve()` for intervals starting at 1.
+
 # RcppAlgos 2.10.5
 
 ## Bug Fixes

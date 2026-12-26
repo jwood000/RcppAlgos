@@ -1,6 +1,35 @@
 \name{NEWS}
 \title{News for Package \pkg{RcppAlgos}}
 
+\section{Changes in RcppAlgos version 2.10.6}{
+
+    \subsection{Bug Fixes}{
+        \itemize{
+          \item Prevented integer overflow near \code{.Machine$integer.max} in \code{eulerPhiSieve()}, \code{primeFactorizeSieve()}, \code{divisorsSieve()}, and \code{numDivisorSieve()}, including during parallel execution.
+          \item Fixed rounding errors at prime-power endpoints in \code{eulerPhiSieve()} and \code{primeFactorizeSieve()}. These errors could cause \code{eulerPhiSieve()} to return different results for different thread counts.
+          \item Fixed a potential out-of-bounds write in \code{numDivisorSieve()} and \code{divisorsSieve()} when an interval ends one below a large perfect square.
+          \item Fixed incorrect primality results, incomplete factorizations, and missing divisors for certain multiples of 3989 in \code{isPrimeRcpp()}, \code{primeFactorize()}, and \code{divisorsRcpp()}.
+          \item Fixed handling of integer and logical \code{NA} values in number-theory functions, constraint limits, sampling positions, and iterator indices. In particular, \code{primeFactorize()} and \code{divisorsRcpp()} could mistake missing values for \code{-2^31}. Both functions still accept \code{-2^31} as a double.
+        }
+    }
+
+    \subsection{Improvements}{
+        \itemize{
+          \item Updated the number-theory help pages and examples to clarify input requirements, return types, interval ordering, primality testing, and the handling of negative values and zero.
+        }
+    }
+
+    \subsection{Performance}{
+        \itemize{
+          \item Reduced the time spent building large R lists of prime factors and divisors in \code{primeFactorize()}, \code{primeFactorizeSieve()}, \code{divisorsRcpp()}, and \code{divisorsSieve()}.
+          \item Sped up \code{divisorsSieve()} for narrow intervals of large integers.
+          \item Sped up primality testing in \code{isPrimeRcpp()} and \code{primeFactorize()} for values of \code{n} where \code{n - 1} has repeated prime factors.
+          \item Sped up divisor generation in \code{divisorsRcpp()}, particularly for prime powers.
+          \item Reduced memory use and improved serial performance in \code{eulerPhiSieve()} for intervals starting at 1.
+        }
+    }
+}
+
 \section{Changes in RcppAlgos version 2.10.5}{
 
     \subsection{Bug Fixes}{
