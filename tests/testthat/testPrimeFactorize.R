@@ -57,3 +57,50 @@ test_that("factorization agrees across the native and GMP dispatch boundary", {
     expect_equal(primeFactorize(values, nThreads = 1), expected)
     expect_equal(primeFactorize(values, nThreads = 2), expected)
 })
+
+test_that("factorization removes every occurrence of the final trial prime", {
+    ## 3989 ends the trial table; 4001 is the first omitted prime. Explicit
+    ## factors catch composite residuals even when their product is correct.
+    p <- 3989
+    q <- 4001
+    p2 <- p * p
+    p3 <- p2 * p
+    p4 <- p3 * p
+    q2 <- q * q
+    q3 <- q2 * q
+
+    cases <- list(
+        list(
+            values = as.integer(c(p, p2, q, q2, p * q, 2 * p2, -p2)),
+            expected = lapply(list(
+                p, c(p, p), q, c(q, q), c(p, q),
+                c(2, p, p), c(-1, p, p)
+            ), as.integer)
+        ),
+        list(
+            values = c(p3, p4, q3, p2 * q, p * q2, 6 * p3, -p3, -2 * q3),
+            expected = list(
+                c(p, p, p), c(p, p, p, p), c(q, q, q),
+                c(p, p, q), c(p, q, q), c(2, 3, p, p, p),
+                c(-1, p, p, p), c(-1, 2, q, q, q)
+            )
+        )
+    )
+
+    for (case in cases) {
+        ## Separate batches preserve integer and double output coverage.
+        for (i in seq_along(case$values)) {
+            expect_identical(
+                primeFactorize(case$values[i], nThreads = 1L),
+                case$expected[[i]], info = as.character(case$values[i])
+            )
+        }
+
+        for (threads in c(1L, 2L)) {
+            expect_identical(
+                primeFactorize(case$values, nThreads = threads),
+                case$expected
+            )
+        }
+    }
+})

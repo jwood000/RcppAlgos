@@ -52,8 +52,8 @@ for (name in c("primeCount", "primePhi", "semiPrimeCount", "triPrimeCount",
                "primeSieve", "nthPrime")) {
     stopifnot(length(tools::checkRd(file.path(package_source, "man",
                                              paste0(name, ".Rd")))) == 0L)
-    example(name, package = "RcppAlgos", lib.loc = package_library,
-            ask = FALSE, echo = FALSE)
+    example(name, character.only = TRUE, package = "RcppAlgos",
+            lib.loc = package_library, ask = FALSE, echo = FALSE)
 }
 stopifnot(length(tools::checkRd(file.path(package_source, "inst/NEWS.Rd"))) == 0L,
           length(tools::codoc(package = "RcppAlgos",
@@ -71,6 +71,254 @@ These focused tests do not constitute a full `R CMD check` or cross-platform
 validation. Run broader package checks when the change's scope warrants them;
 record their actual results separately. Examples and `codoc` check interface and
 documentation consistency, not performance or race freedom.
+
+## Integer-boundary sieve checks
+
+After preparing and installing the source snapshot as above, the focused
+ordinary-build checks for sieve integer boundaries are:
+
+```sh
+Rscript --vanilla - "$package_library" "$package_source" <<'RS'
+args <- commandArgs(TRUE)
+.libPaths(c(normalizePath(args[1]), .libPaths()))
+library(RcppAlgos)
+dll <- normalizePath(getLoadedDLLs()[["RcppAlgos"]][["path"]])
+stopifnot(startsWith(dll, paste0(normalizePath(args[1]), "/")))
+pkgEnv <- get("pkgEnv", asNamespace("RcppAlgos"))
+pkgEnv$maxThreads <- min(pkgEnv$maxThreads, 2L)
+files <- c("testNumberTheoryIntegerBounds.R", "testEulerPhiSieve.R",
+           "testPrimeFactorizeSieve.R", "testDivisorsSieve.R",
+           "testNumDivisorSieve.R")
+for (file in files) {
+    testthat::test_file(file.path(args[2], "tests/testthat", file),
+                       reporter = "summary", stop_on_failure = TRUE,
+                       package = "RcppAlgos", load_package = "installed")
+}
+RS
+```
+
+On December 10, 2026, an isolated build of the working source with
+`MAKEFLAGS=-j2` passed all 146 expectations on macOS arm64 / R 4.6.1, with no
+compiler warnings or final test failures, errors, warnings, or skips. The
+87 boundary expectations check independent values, types, names, reversed
+bounds, and worker offsets around `INT_MAX`. A 200,000-entry count-only case
+covers an intermediate offset sum that exceeds `INT_MAX` before subtraction.
+The four existing sieve test files contribute the other 59 expectations.
+
+No sanitizers, crash probes, full package check, or performance benchmark were
+run. Full-prefix allocations near `INT_MAX` were not attempted; their terminal
+marking increments were checked by source review. This validation concerns
+integer-boundary arithmetic, not the separate known large-bound square-root
+rounding or totient prime-power endpoint defects.
+
+## Divisor-sieve square boundaries
+
+Use the isolated installation and two-worker cap above with:
+
+```r
+files <- c("testNumberTheoryIntegerBounds.R", "testNumDivisorSieve.R",
+           "testDivisorsSieve.R")
+```
+
+For the large rounding case, run from the repository root:
+
+```sh
+Rscript --vanilla .github/development/divisor-sieve-bounds.R
+```
+
+For `k = 67108865`, the floating-point square root of `k^2 - 1` can round
+up to `k`. The cpp11 fixture compiles a temporary copy of the counting and
+filling kernels with both divisor loops starting at `k - 1`. It checks the
+integer root, the final divisor pairs and untouched neighboring slots for
+upper bounds `k^2 - 1`, `k^2` and `k^2 + 1`. It does not run the full sieve
+at these bounds. The R tests check complete lists and counts around `65536^2`
+against known factorizations, including a split between two workers.
+
+On December 11, 2026, the ordinary isolated build (`MAKEFLAGS=-j2`) compiled
+without warnings on macOS arm64 / R 4.6.1. The three native cases and all
+126 R expectations passed with no test warnings or skips.
+
+## Trial-prime endpoint checks
+
+Use the same isolated installation and two-worker cap as above, replacing the
+focused file list with:
+
+```r
+files <- c("testPrimeFactorize.R", "testIsPrimeRcpp.R",
+           "testDivisorsRcpp.R", "testNumberTheoryIntegerBounds.R")
+```
+
+On December 10, 2026, a fresh ordinary build with `MAKEFLAGS=-j2` passed all
+208 expectations on macOS arm64 / R 4.6.1, with no compiler warnings, test
+failures, errors, warnings, or skips. This includes 54 new trial-table endpoint
+expectations and the 87 integer-boundary expectations above. The new cases
+check exact factors, primality, complete sorted divisors, integer/double output,
+signed factorization/divisors, singletons, and one/two-worker vectors.
+
+The trial loops now process the current prime before checking whether another
+gap exists, so 3989 is tested and all its multiplicity is removed. The retained
+regressions include `3989^2`, `3989^3`, and `3989^2 * 4001`; the last case also
+checks the previously missing divisors 4001 and `3989^2`. A separate bounded
+trial-division check verified that the gap table contains every prime through
+3989 and that the first omitted prime is 4001. No sanitizers, crash probes,
+full package check, or benchmarks were run.
+
+## Prime-power endpoint checks
+
+Use the isolated installation and two-worker cap from the integer-boundary
+checks with:
+
+```r
+files <- c("testEulerPhiSieve.R", "testPrimeFactorizeSieve.R",
+           "testNumberTheoryIntegerBounds.R")
+```
+
+On December 11, 2026, an ordinary isolated build with `MAKEFLAGS=-j2` passed
+all 130 expectations on macOS arm64 / R 4.6.1, with no compiler warnings,
+test failures, errors, warnings, or skips. The 15 new expectations check
+totients and factor multiplicities at prime powers and neighboring values,
+including `3^20` above the integer limit. Over `[49050, 69049]`, the first of
+two workers ends at `3^10`. The installed 2.10.5 returned 26244 there with
+two workers and 39366 with one. The corrected build returned 39366 in both
+cases and the complete vectors were identical.
+
+## Number-theory integration and help
+
+Use the isolated library, DLL check and two-worker cap in the integer-boundary
+recipe above. Replace its file list with the following and run the same
+`test_file()` loop:
+
+```r
+set.seed(104729)
+files <- c("testNumberTheoryIntegration.R", "testNumberTheoryIntegerBounds.R",
+           "testEulerPhiSieve.R", "testPrimeFactorizeSieve.R",
+           "testNumDivisorSieve.R", "testDivisorsSieve.R",
+           "testPrimeFactorize.R", "testDivisorsRcpp.R", "testIsPrimeRcpp.R")
+```
+
+Check the help and run the examples against that installation. Pass
+`character.only = TRUE` so `example()` looks up the value of the loop variable.
+
+```r
+lib <- normalizePath(args[1])
+topics <- c("eulerPhiSieve", "primeFactorizeSieve", "numDivisorSieve",
+            "divisorsSieve", "primeFactorize", "divisorsRcpp", "isPrimeRcpp")
+for (topic in topics) {
+    path <- help(topic, package = "RcppAlgos", lib.loc = lib)
+    stopifnot(length(path) == 1L, !length(tools::checkRd(utils:::.getHelpFile(path))))
+    example(topic, character.only = TRUE, package = "RcppAlgos",
+            lib.loc = lib, ask = FALSE, echo = FALSE, local = TRUE)
+}
+stopifnot(!length(tools::codoc(package = "RcppAlgos", lib.loc = lib)))
+```
+
+On December 11, 2026, an isolated ordinary build (`MAKEFLAGS=-j2`, macOS
+arm64, R 4.6.1) passed all 320 expectations, all seven help and example
+checks, and `codoc()`. The 30 integration expectations use direct enumeration
+on `1:1000`, signed and mixed inputs around the integer limit, vector inputs
+at `2^53 - 1`, fractional input rejection, and reversed bounds with an uneven
+two-worker split. The three bounded native divisor cases passed separately.
+No sanitizers, full package check or performance benchmarks were run.
+
+## Missing values in vector arguments
+
+Use the same isolated build and two-worker cap as the number-theory
+integration checks, with the following file list:
+
+```r
+files <- c("testErrors.R", "testNumberTheoryIntegration.R",
+           "testPrimeFactorize.R", "testDivisorsRcpp.R", "testIsPrimeRcpp.R",
+           "testNumericConstraints.R", "testCombPermSample.R")
+```
+
+On December 11, 2026, the ordinary macOS arm64 / R 4.6.1 build passed all
+1,041 expectations without warnings or skips. The 21 new checks exercise
+typed missing values in the three vector functions, a constraint limit,
+sample positions and iterator indices. The integration tests distinguish
+these missing values from valid double `-2^31` inputs. The three updated
+help pages, examples and `codoc()` also passed.
+
+## Number-theory optimization checks
+
+On December 11, 2026, each change was timed separately against `7348508f`
+on macOS arm64 with R 4.6.1 and the same ordinary clang++ build flags.
+Each of ten pairs ran the installed R functions in fresh processes with
+alternating order. Each process checked `identical()` against the saved
+baseline result, warmed up, ran `gc()` and timed a batch with `Sys.time()`.
+Batch sizes were fixed per case using the baseline, targeting 25 ms.
+The table shows median milliseconds per call and the median of the paired
+percentage changes. Negative changes mean less elapsed time.
+
+| Call | Baseline ms | Changed ms | Change |
+| --- | ---: | ---: | ---: |
+| `isPrimeRcpp(mixed)` | 1.222 | 1.116 | −8.1% |
+| `isPrimeRcpp(primes)` | 1.322 | 0.736 | −44.9% |
+| `primeFactorize(mixed)` | 10.250 | 9.703 | −5.3% |
+| `eulerPhiSieve(1e6)` | 2.938 | 2.647 | −8.8% |
+| `eulerPhiSieve(200001, nThreads = 2)` | 0.531 | 0.536 | +1.6% |
+| `divisorsSieve(2, 50000)` | 11.828 | 11.913 | +0.1% |
+| `divisorsSieve(1e12, 1e12 + 100)` | 8.480 | 1.444 | −82.9% |
+| `divisorsSieve(2147483647, 2147483647)` | 0.113 | 0.066 | −41.7% |
+| `divisorsRcpp(1:4096)` | 2.183 | 2.078 | −5.5% |
+| `divisorsRcpp(powers)` | 0.632 | 0.571 | −9.6% |
+
+```r
+mixed <- as.integer(9e8 + seq_len(10000L))
+primes <- rep(as.integer(c(167772161, 469762049, 754974721, 998244353)), 128L)
+powers <- rep(as.integer(c(2^30, 3^19, 5^13, 7^10)), 256L)
+```
+
+The primes deliberately have many repeated factors in `p - 1`. For the
+divisor sieve, skipping divider construction when no multiple exists
+accounted for the sparse interval gains. Incrementing the quotient as
+well gave 1.451 ms on the 101-value interval and no consistent advantage
+on denser intervals. Large double divisor inputs showed little timing change.
+
+Serial totients starting at 1 save one residual per result (4,000,000 bytes
+of vector storage at one million). In a 12-pair follow-up, the combined
+build took 1.5% longer with two workers at 200,001 values, was about even at
+one million and took 7.9% less time serially at one million. Restoring the
+first worker's residual writes did not remove the small slowdown.
+
+The clean combined build matched all 21 baseline cases and passed 324
+expectations in the [nine focused files](#number-theory-integration-and-help)
+and all three [native boundary cases](#divisor-sieve-square-boundaries).
+Additional checks compared primality and factorization to direct trial
+division on 643 inputs and checked totients at 19,999, 20,000 and 20,001
+values with one and two requested workers.
+
+## Factor and divisor list conversion
+
+On December 12, 2026, an ordinary macOS arm64 build with R 4.6.1 and
+cpp11 0.5.5 was compared with `450cb8b2`. Both versions returned identical
+results on all 12 workloads. Eight pairs of fresh R processes alternated
+version order. Each case ran once to warm up, followed by `gc()` and a
+timed batch using `Sys.time()`. The table gives median milliseconds per
+call. Each batch used one sieve call or two vector calls.
+
+| Call | Before | Shared helper |
+| --- | ---: | ---: |
+| `divisorsSieve(1e5, 1e5 + 2e5)` | 48.36 | 18.78 |
+| `divisorsSieve(1e11, 1e11 + 2e5)` | 65.59 | 34.20 |
+| `primeFactorizeSieve(1e5, 1e5 + 2e5)` | 42.04 | 13.60 |
+| `primeFactorizeSieve(1e11, 1e11 + 2e5)` | 44.82 | 15.79 |
+| `primeFactorize(1:50000)` | 15.06 | 8.14 |
+| `divisorsRcpp(1:50000)` | 27.04 | 19.94 |
+| `primeFactorize(v, namedList = TRUE, nThreads = 2)` | 5.74 | 2.91 |
+| `divisorsRcpp(v, namedList = TRUE, nThreads = 2)` | 8.74 | 5.70 |
+
+The named cases used `v <- c(-10000:9999, 2^32)`. The helper was faster
+in all eight pairs for each case above. Four short calls (2,500 per batch)
+also showed no median regression. In a separate comparison against 2.4.3,
+ten alternating pairs in one process with `gc()` before each call gave
+17.24 vs 17.32 ms and 33.47 vs 33.28 ms for the two divisor intervals.
+Those differences were smaller than the variation between pairs.
+
+The [nine focused files](#number-theory-integration-and-help) passed 330
+expectations, including named empty integer vectors and a prime above
+`INT_MAX` in all four lists. Additional checks retained named integer and
+double results across garbage collection and compared two-worker sieves
+with serial vector calls. The three native divisor boundary cases passed.
 
 ## Full-suite timing and CRAN test workloads
 

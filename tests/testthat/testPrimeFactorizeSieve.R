@@ -28,3 +28,15 @@ test_that("primeFactorizeSieve generates correct numbers", {
     expect_equal(primeFactorizeSieve(1e12, 1e12 + 2e4),
                     primeFactorizeSieve(1e12, 1e12 + 2e4, nThreads = 2))
 })
+
+test_that("primeFactorizeSieve preserves multiplicities at prime powers", {
+    ## Check the factors themselves for a prefix and a shifted interval.
+    expected <- list(c(2L, 11L, 11L), rep(3L, 5L), c(2L, 2L, 61L))
+    expect_identical(primeFactorizeSieve(243)[242:243], expected[1:2])
+    expect_identical(primeFactorizeSieve(242, 243), expected[1:2])
+    expect_identical(primeFactorizeSieve(242, 244), expected)
+
+    expect_identical(primeFactorizeSieve(17^3, 17^3), list(rep(17L, 3L)))
+    expect_identical(primeFactorizeSieve(46337^2, 46337^2), list(rep(46337L, 2L)))
+    expect_identical(primeFactorizeSieve(3^20, 3^20), list(rep(3, 20L)))
+})

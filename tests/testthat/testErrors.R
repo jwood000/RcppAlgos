@@ -22,6 +22,30 @@ test_that("empty number-theory inputs still validate thread requests", {
     }
 })
 
+test_that("number-theory vectors reject missing values in each storage type", {
+    ## Keep the integer and logical vectors distinct: c(2, NA_integer_)
+    ## would promote the missing value to NA_real_ before the call.
+    inputs <- list(NA_integer_, NA, NA_real_, NaN,
+                   c(2L, NA_integer_, 3L), c(TRUE, NA))
+    for (fun in list(primeFactorize, divisorsRcpp, isPrimeRcpp)) {
+        for (v in inputs) {
+            expect_error(fun(v), "v cannot be NA or NaN")
+        }
+    }
+})
+
+test_that("missing constraint limits and indices reach NA validation", {
+    expect_error(comboGeneral(5, 2, constraintFun = "sum", comparisonFun = "<",
+                              limitConstraints = NA_integer_),
+                 "limitConstraints/target cannot be NA or NaN")
+
+    indices <- c(1L, NA_integer_)
+    expect_error(comboSample(5, 2, sampleVec = indices),
+                 "sampleVec cannot be NA or NaN")
+    iterator <- comboIter(5, 2)
+    expect_error(iterator[[indices]], "indexVec cannot be NA or NaN")
+})
+
 test_that("sampling and indexing reject empty vectors and invalid raw headers", {
     inputs <- list(
         list(values = list(integer(0), numeric(0), logical(0), character(0),

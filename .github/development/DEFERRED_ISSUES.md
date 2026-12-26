@@ -1,5 +1,31 @@
 # Deferred Investigations
 
+## Signed factorization interprets integer and logical NA as -2^31
+
+Status: Fix implemented and approved for commit by the maintainer
+Discovered during: Number-theory integration checks, December 11, 2026
+
+On an ordinary build of `1438c459`, both `primeFactorize(NA_integer_)` and
+`divisorsRcpp(NA_integer_)` returned the results for `-2^31`. The same holds
+for logical `NA` and for the missing entry in `c(2L, NA_integer_)`.
+`NA_real_` correctly produces an error. [Issue #93](https://github.com/jwood000/RcppAlgos/issues/93)
+concerned zero-length vectors, a different case.
+
+`GetVec<double>()` in `src/ConvertUtils.cpp` copies the integer or logical
+missing-value sentinel into a double before `convertVector()` in
+`src/StdConvert.cpp` checks for missing values. The numeric check now sees
+a finite negative number, which `src/PollardRhoContainer.cpp` accepts for
+signed factorization and divisor generation. This also affected signed
+constraint limits: `comboGeneral(5, 2, constraintFun = "sum", comparisonFun = "<",
+limitConstraints = NA_integer_)` returned zero rows instead of an error.
+
+`convertVector()` now selects the integer missing-value check for integer
+and logical inputs, even when the destination is numeric. Double inputs
+keep their existing validation, including valid `-2^31` in signed numeric
+vectors. The lower-level copy in `GetVec<double>()` is unchanged because
+other callers preserve or filter missing source data. See the
+[focused checks](testing.md#missing-values-in-vector-arguments).
+
 ## Empty group sizes can crash during group preparation
 
 Status: Resolved; reviewed by the maintainer and fixed

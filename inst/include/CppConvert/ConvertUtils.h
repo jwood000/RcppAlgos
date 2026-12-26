@@ -28,6 +28,9 @@ namespace CppConvert {
     template <typename T>
     void SetNames(SEXP res, const std::vector<T> &myNums);
 
+    template <typename T>
+    cpp11::writable::list ToFactorList(const std::vector<std::vector<T>> &rows);
+
     bool CheckNA(double val, VecType myType);
 
     template <typename T>

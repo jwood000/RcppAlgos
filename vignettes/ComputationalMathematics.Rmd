@@ -233,7 +233,7 @@ The following sieving functions (`primeFactorizeSieve`, `divisorsSieve`, `numDiv
 numDivisorSieve(20)
 #>  [1] 1 2 2 3 2 4 2 4 3 4 2 6 2 4 4 5 2 6 2 6
 
-## If you want the complete factorization from 1 to n, use divisorsList
+## List the positive divisors of every number from 1 to n
 system.time(allFacs <- divisorsSieve(10^5, namedList = TRUE))
 #>    user  system elapsed 
 #>   0.020   0.004   0.024

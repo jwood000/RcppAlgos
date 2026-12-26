@@ -13,8 +13,10 @@ void FactorTrialDivision(std::int64_t &t, std::vector<T> &factors) {
         t >>= 1;
     }
 
-    for (std::size_t i = 1; i < primesDiffPR.size();) {
+    // Process the current prime before checking whether another gap exists.
+    for (std::size_t i = 1;;) {
         if ((t % p) != 0) {
+            if (i == primesDiffPR.size()) break;
             p += primesDiffPR[i++];
             if (t < (p * p)) break;
         } else {
@@ -23,6 +25,7 @@ void FactorTrialDivision(std::int64_t &t, std::vector<T> &factors) {
         }
     }
 
+    // A square-bound exit may leave the current prime itself.
     if ((t % p) == 0) {
         t /= p;
         factors.push_back(static_cast<T>(p));
@@ -125,6 +128,8 @@ int IsPrime(std::int64_t n) {
     /* Factor n-1 for Lucas.  */
     tmp = nm1;
     GetPrimeFactors(tmp, factors);
+    // Lucas only needs (n - 1) / p once per distinct prime in the sorted list.
+    factors.erase(std::unique(factors.begin(), factors.end()), factors.end());
 
     /* Loop until Lucas proves our number prime, or Miller-Rabin proves our
     number composite.  */

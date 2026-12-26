@@ -153,18 +153,23 @@ namespace CppConvert {
 
         int total = Rf_length(input);
         const T maxType = std::numeric_limits<T>::max();
+        const auto inputType = TYPEOF(input);
 
-        switch(TYPEOF(input)) {
+        switch(inputType) {
             case REALSXP:
             case LGLSXP:
             case INTSXP: {
+                // GetVec<double> copies integer and logical NA as -2^31.
+                // The same value in a double input can be a valid number.
+                const VecType naType = inputType == REALSXP ?
+                    myType : VecType::Integer;
                 std::vector<double> vecCheck = GetVec<double>(input);
                 result.resize(vecCheck.size());
 
                 for (std::size_t i = 0; i < vecCheck.size(); ++i) {
                     const double posDblInp = std::abs(vecCheck[i]);
 
-                    if (CheckNA(vecCheck[i], myType)) {
+                    if (CheckNA(vecCheck[i], naType)) {
                         cpp11::stop("%s cannot be NA or NaN",
                                     nameOfObject.c_str());
                     }
