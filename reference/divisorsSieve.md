@@ -1,7 +1,7 @@
-# Generate Complete Factorization for Numbers in a Range
+# Positive Divisors over an Interval
 
-Sieve that generates the complete factorization of all numbers between
-`bound1` and `bound2` (if supplied) or all numbers up to `bound1`.
+List the positive divisors of each integer in the interval, including 1
+and the integer itself.
 
 ## Usage
 
@@ -13,16 +13,17 @@ divisorsSieve(bound1, bound2 = NULL, namedList = FALSE, nThreads = NULL)
 
 - bound1:
 
-  Positive integer or numeric value.
+  A single positive whole number.
 
 - bound2:
 
-  Positive integer or numeric value.
+  A second positive whole number, or `NULL` to use 1. Both endpoints are
+  included and may be supplied in either order.
 
 - namedList:
 
-  Logical flag. If `TRUE`, a named list is returned. The default is
-  `FALSE`.
+  If `TRUE`, name the result by the integers in the interval. The
+  default is `FALSE`.
 
 - nThreads:
 
@@ -33,23 +34,26 @@ divisorsSieve(bound1, bound2 = NULL, namedList = FALSE, nThreads = NULL)
 
 ## Details
 
-This function is useful when many complete factorizations are needed.
-Instead of generating the complete factorization on the fly, one can
-reference the indices/names of the generated list.
+The sieve first counts the divisors to allocate each result vector. For
+an interval starting above 1, it fills the vectors from both ends.
+Divisors up to the square root of the upper endpoint go at the front in
+increasing order. Larger partners go at the back in decreasing order as
+they are found. The square root of a perfect square appears only once.
 
-This algorithm benefits greatly from the fast integer division library
-'libdivide'. The following is from <https://libdivide.com/>:
-
-- “*libdivide allows you to replace expensive integer divides with
-  comparatively cheap multiplication and bitshifts. Compilers usually do
-  this, but only when the divisor is known at compile time. libdivide
-  allows you to take advantage of it at runtime. The result is that
-  integer division can become faster - a lot faster.*”
+Use
+[`numDivisorSieve`](https://jwood000.github.io/RcppAlgos/reference/numDivisorSieve.md)
+if you need only the counts, or
+[`divisorsRcpp`](https://jwood000.github.io/RcppAlgos/reference/divisorsRcpp.md)
+for nonconsecutive inputs.
 
 ## Value
 
-Returns a named/unnamed list of integer vectors if `max(bound1, bound2)`
-$`< 2^{31}`$, or a list of numeric vectors otherwise.
+A list with one vector per integer in increasing input order, even for a
+single integer. Each vector contains the divisors in increasing order.
+The only divisor of 1 is 1.
+
+Each vector has type `integer` if the upper endpoint is at most
+`.Machine$integer.max`, and type `double` otherwise.
 
 ## Author
 
@@ -73,56 +77,42 @@ The maximum value for either of the bounds is $`2^{53} - 1`$.
 ## See also
 
 [`divisorsRcpp`](https://jwood000.github.io/RcppAlgos/reference/divisorsRcpp.md),
+[`numDivisorSieve`](https://jwood000.github.io/RcppAlgos/reference/numDivisorSieve.md),
 [`primeFactorizeSieve`](https://jwood000.github.io/RcppAlgos/reference/primeFactorizeSieve.md)
 
 ## Examples
 
 ``` r
-## Generate some random data
-set.seed(33550336)
-mySamp <- sample(10^5, 5*10^4)
-
-## Generate complete factorizations up
-## to 10^5 (max element from mySamp)
-system.time(allFacs <- divisorsSieve(10^5))
-#>    user  system elapsed 
-#>   0.024   0.000   0.024 
-
-## Use generated complete factorization for further
-## analysis by accessing the index of allFacs
-for (s in mySamp) {
-    myFac <- allFacs[[s]]
-    ## Continue algorithm
-}
-
-## Generating complete factorizations over
-## a range is efficient as well
-system.time(divisorsSieve(10^12, 10^12 + 10^5))
-#>    user  system elapsed 
-#>   0.052   0.003   0.055 
-
-## Use nThreads for improved efficiency
-system.time(divisorsSieve(10^12, 10^12 + 10^5, nThreads = 2))
-#>    user  system elapsed 
-#>   0.057   0.013   0.043 
-
-## Set 'namedList' to TRUE to return a named list
-divisorsSieve(27, 30, namedList = TRUE)
-#> $`27`
-#> [1]  1  3  9 27
+divisorsSieve(5, namedList = TRUE)
+#> $`1`
+#> [1] 1
 #> 
-#> $`28`
-#> [1]  1  2  4  7 14 28
+#> $`2`
+#> [1] 1 2
 #> 
-#> $`29`
-#> [1]  1 29
+#> $`3`
+#> [1] 1 3
 #> 
-#> $`30`
-#> [1]  1  2  3  5  6 10 15 30
+#> $`4`
+#> [1] 1 2 4
 #> 
+#> $`5`
+#> [1] 1 5
+#> 
+divisorsSieve(12, 10, namedList = TRUE)
+#> $`10`
+#> [1]  1  2  5 10
+#> 
+#> $`11`
+#> [1]  1 11
+#> 
+#> $`12`
+#> [1]  1  2  3  4  6 12
+#> 
+divisorsSieve(16, 16)[[1]]  ## 1, 2, 4, 8, 16
+#> [1]  1  2  4  8 16
 
-## Using nThreads
-system.time(divisorsSieve(1e5, 2e5, nThreads = 2))
-#>    user  system elapsed 
-#>   0.021   0.001   0.017 
+divisors <- divisorsSieve(20000, nThreads = 2)
+identical(lengths(divisors), numDivisorSieve(20000))
+#> [1] TRUE
 ```

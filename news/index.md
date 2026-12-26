@@ -1,6 +1,76 @@
 # Changelog
 
+## RcppAlgos 2.10.6
+
+### Bug Fixes
+
+- Prevented integer overflow near `.Machine$integer.max` in
+  [`eulerPhiSieve()`](https://jwood000.github.io/RcppAlgos/reference/eulerPhiSieve.md),
+  [`primeFactorizeSieve()`](https://jwood000.github.io/RcppAlgos/reference/primeFactorizeSieve.md),
+  [`divisorsSieve()`](https://jwood000.github.io/RcppAlgos/reference/divisorsSieve.md),
+  and
+  [`numDivisorSieve()`](https://jwood000.github.io/RcppAlgos/reference/numDivisorSieve.md),
+  including during parallel execution.
+- Fixed rounding errors at prime-power endpoints in
+  [`eulerPhiSieve()`](https://jwood000.github.io/RcppAlgos/reference/eulerPhiSieve.md)
+  and
+  [`primeFactorizeSieve()`](https://jwood000.github.io/RcppAlgos/reference/primeFactorizeSieve.md).
+  These errors could cause
+  [`eulerPhiSieve()`](https://jwood000.github.io/RcppAlgos/reference/eulerPhiSieve.md)
+  to return different results for different thread counts.
+- Fixed a potential out-of-bounds write in
+  [`numDivisorSieve()`](https://jwood000.github.io/RcppAlgos/reference/numDivisorSieve.md)
+  and
+  [`divisorsSieve()`](https://jwood000.github.io/RcppAlgos/reference/divisorsSieve.md)
+  when an interval ends one below a large perfect square.
+- Fixed incorrect primality results, incomplete factorizations, and
+  missing divisors for certain multiples of 3989 in
+  [`isPrimeRcpp()`](https://jwood000.github.io/RcppAlgos/reference/isPrimeRcpp.md),
+  [`primeFactorize()`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md),
+  and
+  [`divisorsRcpp()`](https://jwood000.github.io/RcppAlgos/reference/divisorsRcpp.md).
+- Fixed handling of integer and logical `NA` values in number-theory
+  functions, constraint limits, sampling positions, and iterator
+  indices. In particular,
+  [`primeFactorize()`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md)
+  and
+  [`divisorsRcpp()`](https://jwood000.github.io/RcppAlgos/reference/divisorsRcpp.md)
+  could mistake missing values for `-2^31`. Both functions still accept
+  `-2^31` as a double.
+
+### Improvements
+
+- Updated the number-theory help pages and examples to clarify input
+  requirements, return types, interval ordering, primality testing, and
+  the handling of negative values and zero.
+
+### Performance
+
+- Reduced the time spent building large R lists of prime factors and
+  divisors in
+  [`primeFactorize()`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md),
+  [`primeFactorizeSieve()`](https://jwood000.github.io/RcppAlgos/reference/primeFactorizeSieve.md),
+  [`divisorsRcpp()`](https://jwood000.github.io/RcppAlgos/reference/divisorsRcpp.md),
+  and
+  [`divisorsSieve()`](https://jwood000.github.io/RcppAlgos/reference/divisorsSieve.md).
+- Sped up
+  [`divisorsSieve()`](https://jwood000.github.io/RcppAlgos/reference/divisorsSieve.md)
+  for narrow intervals of large integers.
+- Sped up primality testing in
+  [`isPrimeRcpp()`](https://jwood000.github.io/RcppAlgos/reference/isPrimeRcpp.md)
+  and
+  [`primeFactorize()`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md)
+  for values of `n` where `n - 1` has repeated prime factors.
+- Sped up divisor generation in
+  [`divisorsRcpp()`](https://jwood000.github.io/RcppAlgos/reference/divisorsRcpp.md),
+  particularly for prime powers.
+- Reduced memory use and improved serial performance in
+  [`eulerPhiSieve()`](https://jwood000.github.io/RcppAlgos/reference/eulerPhiSieve.md)
+  for intervals starting at 1.
+
 ## RcppAlgos 2.10.5
+
+CRAN release: 2026-12-01
 
 ### Bug Fixes
 

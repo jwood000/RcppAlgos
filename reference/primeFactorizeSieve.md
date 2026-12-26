@@ -1,7 +1,7 @@
-# Generate Prime Factorization for Numbers in a Range
+# Prime Factorizations over an Interval
 
-Generates the prime factorization of all numbers between `bound1` and
-`bound2` (if supplied) or all numbers up to `bound1`.
+Return the prime factors of each integer in the interval, in
+nondecreasing order and with repetitions.
 
 ## Usage
 
@@ -13,16 +13,17 @@ primeFactorizeSieve(bound1, bound2 = NULL, namedList = FALSE, nThreads = NULL)
 
 - bound1:
 
-  Positive integer or numeric value.
+  A single positive whole number.
 
 - bound2:
 
-  Positive integer or numeric value.
+  A second positive whole number, or `NULL` to use 1. Both endpoints are
+  included and may be supplied in either order.
 
 - namedList:
 
-  Logical flag. If `TRUE`, a named list is returned. The default is
-  `FALSE`.
+  If `TRUE`, name the result by the integers in the interval. The
+  default is `FALSE`.
 
 - nThreads:
 
@@ -33,23 +34,22 @@ primeFactorizeSieve(bound1, bound2 = NULL, namedList = FALSE, nThreads = NULL)
 
 ## Details
 
-This function is useful when many prime factorizations are needed.
-Instead of generating the prime factorization on the fly, one can
-reference the indices/names of the generated list.
+The sieve visits multiples of successive powers of each prime up to the
+square root of the upper endpoint. For example, 12 is a multiple of both
+2 and 4, so its factorization contains two copies of 2.
 
-This algorithm benefits greatly from the fast integer division library
-'libdivide'. The following is from <https://libdivide.com/>:
-
-- “*libdivide allows you to replace expensive integer divides with
-  comparatively cheap multiplication and bitshifts. Compilers usually do
-  this, but only when the divisor is known at compile time. libdivide
-  allows you to take advantage of it at runtime. The result is that
-  integer division can become faster - a lot faster.*”
+Use
+[`primeFactorize`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md)
+for individual numbers or a vector of values that need not be
+consecutive.
 
 ## Value
 
-Returns a named/unnamed list of integer vectors if `max(bound1, bound2)`
-$`< 2^{31}`$, or a list of numeric vectors otherwise.
+A list with one vector per integer in increasing input order, even for a
+single integer. The entry for 1 is an empty vector.
+
+Each vector has type `integer` if the upper endpoint is at most
+`.Machine$integer.max`, and type `double` otherwise.
 
 ## Note
 
@@ -79,46 +79,36 @@ Joseph Wood
 ## Examples
 
 ``` r
-## Generate some random data
-set.seed(28)
-mySamp <- sample(10^5, 5*10^4)
-
-## Generate prime factorizations up
-## to 10^5 (max element from mySamp)
-system.time(allPFacs <- primeFactorizeSieve(10^5))
-#>    user  system elapsed 
-#>   0.015   0.000   0.015 
-
-## Use generated prime factorization for further
-## analysis by accessing the index of allPFacs
-for (s in mySamp) {
-    pFac <- allPFacs[[s]]
-    ## Continue algorithm
-}
-
-## Generating prime factorizations over
-## a range is efficient as well
-system.time(primeFactorizeSieve(10^12, 10^12 + 10^5))
-#>    user  system elapsed 
-#>   0.024   0.000   0.023 
-
-## Set 'namedList' to TRUE to return a named list
-primeFactorizeSieve(27, 30, namedList = TRUE)
-#> $`27`
-#> [1] 3 3 3
+primeFactorizeSieve(5, namedList = TRUE)
+#> $`1`
+#> integer(0)
 #> 
-#> $`28`
-#> [1] 2 2 7
+#> $`2`
+#> [1] 2
 #> 
-#> $`29`
-#> [1] 29
+#> $`3`
+#> [1] 3
 #> 
-#> $`30`
-#> [1] 2 3 5
+#> $`4`
+#> [1] 2 2
 #> 
+#> $`5`
+#> [1] 5
+#> 
+primeFactorizeSieve(12, 10, namedList = TRUE)
+#> $`10`
+#> [1] 2 5
+#> 
+#> $`11`
+#> [1] 11
+#> 
+#> $`12`
+#> [1] 2 2 3
+#> 
+primeFactorizeSieve(12, 12)[[1]]  ## 2, 2, 3
+#> [1] 2 2 3
 
-## Using nThreads
-system.time(primeFactorizeSieve(1e4, 5e4, nThreads = 2))
-#>    user  system elapsed 
-#>   0.004   0.003   0.005 
+factors <- primeFactorizeSieve(20000, nThreads = 2)
+factors[[243]]  ## five copies of 3
+#> [1] 3 3 3 3 3
 ```

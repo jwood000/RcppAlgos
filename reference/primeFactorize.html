@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Vectorized Prime Factorization — primeFactorize"><meta name="description" content="Implementation of Pollard's rho algorithm for generating the prime factorization. The algorithm is based on the &quot;factorize.c&quot; source file from the gmp library found here https://gmplib.org."><meta property="og:description" content="Implementation of Pollard's rho algorithm for generating the prime factorization. The algorithm is based on the &quot;factorize.c&quot; source file from the gmp library found here https://gmplib.org."></head><body>
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Vectorized Prime Factorization — primeFactorize"><meta name="description" content="Return the prime factors of each number in v, with multiplicity."><meta property="og:description" content="Return the prime factors of each number in v, with multiplicity."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RcppAlgos</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.10.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.10.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,7 +53,7 @@
     </div>
 
     <div class="ref-description section level2">
-    <p>Implementation of Pollard's rho algorithm for generating the prime factorization. The algorithm is based on the "factorize.c" source file from the gmp library found here <a href="https://gmplib.org" class="external-link">https://gmplib.org</a>.</p>
+    <p>Return the prime factors of each number in <code>v</code>, with multiplicity.</p>
     </div>
 
     <div class="section level2">
@@ -65,10 +65,13 @@
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
     <p></p>
 <dl><dt id="arg-v">v<a class="anchor" aria-label="anchor" href="#arg-v"></a></dt>
-<dd><p>Vector of integers or numeric values. Non-integral values will be cured to whole numbers.</p></dd>
+<dd><p>An integer or numeric vector of whole numbers. Negative values
+    and zero are allowed. Fractional values, <code>NA</code> and <code>NaN</code>
+    are rejected.</p></dd>
 
     <dt id="arg-namedlist">namedList<a class="anchor" aria-label="anchor" href="#arg-namedlist"></a></dt>
-<dd><p>Logical flag. If <code>TRUE</code> and the <code>length(v) &gt; 1</code>, a named list is returned. The default is <code>FALSE</code>.</p></dd>
+<dd><p>If <code>TRUE</code>, name the list by the values of
+    <code>v</code>. Ignored for a single input. The default is <code>FALSE</code>.</p></dd>
 
     <dt id="arg-nthreads">nThreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
 <dd><p>Requested number of threads. The default is
@@ -79,21 +82,29 @@
 </dl></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>As noted in the Description section above, this algorithm is based on the "factorize.c" source code from the gmp library. Much of the code in RcppAlgos::primeFactorize is a straightforward translation from multiple precision C data types to standard C++ data types. A crucial part of the algorithm's efficiency is based on quickly determining <a href="https://en.wikipedia.org/wiki/Primality_test" class="external-link">primality</a>, which is easily computed with gmp. However, with standard C++, this is quite challenging. Much of the research for RcppAlgos::primeFactorize was focused on developing an algorithm that could accurately and efficiently compute primality.</p>
-<p>For more details, see the documentation for <code><a href="isPrimeRcpp.html">isPrimeRcpp</a></code>.</p>
+    <p>The algorithm removes small prime factors by trial division, tests the
+remaining cofactor for primality and uses Pollard's rho algorithm to split
+composite cofactors. It is based on <code>factorize.c</code> from
+<a href="https://gmplib.org" class="external-link">GMP</a>.</p>
+<p>After trial division, cofactors below <code>.Machine$integer.max</code> use
+native integer arithmetic. Cofactors at or above that limit use GMP,
+which can accept probable primes. The choice of arithmetic for each
+cofactor is independent of the R result type.</p>
     </div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-
-<ul><li><p>Returns an unnamed vector if <code>length(v) == 1</code> regardless of the value of <code>namedList</code>. If \(v &lt; 2^{31}\), the class of the returned vector will be integer, otherwise the class will be numeric.</p></li>
-<li><p>If <code>length(v) &gt; 1</code>, a named/unnamed list of vectors will be returned. If <code>max(bound1, bound2)</code> \(&lt; 2^{31}\), the class of each vector will be integer, otherwise the class will be numeric.</p></li>
-</ul></div>
+    <p>For a single input, an unnamed vector. Otherwise, a list in input order
+with one vector per element of <code>v</code>. Empty input gives an empty list.</p>
+<p>All result vectors have type <code>integer</code> if every absolute input value
+is at most <code>.Machine$integer.max</code>, and type <code>double</code> otherwise.</p>
+<p>Prime factors appear in nondecreasing order with repetitions. A negative
+input has a leading <code>-1</code>. The results for 0 and 1 are empty vectors,
+and the result for <code>-1</code> contains only <code>-1</code>.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
 
 <ul><li><p><a href="https://en.wikipedia.org/wiki/Pollard%27s_rho_algorithm" class="external-link">Pollard's rho algorithm</a></p></li>
-<li><p><a href="https://en.wikipedia.org/wiki/Miller-Rabin_primality_test" class="external-link">Miller-Rabin primality test</a></p></li>
-<li><p><a href="https://codereview.stackexchange.com/questions/186751/accurate-modular-arithmetic-with-double-precision" class="external-link">Accurate Modular Arithmetic with Double Precision</a></p></li>
 <li><p><a href="https://en.wikipedia.org/wiki/Double-precision_floating-point_format" class="external-link">53-bit significand precision</a></p></li>
 </ul></div>
     <div class="section level2">
@@ -102,33 +113,38 @@
     </div>
     <div class="section level2">
     <h2 id="note">Note<a class="anchor" aria-label="anchor" href="#note"></a></h2>
-    <p>The maximum value for each element in \(v\) is \(2^{53} - 1\).</p>
+    <p>The maximum absolute input value is \(2^{53} - 1\).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="primeFactorizeSieve.html">primeFactorizeSieve</a></code>, <code><a href="https://rdrr.io/pkg/gmp/man/factor.html" class="external-link">factorize</a></code></p></div>
+    <div class="dont-index"><p><code><a href="primeFactorizeSieve.html">primeFactorizeSieve</a></code>, <code><a href="divisorsRcpp.html">divisorsRcpp</a></code>,
+<code><a href="isPrimeRcpp.html">isPrimeRcpp</a></code>, <code><a href="https://rdrr.io/pkg/gmp/man/factor.html" class="external-link">factorize</a></code></p></div>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co">## Get the prime factorization of a single number</span></span></span>
-<span class="r-in"><span><span class="fu">primeFactorize</span><span class="op">(</span><span class="fl">10</span><span class="op">^</span><span class="fl">8</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] 2 2 2 2 2 2 2 2 5 5 5 5 5 5 5 5</span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co">## Or get the prime factorization of many numbers</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">29</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">myVec</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1000000</span><span class="op">:</span><span class="fl">1000000</span>, <span class="fl">1000</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="va">pFacs</span> <span class="op">&lt;-</span> <span class="fu">primeFactorize</span><span class="op">(</span><span class="va">myVec</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    user  system elapsed </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   0.001   0.000   0.001 </span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co">## Return named list</span></span></span>
-<span class="r-in"><span><span class="va">pFacsWithNames</span> <span class="op">&lt;-</span> <span class="fu">primeFactorize</span><span class="op">(</span><span class="va">myVec</span>, namedList <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co">## Using nThreads</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu">primeFactorize</span><span class="op">(</span><span class="va">myVec</span>, nThreads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    user  system elapsed </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   0.000   0.001   0.001 </span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">primeFactorize</span><span class="op">(</span><span class="fl">60</span><span class="op">)</span>  <span class="co">## 2, 2, 3, 5</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2 2 3 5</span>
+<span class="r-in"><span><span class="fu">primeFactorize</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">12</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">12</span><span class="op">)</span>, namedList <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $`-12`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -1  2  2  3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $`0`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> integer(0)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $`1`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> integer(0)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $`12`</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2 2 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span><span class="fu">primeFactorize</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">2</span><span class="op">^</span><span class="fl">31</span><span class="op">)</span>, nThreads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>  <span class="co">## both vectors are doubles</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [[1]]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2 2 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [[2]]</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  [1] 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

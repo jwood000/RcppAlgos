@@ -5,7 +5,7 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Vectorized Primality Test — isPrimeRcpp"><meta name="description" content="Implementation of the Miller-Rabin primality test. Based on the &quot;mp_prime_p&quot; function from the &quot;factorize.c&quot; source file found in the gmp library: https://gmplib.org."><meta property="og:description" content="Implementation of the Miller-Rabin primality test. Based on the &quot;mp_prime_p&quot; function from the &quot;factorize.c&quot; source file found in the gmp library: https://gmplib.org."></head><body>
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Vectorized Primality Test — isPrimeRcpp"><meta name="description" content="Test each positive whole number in v for primality."><meta property="og:description" content="Test each positive whole number in v for primality."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">RcppAlgos</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.10.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.10.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,7 +53,7 @@
     </div>
 
     <div class="ref-description section level2">
-    <p>Implementation of the <a href="https://en.wikipedia.org/wiki/Miller-Rabin_primality_test" class="external-link">Miller-Rabin primality test</a>. Based on the "mp_prime_p" function from the "factorize.c" source file found in the gmp library: <a href="https://gmplib.org" class="external-link">https://gmplib.org</a>.</p>
+    <p>Test each positive whole number in <code>v</code> for primality.</p>
     </div>
 
     <div class="section level2">
@@ -65,10 +65,12 @@
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
     <p></p>
 <dl><dt id="arg-v">v<a class="anchor" aria-label="anchor" href="#arg-v"></a></dt>
-<dd><p>Vector of integers or numeric values.</p></dd>
+<dd><p>An integer or numeric vector of positive whole numbers.
+    Fractional values, <code>NA</code> and <code>NaN</code> are rejected.</p></dd>
 
     <dt id="arg-namedvector">namedVector<a class="anchor" aria-label="anchor" href="#arg-namedvector"></a></dt>
-<dd><p>Logical flag. If <code>TRUE</code>, a named vector is returned. The default is <code>FALSE</code>.</p></dd>
+<dd><p>If <code>TRUE</code>, name the result by the values of
+    <code>v</code>. The default is <code>FALSE</code>.</p></dd>
 
     <dt id="arg-nthreads">nThreads<a class="anchor" aria-label="anchor" href="#arg-nthreads"></a></dt>
 <dd><p>Requested number of threads. The default is
@@ -83,24 +85,29 @@
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The Miller-Rabin primality test is a probabilistic algorithm that makes heavy use of <a href="https://en.wikipedia.org/wiki/Modular_exponentiation" class="external-link">modular exponentiation</a>. At the heart of modular exponentiation is the ability to accurately obtain the remainder of the product of two numbers \(\pmod p\).</p>
-<p>With the gmp library, producing accurate calculations for problems like this is trivial because of the nature of the multiple precision data type. However, standard C++ does not afford this luxury and simply relying on a strict translation would have limited this algorithm to numbers less than \(\sqrt 2^{63} - 1\) (N.B. We are taking advantage of the signed 64-bit fixed width integer from the stdint library in C++. If we were confined to base R, the limit would have been \(\sqrt 2^{53} - 1\)). RcppAlgos::isPrimeRcpp gets around this limitation with a <a href="https://en.wikipedia.org/wiki/Divide_and_conquer_algorithm" class="external-link">divide and conquer</a> approach taking advantage of properties of arithmetic.</p>
-<p>The problem we are trying to solve can be summarized as follows:</p>
-<p>$$(x_1 * x_2) \pmod p$$</p>
-<p>Now, we rewrite \(x_2\) as \(x_2 = y_1 + y_2 + \dots + y_n\), so that we obtain:</p>
-<p>$$(x_1 * y_1) \pmod p + (x_1 * y_2) \pmod p + \dots + (x_1 * y_n) \pmod p$$</p>
-<p>Where each product \((x_1 * y_j)\) for \(j &lt;= n\) is smaller than the original \(x_1 * x_2\). With this approach, we are now capable of handling much larger numbers. Many details have been omitted for clarity.</p>
-<p>For a more in depth examination of this topic see <a href="https://codereview.stackexchange.com/questions/186751/accurate-modular-arithmetic-with-double-precision" class="external-link">Accurate Modular Arithmetic with Double Precision</a>.</p>
+    <p>The test first handles 1 and even numbers, then checks for small prime
+divisors by trial division. The table ends at 3989. Since the next prime
+is 4001, trial division suffices for candidates below \(4001^2\).</p>
+<p>For remaining candidates below \(10^9\), Miller-Rabin tests screen
+for composites. To establish primality, the native implementation uses
+Lucas's criterion with the prime factors of \(n - 1\). Modular products
+are computed directly in signed 64-bit integers: both residues are less
+than the modulus, so their product is less than \(2^{62}\) for
+any native modulus up to <code>.Machine$integer.max</code>.</p>
+<p>For remaining candidates at least \(10^9\), the function calls
+<code>mpz_probab_prime_p</code> from <a href="https://gmplib.org" class="external-link">GMP</a> with
+<code>reps = 25</code>. Both prime and probable-prime results give <code>TRUE</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Returns a named/unnamed logical vector. If an index is <code>TRUE</code>, the number at that index is prime, otherwise the number is composite.</p>
+    <p>A logical vector of the same length and in the same order as <code>v</code>.
+A value of <code>TRUE</code> indicates a prime or probable prime as described
+above. The result for 1 is <code>FALSE</code>; 1 is neither prime nor composite.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
 
-<ul><li><p><a href="https://www.math.uconn.edu/~kconrad/blurbs/ugradnumthy/millerrabin.pdf" class="external-link">THE MILLER-RABIN TEST</a></p><ul><li><p>Conrad, Keith. "THE MILLER-RABIN TEST." https://www.math.uconn.edu/~kconrad/blurbs/ugradnumthy/millerrabin.pdf.</p></li>
-</ul></li>
+<ul><li><p><a href="https://www.math.uconn.edu/~kconrad/blurbs/ugradnumthy/millerrabin.pdf" class="external-link">Keith Conrad, The Miller-Rabin Test</a></p></li>
 <li><p><a href="https://en.wikipedia.org/wiki/Double-precision_floating-point_format" class="external-link">53-bit significand precision</a></p></li>
 </ul></div>
     <div class="section level2">
@@ -110,36 +117,13 @@
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co">## check the primality of a single number</span></span></span>
-<span class="r-in"><span><span class="fu">isPrimeRcpp</span><span class="op">(</span><span class="fl">100</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co">## check the primality of every number in a vector</span></span></span>
-<span class="r-in"><span><span class="fu">isPrimeRcpp</span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">100</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   [1] FALSE  TRUE  TRUE FALSE  TRUE FALSE  TRUE FALSE FALSE FALSE  TRUE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [13]  TRUE FALSE FALSE FALSE  TRUE FALSE  TRUE FALSE FALSE FALSE  TRUE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [25] FALSE FALSE FALSE FALSE  TRUE FALSE  TRUE FALSE FALSE FALSE FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [37]  TRUE FALSE FALSE FALSE  TRUE FALSE  TRUE FALSE FALSE FALSE  TRUE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [49] FALSE FALSE FALSE FALSE  TRUE FALSE FALSE FALSE FALSE FALSE  TRUE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [61]  TRUE FALSE FALSE FALSE FALSE FALSE  TRUE FALSE FALSE FALSE  TRUE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [73]  TRUE FALSE FALSE FALSE FALSE FALSE  TRUE FALSE FALSE FALSE  TRUE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [85] FALSE FALSE FALSE FALSE  TRUE FALSE FALSE FALSE FALSE FALSE FALSE FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  [97]  TRUE FALSE FALSE FALSE</span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">mySamp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">10</span><span class="op">^</span><span class="fl">13</span>, <span class="fl">10</span><span class="op">)</span></span></span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co">## return named vector for easy identification</span></span></span>
-<span class="r-in"><span><span class="fu">isPrimeRcpp</span><span class="op">(</span><span class="va">mySamp</span>, namedVector <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5053637821668 4945473353752  708576091668 3861127950937 5611435811813 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         FALSE         FALSE         FALSE          TRUE         FALSE </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8651983869445 2062476240920 5651694855126 9421521179996 9639618136290 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         FALSE         FALSE         FALSE         FALSE         FALSE </span>
-<span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co">## Using nThreads</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/system.time.html" class="external-link">system.time</a></span><span class="op">(</span><span class="fu">isPrimeRcpp</span><span class="op">(</span><span class="va">mySamp</span>, nThreads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    user  system elapsed </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   0.000   0.001   0.001 </span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">isPrimeRcpp</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">9</span>, <span class="fl">17</span><span class="op">)</span>, namedVector <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1     2     9    17 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> FALSE  TRUE FALSE  TRUE </span>
+<span class="r-in"><span><span class="fu">isPrimeRcpp</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3989</span>, <span class="fl">3989</span><span class="op">^</span><span class="fl">2</span>, <span class="fl">4001</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  TRUE FALSE FALSE</span>
+<span class="r-in"><span><span class="fu">isPrimeRcpp</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">999999937</span>, <span class="fl">10</span><span class="op">^</span><span class="fl">9</span>, <span class="fl">1000000007</span><span class="op">)</span>, nThreads <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  TRUE FALSE  TRUE</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

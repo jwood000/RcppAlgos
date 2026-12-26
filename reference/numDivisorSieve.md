@@ -1,9 +1,8 @@
-# Apply Divisor Function to Every Element in a Range
+# Count Positive Divisors over an Interval
 
-Sieve that generates the number of divisors for every number between
-`bound1` and `bound2` (if supplied) or all numbers up to `bound1`. This
-is equivalent to applying the divisor function (often written as
-$`\sigma(x)`$) to every number in a given range.
+Count the positive divisors of each integer $`n`$ in the interval. This
+count is denoted by $`\tau(n)`$ or $`\sigma_0(n)`$. For example, 12 has
+six positive divisors: 1, 2, 3, 4, 6 and 12.
 
 ## Usage
 
@@ -15,16 +14,17 @@ numDivisorSieve(bound1, bound2 = NULL, namedVector = FALSE, nThreads = NULL)
 
 - bound1:
 
-  Positive integer or numeric value.
+  A single positive whole number.
 
 - bound2:
 
-  Positive integer or numeric value.
+  A second positive whole number, or `NULL` to use 1. Both endpoints are
+  included and may be supplied in either order.
 
 - namedVector:
 
-  Logical flag. If `TRUE`, a named vector is returned. The default is
-  `FALSE`.
+  If `TRUE`, name the result by the integers in the interval. The
+  default is `FALSE`.
 
 - nThreads:
 
@@ -35,22 +35,19 @@ numDivisorSieve(bound1, bound2 = NULL, namedVector = FALSE, nThreads = NULL)
 
 ## Details
 
-Simple and efficient sieve that calculates the number of divisors for
-every number in a given range. This function is very useful when you
-need to calculate the number of divisors for many numbers.
+The sieve counts divisors without storing their lists. It accounts for 1
+and the number itself first, counting just one divisor for 1.
 
-This algorithm benefits greatly from the fast integer division library
-'libdivide'. The following is from <https://libdivide.com/>:
-
-- “*libdivide allows you to replace expensive integer divides with
-  comparatively cheap multiplication and bitshifts. Compilers usually do
-  this, but only when the divisor is known at compile time. libdivide
-  allows you to take advantage of it at runtime. The result is that
-  integer division can become faster - a lot faster.*”
+Let $`S`$ be the integer part of the square root of the upper endpoint.
+For each proper divisor $`d`$ from 2 through $`S`$, the sieve counts
+$`d`$ and also counts its partner $`n/d`$ if that partner exceeds $`S`$.
+Smaller partners are counted in their own iterations. This counts the
+square root of a perfect square exactly once.
 
 ## Value
 
-Returns a named/unnamed integer vector
+An integer vector of counts in order of increasing input, even when the
+upper endpoint exceeds `.Machine$integer.max`.
 
 ## Author
 
@@ -64,48 +61,27 @@ The maximum allowed value is $`2^{53} - 1`$.
 
 - [Divisor function](https://en.wikipedia.org/wiki/Divisor_function)
 
-- [ridiculousfish (author of libdivide)](https://ridiculousfish.com/)
-
-- [github.com/ridiculousfish/libdivide](https://github.com/ridiculousfish/libdivide)
-
 - [53-bit significand
   precision](https://en.wikipedia.org/wiki/Double-precision_floating-point_format)
+
+## See also
+
+[`divisorsSieve`](https://jwood000.github.io/RcppAlgos/reference/divisorsSieve.md),
+[`divisorsRcpp`](https://jwood000.github.io/RcppAlgos/reference/divisorsRcpp.md)
 
 ## Examples
 
 ``` r
-## Generate some random data
-set.seed(8128)
-mySamp <- sample(10^6, 5*10^5)
-
-## Generate number of divisors for
-## every number less than a million
-system.time(mySigmas <- numDivisorSieve(10^6))
-#>    user  system elapsed 
-#>   0.011   0.000   0.011 
-
-## Now use result in algorithm
-for (s in mySamp) {
-    sSig <- mySigmas[s]
-    ## Continue algorithm
-}
-
-## Generating number of divisors for every
-## number in a range is no problem
-system.time(sigmaRange <- numDivisorSieve(10^13, 10^13 + 10^6))
-#>    user  system elapsed 
-#>   0.028   0.002   0.030 
-
-## Returning a named vector
-numDivisorSieve(10, 20, namedVector = TRUE)
-#> 10 11 12 13 14 15 16 17 18 19 20 
-#>  4  2  6  2  4  4  5  2  6  2  6 
 numDivisorSieve(10, namedVector = TRUE)
 #>  1  2  3  4  5  6  7  8  9 10 
 #>  1  2  2  3  2  4  2  4  3  4 
+numDivisorSieve(12, 10, namedVector = TRUE)
+#> 10 11 12 
+#>  4  2  6 
+numDivisorSieve(16, 16)  ## 5 divisors, including 4 just once
+#> [1] 5
 
-## Using nThreads
-system.time(numDivisorSieve(1e5, 2e5, nThreads = 2))
-#>    user  system elapsed 
-#>       0       0       0 
+counts <- numDivisorSieve(20000, nThreads = 2)
+counts[12]  ## 6
+#> [1] 6
 ```

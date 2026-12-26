@@ -52,11 +52,11 @@
 - [`comboGroupsSample()`](https://jwood000.github.io/RcppAlgos/reference/comboGroupsSample.md)
   : Sample Partitions of a Vector into Groups
 - [`divisorsRcpp()`](https://jwood000.github.io/RcppAlgos/reference/divisorsRcpp.md)
-  : Vectorized Factorization (Complete)
+  : List the Divisors of Each Number in a Vector
 - [`divisorsSieve()`](https://jwood000.github.io/RcppAlgos/reference/divisorsSieve.md)
-  : Generate Complete Factorization for Numbers in a Range
+  : Positive Divisors over an Interval
 - [`eulerPhiSieve()`](https://jwood000.github.io/RcppAlgos/reference/eulerPhiSieve.md)
-  : Apply Euler's Phi Function to Every Element in a Range
+  : Euler's Totient Function over an Interval
 - [`expandGrid()`](https://jwood000.github.io/RcppAlgos/reference/expandGrid.md)
   : Cartesian Product
 - [`expandGridCount()`](https://jwood000.github.io/RcppAlgos/reference/expandGridCount.md)
@@ -70,7 +70,7 @@
 - [`nthPrime()`](https://jwood000.github.io/RcppAlgos/reference/nthPrime.md)
   : Find the nth Prime Number
 - [`numDivisorSieve()`](https://jwood000.github.io/RcppAlgos/reference/numDivisorSieve.md)
-  : Apply Divisor Function to Every Element in a Range
+  : Count Positive Divisors over an Interval
 - [`partitionsCount()`](https://jwood000.github.io/RcppAlgos/reference/partitionsCount.md)
   [`compositionsCount()`](https://jwood000.github.io/RcppAlgos/reference/partitionsCount.md)
   : Number of Partitions/Compositions
@@ -91,7 +91,7 @@
 - [`primeFactorize()`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md)
   : Vectorized Prime Factorization
 - [`primeFactorizeSieve()`](https://jwood000.github.io/RcppAlgos/reference/primeFactorizeSieve.md)
-  : Generate Prime Factorization for Numbers in a Range
+  : Prime Factorizations over an Interval
 - [`primePhi()`](https://jwood000.github.io/RcppAlgos/reference/primePhi.md)
   : Count Integers Remaining After a Partial Prime Sieve
 - [`primeSieve()`](https://jwood000.github.io/RcppAlgos/reference/primeSieve.md)

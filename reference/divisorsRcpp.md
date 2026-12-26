@@ -1,7 +1,6 @@
-# Vectorized Factorization (Complete)
+# List the Divisors of Each Number in a Vector
 
-Function for generating the complete factorization for a vector of
-numbers.
+Return the divisors of each number in `v` in increasing order.
 
 ## Usage
 
@@ -13,13 +12,13 @@ divisorsRcpp(v, namedList = FALSE, nThreads = NULL)
 
 - v:
 
-  Vector of integers or numeric values. Non-integral values will be
-  coerced to whole numbers.
+  An integer or numeric vector of whole numbers. Negative values and
+  zero are allowed. Fractional values, `NA` and `NaN` are rejected.
 
 - namedList:
 
-  Logical flag. If `TRUE` and the `length(v) > 1`, a named list is
-  returned. The default is `FALSE`.
+  If `TRUE`, name the list by the values of `v`. Ignored for a single
+  input. The default is `FALSE`.
 
 - nThreads:
 
@@ -30,19 +29,24 @@ divisorsRcpp(v, namedList = FALSE, nThreads = NULL)
 
 ## Details
 
-Efficient algorithm that builds on
-[`primeFactorize`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md)
-to generate the complete factorization of many numbers.
+The function uses the prime factorization of the absolute value (see
+[`primeFactorize`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md)).
+For each prime with exponent $`a`$, a divisor can contain that prime to
+any power from 0 to $`a`$. The function forms all such products and
+sorts them.
 
 ## Value
 
-- Returns an unnamed vector if `length(v) == 1` regardless of the value
-  of `namedList`. If $`v < 2^{31}`$, the class of the returned vector
-  will be integer, otherwise the class will be numeric.
+For a single input, an unnamed vector. Otherwise, a list in input order
+with one vector per element of `v`. Empty input gives an empty list.
 
-- If `length(v) > 1`, a named/unnamed list of vectors will be returned.
-  If `max(bound1, bound2)` $`< 2^{31}`$, the class of each vector will
-  be integer, otherwise the class will be numeric.
+All result vectors have type `integer` if every absolute input value is
+at most `.Machine$integer.max`, and type `double` otherwise.
+
+A positive input gives all its positive divisors, including 1 and the
+input itself. A negative input gives both signs of every positive
+divisor of its absolute value. By convention, zero gives an empty
+vector.
 
 ## References
 
@@ -57,42 +61,47 @@ Joseph Wood
 
 ## Note
 
-The maximum value for each element in $`v`$ is $`2^{53} - 1`$.
+The maximum absolute input value is $`2^{53} - 1`$.
 
 ## See also
 
-[`primeFactorize`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md)
+[`primeFactorize`](https://jwood000.github.io/RcppAlgos/reference/primeFactorize.md),
+[`divisorsSieve`](https://jwood000.github.io/RcppAlgos/reference/divisorsSieve.md),
+[`numDivisorSieve`](https://jwood000.github.io/RcppAlgos/reference/numDivisorSieve.md)
 
 ## Examples
 
 ``` r
-## Get the complete factorization of a single number
-divisorsRcpp(10^8)
-#>  [1]         1         2         4         5         8        10        16
-#>  [8]        20        25        32        40        50        64        80
-#> [15]       100       125       128       160       200       250       256
-#> [22]       320       400       500       625       640       800      1000
-#> [29]      1250      1280      1600      2000      2500      3125      3200
-#> [36]      4000      5000      6250      6400      8000     10000     12500
-#> [43]     15625     16000     20000     25000     31250     32000     40000
-#> [50]     50000     62500     78125     80000    100000    125000    156250
-#> [57]    160000    200000    250000    312500    390625    400000    500000
-#> [64]    625000    781250    800000   1000000   1250000   1562500   2000000
-#> [71]   2500000   3125000   4000000   5000000   6250000  10000000  12500000
-#> [78]  20000000  25000000  50000000 100000000
-
-## Or get the complete factorization of many numbers
-set.seed(29)
-myVec <- sample(-1000000:1000000, 1000)
-system.time(myFacs <- divisorsRcpp(myVec))
-#>    user  system elapsed 
-#>   0.001   0.000   0.001 
-
-## Return named list
-myFacsWithNames <- divisorsRcpp(myVec, namedList = TRUE)
-
-## Using nThreads
-system.time(divisorsRcpp(myVec, nThreads = 2))
-#>    user  system elapsed 
-#>   0.001   0.000   0.001 
+divisorsRcpp(12)  ## 1, 2, 3, 4, 6, 12
+#> [1]  1  2  3  4  6 12
+divisorsRcpp(c(-6, 0, 1, 6), namedList = TRUE)
+#> $`-6`
+#> [1] -6 -3 -2 -1  1  2  3  6
+#> 
+#> $`0`
+#> integer(0)
+#> 
+#> $`1`
+#> [1] 1
+#> 
+#> $`6`
+#> [1] 1 2 3 6
+#> 
+divisorsRcpp(c(12, -2^31), nThreads = 2)  ## both vectors are doubles
+#> [[1]]
+#> [1]  1  2  3  4  6 12
+#> 
+#> [[2]]
+#>  [1] -2147483648 -1073741824  -536870912  -268435456  -134217728   -67108864
+#>  [7]   -33554432   -16777216    -8388608    -4194304    -2097152    -1048576
+#> [13]     -524288     -262144     -131072      -65536      -32768      -16384
+#> [19]       -8192       -4096       -2048       -1024        -512        -256
+#> [25]        -128         -64         -32         -16          -8          -4
+#> [31]          -2          -1           1           2           4           8
+#> [37]          16          32          64         128         256         512
+#> [43]        1024        2048        4096        8192       16384       32768
+#> [49]       65536      131072      262144      524288     1048576     2097152
+#> [55]     4194304     8388608    16777216    33554432    67108864   134217728
+#> [61]   268435456   536870912  1073741824  2147483648
+#> 
 ```
