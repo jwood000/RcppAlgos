@@ -13,12 +13,15 @@ sprintf("%.4f", comboRank(c(1L, 3:24), v = 56L))
 sprintf("%.4f", comboRank(c(1L, rep(2L, 22L)), v = 34L, repetition = TRUE))
 ```
 
-`rankComb()` and `rankCombRep()` in `src/RankCombination.cpp` calculate
+`rankComb()` and `rankCombRep()` in `src/RankCombination.cpp` calculated
 the skipped block with a double multiply and divide. `RankResults()`
-in `src/RankCombPermMain.cpp` increments that fractional value directly.
-Consider exact block arithmetic for ranking. Also review the last
-unused division and the width of `n1 + r1` in the repeated rank paths.
-The unranking fixes leave these separate recurrences unchanged.
+in `src/RankCombPermMain.cpp` incremented that fractional value directly.
+On `8589a5e9` two consecutive rows for 98 choose 85 also received
+the same integer rank. Rounding the result would miss this case.
+
+The proposed fix uses exact block counts, widens the repeated-selection
+size before addition and avoids the unused last division. See the
+[ranking checks and timings](testing.md#distinct-and-repeated-combination-ranking).
 
 ## Repeated combinations can round a block boundary upward
 

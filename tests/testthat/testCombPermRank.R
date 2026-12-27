@@ -1,5 +1,56 @@
 context("testing comboRank and permuteRank")
 
+test_that("combination ranks stay exact at adjacent block boundaries", {
+    # Skip every row starting with 1, 2 (or 1, 1 with repetition).
+    # The old double recurrence overstated this rank by 1/16.
+    expected <- as.numeric(gmp::chooseZ(54L, 21L) + 1L)
+    expect_identical(comboRank(c(1L, 3:24), v = 56L), expected)
+    expect_identical(comboRank(c(1L, rep(2L, 22L)), v = 34L,
+                               repetition = TRUE), expected)
+
+    # These adjacent rows used to return the same whole-number rank.
+    boundary <- as.numeric(gmp::chooseZ(97L, 84L))
+    distinct <- rbind(c(1L, 15:98), 2:86)
+    repeated <- rbind(c(1L, rep(14L, 84L)), rep(2L, 85L))
+    for (threads in 1:2) {
+        expect_identical(comboRank(distinct, v = 98L, nThreads = threads),
+                         boundary + 0:1)
+        expect_identical(comboRank(repeated, v = 14L, repetition = TRUE,
+                                   nThreads = threads), boundary + 0:1)
+    }
+})
+
+test_that("dense combination ranks avoid an overflowing product", {
+    # choose(3615, 5) * 3610 exceeds 2^64, even though the total fits
+    # exactly in a double. The row skips just the second candidate.
+    expected <- as.numeric(gmp::chooseZ(3614L, 5L) + 1L)
+    expect_identical(comboRank(c(1L, 3:3612), v = 3616L), expected)
+    expect_identical(comboRank(c(1L, rep(2L, 3610L)), v = 6L,
+                               repetition = TRUE), expected)
+})
+
+test_that("bigz ranks preserve suffixes and offsets across the product limit", {
+    # The first block times the possible skips fits uint64_t at (63, 31)
+    # and exceeds it at (64, 32). At (68, 33) even the total exceeds it.
+    for (shape in list(c(63L, 31L), c(64L, 32L), c(68L, 33L))) {
+        n <- shape[1L]
+        m <- shape[2L]
+        boundary <- gmp::chooseZ(n - 1L, m - 1L)
+        rows <- rbind(c(1L, (n - m + 2L):n), 2L:(m + 1L),
+                      (n - m + 1L):n, seq_len(m), c(seq_len(m - 1L), n))
+        expected <- c(boundary, boundary + 1L, gmp::chooseZ(n, m),
+                      gmp::as.bigz(c(1L, n - m + 1L)))
+        repeated <- sweep(rows, 2L, seq_len(m) - 1L, "-")
+        for (threads in 1:2) {
+            expect_identical(comboRank(rows, v = n, nThreads = threads),
+                             expected)
+            expect_identical(comboRank(repeated, v = n - m + 1L,
+                                       repetition = TRUE, nThreads = threads),
+                             expected)
+        }
+    }
+})
+
 test_that("dense multiset ranking counts every completion of the first prefix", {
     # Omitting 1 gives the only row without a 1, after all 36 rows with a 1.
     f <- c(1L, rep(2L, 36L))

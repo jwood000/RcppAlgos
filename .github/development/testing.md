@@ -801,6 +801,89 @@ with 65,532 exhaustive rows through N = 14, including empty selections.
 It also checked the handoff at 800 spread ranks and simulated 32-bit
 extraction on either side of 2^32. The host had 64-bit `unsigned long`.
 
+## Distinct and repeated combination ranking
+
+The baseline is `8589a5e9` with the existing relocation of `RankCombMult`.
+The regression cases in `testCombPermRank.R` use `expect_identical()`.
+Relative tolerances can hide both the extra 1/16 at 56 choose 23 and
+the collision at 98 choose 85. For the latter, the last row starting
+with 1 and the first starting with 2 both ranked 4660989191504121.
+The first rank should be choose(97, 84) = 4660989191504120.
+
+Let N = n for distinct rows and N = n + m − 1 with repetition.
+`RankComb64` adds the blocks that `NthComb64` subtracts. Initially
+s = N − m. Each skip decreases s by one and each selection leaves it
+unchanged. For either variant, the final number of unused positions
+above the last zero-based value is `finalS = n - 1 - iter[m - 1]`.
+Once s reaches finalS the remaining suffix adds nothing. With one pick
+left, s − finalS counts the remaining unit blocks directly.
+
+Both the largest native product and the accumulated zero-based rank
+are bounded by the initial block times s. Each of at most s skipped
+blocks contributes at most the initial block. The native count bound
+above therefore suffices. `RankCombExact` also checks that this product
+fits `unsigned long` before using native arithmetic and converting the
+rank back to GMP. The one-based increment still happens in GMP.
+
+Both rankers read `iter[m - 1]` and rely on `SetUpRank()` to enforce
+m ≥ 1. Separate R checks confirmed that empty vectors and zero-column
+matrices are rejected before dispatch. Calling `comboRank()` without
+arguments returns `integer(0)`. Zero-row matrices with positive width
+return an empty vector of the appropriate rank type.
+
+Eight of the 20 new expectations failed on the baseline. The updated
+build passed 1,886 expectations across 12 files without warnings or
+skips. Independent enumeration matched all 8,178 distinct rows through
+n = 12 and 24,301 repeated rows through n, m = 8. An additional 2,400
+shuffled rows matched exact binomial sums with one and two threads.
+
+A C++11 harness checked all 65,504 nonempty rows across both variants
+for 1 ≤ m ≤ N ≤ 14 through the native, GMP entry and forced GMP paths.
+It also checked 12 product boundaries and four repeated cases with
+n = INT_MAX and m = 3, including simulated 32-bit limits. In those
+repeated cases, the initial `n1` is INT_MAX + 1. In `RankComb64`,
+`s` is already `std::uint64_t`, so `s + (m - 1)` widens the second
+operand before addition. In `RankCombExact`, both `s` and `r1` are
+`int`, so the cast to `unsigned long` must precede the addition.
+
+Python integer binomial sums verified the ranks of 27,440 input rows.
+The updated R results matched all of them on one and two threads. For
+each of the distinct and repeated variants, the baseline missed 410 of
+1,000 at (N, m) = (56, 23), 432 of 500 at (98, 85) and 18 of 20 at
+(3616, 3611). All six workloads were excluded from timings.
+
+The table gives median milliseconds before → after across 12 alternating
+batches on macOS arm64 with R 4.6.1 and Apple Clang 17. Timings predate
+the final changes to integer types, loop variable scope and the removal
+of the redundant m = 0 checks. Each R timing uses one single-threaded
+`comboRank()` call on a prepared matrix in a warmed session. Direct
+C++11 timings (`-O3`) rank the same zero-based rows without R input
+preparation or output conversion. Rows span the first through last
+rank unless marked otherwise. For repeated rows use n = N − m + 1.
+
+| N | m | Rows | R distinct | R repeated | C++ distinct | C++ repeated |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 25 | 10 | 1,000 | 0.692 → 0.690 | 0.130 → 0.120 | 0.070 → 0.057 | 0.055 → 0.044 |
+| 50 | 25 | 1,000 | 1.700 → 1.663 | 0.308 → 0.293 | 0.094 → 0.091 | 0.095 → 0.090 |
+| 50 | 25 | First 1,000 | 1.356 → 1.338 | 0.369 → 0.346 | 0.083 → 0.063 | 0.082 → 0.062 |
+| 1,000 | 1 | 1,000 | 1.553 → 0.062 | 1.514 → 0.016 | 1.474 → 0.001 | 1.487 → 0.001 |
+| 1,000 | 2 | 1,000 | 2.106 → 0.886 | 2.025 → 0.812 | 2.002 → 0.798 | 2.000 → 0.798 |
+| 1,000 | 998 | 50 | 2.526 → 2.458 | 0.617 → 0.611 | 0.158 → 0.087 | 0.158 → 0.087 |
+| 57 | 26 | 1,000 | 2.282 → 1.871 | 0.802 → 0.417 | 0.506 → 0.109 | 0.512 → 0.105 |
+| 63 | 31 | 1,000 | 2.566 → 2.183 | 0.891 → 0.466 | 0.546 → 0.126 | 0.556 → 0.124 |
+| 64 | 32 | 1,000 | 2.655 → 2.580 | 1.083 → 1.092 | 0.563 → 0.549 | 0.572 → 0.571 |
+| 68 | 33 | 1,000 | 2.826 → 2.771 | 0.964 → 0.954 | 0.602 → 0.603 | 0.611 → 0.597 |
+| 100 | 35 | 1,000 | 3.372 → 3.320 | 1.552 → 1.519 | 0.912 → 0.928 | 0.935 → 0.912 |
+| 1,000 | 10 | 1,000 | 8.448 → 7.567 | 7.835 → 7.055 | 7.396 → 6.711 | 7.531 → 6.878 |
+| 1,000 | 992 | 50 | 2.646 → 2.544 | 0.699 → 0.659 | 0.312 → 0.221 | 0.272 → 0.257 |
+| 100 | 35 | First 1,000 | 2.373 → 2.164 | 0.918 → 0.677 | 0.569 → 0.338 | 0.571 → 0.330 |
+| 500 | 200 | 100 | 2.020 → 2.014 | 1.270 → 1.119 | 0.668 → 0.663 | 0.683 → 0.672 |
+
+The GMP entry could switch to native arithmetic at (63, 31) on this
+host. At (64, 32) it stayed in GMP. Interquartile ranges overlapped
+for all increases in median time, including the 0.9% increase for the
+repeated R call at (64, 32).
+
 ## Multiset combination ranking and unranking
 
 On `474ca8f7`, let `f <- c(1L, rep(2L, 36L))` and choose 72 items.
