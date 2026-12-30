@@ -1,5 +1,22 @@
 context("testing ConstraintsClass")
 
+test_that("negative product iterators restart with sorted multiplicities", {
+    # A negative value makes the product constraint traverse candidate rows.
+    args <- list(c(2L, -1L), 2L, freqs = c(2L, 1L), constraintFun = "prod",
+                 comparisonFun = ">=", limitConstraints = -10L,
+                 keepResults = FALSE)
+    rows <- rbind(c(-1L, 2L), c(2L, -1L), c(2L, 2L))
+    check <- function(fun, expected) {
+        iter <- do.call(fun, args)
+        expect_identical(iter@nextIter(), expected[1L, ])
+        expect_identical(iter@nextRemaining(), expected[-1L, , drop = FALSE])
+        iter@startOver()
+        expect_identical(iter@nextRemaining(), expected)
+    }
+    check(comboIter, rows[-2L, ])
+    check(permuteIter, rows)
+})
+
 test_that("ConstraintsClass produces correct results", {
 
     constraintsClassTest <- function(v_pass, m_pass = NULL, rep = FALSE,

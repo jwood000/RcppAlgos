@@ -110,75 +110,92 @@ int GetLength(SEXP Rv, VecType myType) {
     }
 }
 
+// Keep multiplicities compact until the values are in their final order.
+static int SetRepsAndM(std::vector<int> &Reps, SEXP RFreqs, SEXP Rm,
+                       int n, int &m, bool &IsMult, bool &IsRep) {
+
+    int total = 0;
+    IsMult = false;
+
+    if (!Rf_isNull(RFreqs)) {
+        // Supplied frequencies take precedence over repetition.
+        IsRep = false;
+        CppConvert::convertVector(RFreqs, Reps, VecType::Integer, "freqs");
+
+        // The expanded length is used as an int for widths and indices.
+        const std::int64_t sumFreqs = std::accumulate(
+            Reps.cbegin(), Reps.cend(), std::int64_t(0)
+        );
+
+        if (sumFreqs > std::numeric_limits<int>::max()) {
+            cpp11::stop("The sum of freqs must be less than or equal to %d",
+                        std::numeric_limits<int>::max());
+        }
+
+        total = static_cast<int>(sumFreqs);
+        // Frequencies are positive, so equality means they are all one.
+        IsMult = total != static_cast<int>(Reps.size());
+        if (!IsMult) Reps.clear();
+    }
+
+    if (Rf_isNull(Rm)) {
+        m = total ? total : n;
+    } else {
+        CppConvert::convertPrimitive(Rm, m, VecType::Integer, "m");
+    }
+
+    return total;
+}
+
+static void ExpandFreqs(const std::vector<int> &Reps,
+                        std::vector<int> &freqs, int total) {
+
+    if (Reps.empty()) {
+        // Preserve the all-ones representation for distinct inputs.
+        freqs.assign(total, 1);
+        return;
+    }
+
+    freqs.reserve(total);
+
+    for (std::size_t i = 0; i < Reps.size(); ++i) {
+        for (int j = 0; j < Reps[i]; ++j) {
+            freqs.push_back(i);
+        }
+    }
+}
+
 void SetFreqsAndM(std::vector<int> &Reps,
                   std::vector<int> &freqs, SEXP RFreqs, SEXP Rm,
                   int &n, int &m, bool &IsMult, bool &IsRep) {
 
-    if (Rf_isNull(RFreqs)) {
-        IsMult = false;
-    } else {
-        // If user passes repetition = TRUE as well as non-trivial freqs, we give
-        // preference to freqs as user may assume that since multisets includes
-        // replication of certain elements, then repetition must be set to TRUE.
-        IsRep = false;
-        CppConvert::convertVector(RFreqs, Reps, VecType::Integer, "freqs");
-
-        const bool allOne = std::all_of(
-            Reps.cbegin(), Reps.cend(), [](int v_i) {return v_i == 1;}
-        );
-
-        if (allOne) {
-            IsMult = false;
-            freqs.assign(Reps.size(), 1);
-            Reps.clear();
-        } else {
-            IsMult = true;
-
-            // The expanded length is used as an int for widths and indices.
-            // Check the total before allocating any of the expanded entries.
-            const std::int64_t sumFreqs = std::accumulate(
-                Reps.cbegin(), Reps.cend(), std::int64_t(0)
-            );
-
-            if (sumFreqs > std::numeric_limits<int>::max()) {
-                cpp11::stop("The sum of freqs must be less than or equal to %d",
-                            std::numeric_limits<int>::max());
-            }
-
-            freqs.reserve(sumFreqs);
-            for (std::size_t i = 0; i < Reps.size(); ++i) {
-                for (int j = 0; j < Reps[i]; ++j) {
-                    freqs.push_back(i);
-                }
-            }
-        }
-    }
-
-    if (Rf_isNull(Rm)) {
-        m = freqs.empty() ? n : freqs.size();
-    } else {
-        CppConvert::convertPrimitive(Rm, m, VecType::Integer, "m");
-    }
+    const int total = SetRepsAndM(Reps, RFreqs, Rm, n, m, IsMult, IsRep);
+    ExpandFreqs(Reps, freqs, total);
 }
 
-// This function is mainly for handling missing data. When a
-// constraint is applied, we must throw out these values. Also
-// note that the constraint algos are expecting sorted data
-void SetFinalValues(VecType &myType, std::vector<int> &Reps,
-                    std::vector<int> &freqs, std::vector<int> &vInt,
-                    std::vector<double> &vNum, int &n, int &m,
-                    bool IsMult, bool IsRep, bool IsConstrained) {
+// Constraint algorithms expect sorted values with missing entries removed.
+static void SetFinalValues(VecType &myType, std::vector<int> &Reps,
+                           std::vector<int> &freqs, std::vector<int> &vInt,
+                           std::vector<double> &vNum, int &n, int &m,
+                           bool IsMult, bool IsRep, bool IsConstrained,
+                           int total) {
+
+    // The R argument freqs is stored in Reps. Validate its original length
+    // before using value positions to erase or swap multiplicities.
+    if (IsMult && n != static_cast<int>(Reps.size())) {
+        cpp11::stop("the length of freqs must equal the length of v");
+    }
 
     if (IsConstrained && vNum.size()) {
-        bool any_na = false;
-
         for (int i = (vNum.size() - 1); i >= 0; --i) {
             if (CppConvert::CheckNA(vNum[i], myType)) {
-                any_na = true;
                 vNum.erase(vNum.begin() + i);
 
                 if (IsMult) {
+                    total -= Reps[i];
                     Reps.erase(Reps.begin() + i);
+                } else {
+                    total = 0;
                 }
             }
         }
@@ -201,17 +218,20 @@ void SetFinalValues(VecType &myType, std::vector<int> &Reps,
         } else {
             std::sort(vNum.begin(), vNum.end());
         }
-
-        if (any_na) {
-            freqs.clear();
-
-            for (int i = 0; i < static_cast<int>(Reps.size()); ++i) {
-                for (int j = 0; j < Reps[i]; ++j) {
-                    freqs.push_back(i);
-                }
-            }
-        }
     }
+
+    if (IsMult) {
+        m = std::min(m, total);
+    } else if (!IsRep && m > n) {
+        cpp11::stop("m must be less than or equal to the length of v");
+    }
+
+    // Constraint setup needs at least one value to compute extrema.
+    if (IsConstrained && n == 0) {
+        cpp11::stop("v must contain at least one non-missing value");
+    }
+
+    ExpandFreqs(Reps, freqs, total);
 
     if (myType == VecType::Integer && vInt.size() == 0) {
         vInt.clear();
@@ -220,23 +240,6 @@ void SetFinalValues(VecType &myType, std::vector<int> &Reps,
         for (auto v_i: vNum) {
             vInt.push_back(static_cast<int>(v_i));
         }
-    }
-
-    if (IsMult) {
-        // The 'freqs' in the error message below refers to the user
-        // supplied parameter named 'freqs'. When we use freqs as a
-        // C++ variable, we are referring to the expansion of this
-        // variable. myReps and Reps in C++ are converted directly
-        // from the user supplied 'freqs' parameter.
-        if (n != static_cast<int>(Reps.size())) {
-            cpp11::stop("the length of freqs must equal the length of v");
-        }
-
-        if (m > static_cast<int>(freqs.size())) {
-            m = freqs.size();
-        }
-    } else if (!IsRep && m > n) {
-        cpp11::stop("m must be less than or equal to the length of v");
     }
 }
 
@@ -304,9 +307,9 @@ void SetValues(VecType &myType, std::vector<int> &Reps,
                bool &IsRep, bool IsConstrained) {
 
     SetBasic(Rv, RFreqs, vNum, vInt, n, myType);
-    SetFreqsAndM(Reps, freqs, RFreqs, Rm, n, m, IsMult, IsRep);
+    const int total = SetRepsAndM(Reps, RFreqs, Rm, n, m, IsMult, IsRep);
     SetFinalValues(myType, Reps, freqs, vInt, vNum,
-                   n, m, IsMult, IsRep, IsConstrained);
+                   n, m, IsMult, IsRep, IsConstrained, total);
 }
 
 void SetThreads(bool &Parallel, int maxThreads, int nRows,

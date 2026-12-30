@@ -2,8 +2,8 @@
 
 ## Constrained multiset setup can use inconsistent frequencies
 
-Confirmed on `1547ce94` and the frequency sizing build. Both
-`comboGeneral` and `permuteGeneral` return two ones here, although
+Confirmed on `1547ce94` and `22bd25d9`. Both
+`comboGeneral` and `permuteGeneral` returned two ones here, although
 only one is available. Swapping the values and frequencies together
 gives the expected first row, 1 and 2.
 
@@ -13,17 +13,20 @@ comboGeneral(c(2L, 1L), 2L, freqs = c(2L, 1L), lower = 1L, upper = 1L,
              limitConstraints = 1L, keepResults = FALSE)
 ```
 
-`SetFinalValues` in `src/SetUpUtils.cpp` sorts values and multiplicities
-together but only rebuilds the expanded indices after removing missing
+`SetFinalValues` in `src/SetUpUtils.cpp` sorted values and multiplicities
+together but only rebuilt the expanded indices after removing missing
 values. `SetStartZ` reads those indices for the first candidate. The
-same mismatch occurs with double inputs. The earlier [issue #12](https://github.com/jwood000/RcppAlgos/issues/12)
+same mismatch occurred with double inputs. The earlier [issue #12](https://github.com/jwood000/RcppAlgos/issues/12)
 concerned a difference between integer and double inputs.
 
-Separately, the length check follows indexed access to `Reps` during
+Separately, the length check followed indexed access to `Reps` during
 missing-value removal and sorting. A short nontrivial frequency vector
 could be accessed outside its bounds. This is a source inspection
-finding. No invalid access was attempted. Check the input length before
-reordering and build expanded indices from the final multiplicities.
+finding. No invalid access was attempted on the old build.
+
+The proposed fix checks the original length before reordering and builds
+expanded indices from the final multiplicities. See the
+[constrained multiset checks](testing.md#constrained-multiset-setup).
 
 ## Full multiset combination width at INT_MAX
 

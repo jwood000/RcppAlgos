@@ -24,6 +24,29 @@ test_that("multiset frequencies are checked before expansion", {
     expect_error(partitionsCount(1:2, 2L, freqs = f, target = 3L), msg)
 })
 
+test_that("constrained frequencies are checked before sorting or removing NA", {
+    msg <- "the length of freqs must equal the length of v"
+    for (fun in list(comboGeneral, permuteIter)) {
+        run <- function(v, f) {
+            fun(v, 2L, freqs = f, constraintFun = "sum", comparisonFun = ">=",
+                limitConstraints = 1L)
+        }
+        expect_error(run(3:1, c(2L, 1L)), msg)
+        expect_error(run(c(1L, 2L, NA_integer_), c(2L, 1L)), msg)
+        expect_error(run(3:1, c(2L, 1L, 1L, 1L)), msg)
+    }
+})
+
+test_that("constraints require a value after removing missing entries", {
+    msg <- "v must contain at least one non-missing value"
+    for (v in list(c(NA_integer_, NA_integer_), c(NA_real_, NaN))) {
+        expect_error(comboGeneral(v, 2L, freqs = c(2L, 1L), constraintFun = "sum",
+                                  comparisonFun = ">=", limitConstraints = 1L), msg)
+        expect_error(permuteIter(v, 2L, repetition = TRUE, constraintFun = "sum",
+                                 comparisonFun = ">=", limitConstraints = 1L), msg)
+    }
+})
+
 test_that("empty number-theory inputs still validate thread requests", {
     for (fun in list(primeFactorize, divisorsRcpp, isPrimeRcpp)) {
         for (threads in list(0L, NA_integer_)) {

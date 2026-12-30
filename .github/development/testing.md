@@ -1060,7 +1060,7 @@ call, while ranking and lookup count many candidate suffixes per row.
 
 ## Multiset frequency and GMP table sizes
 
-`SetFreqsAndM` checks the total S in `int64_t` before expanding any
+`SetRepsAndM` checks the total S in `int64_t` before expanding any
 nontrivial multiset. Widths and indices use `int`, so S must be at most
 INT_MAX. The check applies to the supplied frequencies before any
 constrained filtering. In the partial permutation branch m < S, so
@@ -1091,6 +1091,35 @@ R call over 11 warmed batches on macOS arm64 with R 4.6.1 follow.
 With the same inputs, direct C++ calls using compressed frequencies
 took about 61 ns for combinations and 3 ns for permutations throughout.
 The R timings include expansion. Both measurements use the sizing fix.
+
+## Constrained multiset setup
+
+For each retained value at position i, the expanded indices must contain
+exactly `Reps[i]` copies of i. Check the original length before indexing
+`Reps`, subtract each discarded multiplicity from the total, then expand
+once after sorting the pairs. On `22bd25d9`, sorting `v = c(2L, 1L)` with
+`freqs = c(2L, 1L)` left indices 0, 0, 1. The correct indices are 0, 1, 1.
+An explicit `lower = 1L` exposes the difference in the first candidate.
+
+The isolated build passed 5,033 expectations in 23 files with no warnings
+and one existing multiset composition skip. Regression tests cover integer
+and double ranges, default widths after removing missing values, negative
+product iterator restarts, mismatched lengths and all-missing inputs.
+
+An independent R check filtered Cartesian products by multiplicity and,
+for combinations, nondecreasing order. It covered every ordering of two
+or three values, frequencies 1 through 3 except all ones, and feasible
+widths through four. All 5,472 full ranges and 5,360 later ranges matched
+with integer and double inputs, with and without an extra missing value.
+All 1,368 unconstrained cases preserved input order.
+
+For width five and sorted multiplicities `c(1L, rep(2L, 7L))`, move value
+8 and its two copies to the front of the input. Filtering permutation
+candidates 1–20,001 and 83–20,083 by sum ≥ 23 gave the same 9,788 and
+9,842 rows as the independent grid with one and two threads. For width
+20 and 65 values with the same multiplicity pattern, both counts exceed
+2^53. The first and final candidates matched the expected extremes of
+the sorted multiset for both combinations and permutations.
 
 ## Full-suite timing and CRAN test workloads
 

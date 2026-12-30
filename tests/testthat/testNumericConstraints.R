@@ -25,6 +25,34 @@ test_that("invalid numeric scalars reach the existing input errors", {
     }
 })
 
+test_that("constrained ranges keep frequencies paired with sorted values", {
+    # Only 2 can occur twice. An explicit lower bound uses candidate order.
+    for (v in list(c(2L, 1L), c(2, 1))) {
+        args <- list(v, 2L, freqs = c(2L, 1L), constraintFun = "sum",
+                     comparisonFun = ">=", limitConstraints = 1L,
+                     keepResults = FALSE)
+        rows <- rbind(c(1L, 2L), c(2L, 1L), c(2L, 2L))
+        storage.mode(rows) <- typeof(v)
+
+        check <- function(fun, expected) {
+            expect_identical(do.call(fun, c(args, list(lower = 1L))), expected)
+            expect_identical(do.call(fun, c(args, list(lower = 2L))),
+                             expected[-1L, , drop = FALSE])
+        }
+        check(comboGeneral, rows[-2L, ])
+        check(permuteGeneral, rows)
+    }
+})
+
+test_that("missing values remove all their copies from the default width", {
+    args <- list(c(3L, NA_integer_, 1L), freqs = c(2L, 4L, 1L), lower = 1L,
+                 constraintFun = "sum", comparisonFun = ">=",
+                 limitConstraints = 1L, keepResults = FALSE)
+    rows <- rbind(c(1L, 3L, 3L), c(3L, 1L, 3L), c(3L, 3L, 1L))
+    expect_identical(do.call(comboGeneral, args), rows[1L, , drop = FALSE])
+    expect_identical(do.call(permuteGeneral, args), rows)
+})
+
 test_that("constraints preserve large and infinite vector elements", {
     cases <- list(
         list(v = c(-1e100, 0, 1e100), comparison = "<=",
