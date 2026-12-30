@@ -307,6 +307,24 @@ test_that("test combo/permuteSample S3 methods", {
     expect_equal(permuteSample(lst, 3, TRUE, n = 5, seed = 101), res_perm)
 })
 
+test_that("partial multiset lookup preserves the last row of a block", {
+    f <- c(25L, 1L)
+    rows <- rbind(c(1L, 2L, rep(1L, 23L)), c(2L, rep(1L, 24L)))
+    expect_identical(permuteSample(2L, 25L, freqs = f, sampleVec = 25:26,
+                                   nThreads = 2L), rows)
+    it <- permuteIter(2L, 25L, freqs = f)
+    expect_identical(it[[25L]], rows[1L, ])
+    expect_identical(it@nextIter(), rows[2L, ])
+
+    # Start the second worker at the last row beginning with 1.
+    # That block allows up to five 2s in the remaining 24 positions.
+    boundary <- sum(choose(24L, 0:5))
+    x <- permuteGeneral(2L, 25L, freqs = c(25L, 5L), nThreads = 2L,
+                        lower = boundary - 10000L, upper = boundary + 10000L)
+    expect_identical(x[10001L, ], c(1L, rep(2L, 5L), rep(1L, 19L)))
+    expect_identical(x[10002L, ], c(2L, rep(1L, 24L)))
+})
+
 test_that("permuteSample produces correct results", {
     expect_equal(permuteSample(5, 3, sampleVec = 1:(permuteCount(5, 3))),
                  permuteGeneral(5, 3))

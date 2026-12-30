@@ -970,6 +970,94 @@ for every lookup and ranking comparison. Generating the first 10,000
 rows with m = 14 and frequencies 1–4 repeated four times took 0.125
 and 0.108 ms respectively. This control bypasses the changed lookup.
 
+## Partial multiset permutation counts, ranks and lookups
+
+On `08c31108`, `permuteCount(2L, 24L, freqs = c(24L, 1L))` returned 24.
+There are 25 rows, allowing a single 2 in any position or none at all.
+The factorial calculation gave 24.999999999999996. With 25 ones and
+width 25, the same error in the first block gave the last two rows rank
+25, and looking up 25 returned row 26. Looking up 26 could advance past
+the frequency vector, so only the updated build ran that lookup.
+Rounding would still fail at width 55 with 28 copies of each value.
+The baseline returned choose(56, 28) + 1, already a whole number.
+
+**Exact counts.** For each length j, `counts[j]` counts permutations
+of the values processed so far. Inserting k copies of the next value
+contributes `counts[j] * choose(j + k, k)` to length j + k. Starting
+with `block = counts[j]`, multiplying by j + k and dividing by k gives
+each successive term exactly. Descending j preserves the source counts.
+Any length that already omits more than sum(freqs) − m copies cannot
+reach m. Starting with the most frequent value shortens the insertion
+loops and leaves the public enumeration order unchanged.
+
+With two values, sum choose(m, k) directly over feasible numbers k of
+the rarer value. The first feasible k is at most floor(m / 2), so even
+an earlier binomial above the limit implies the total exceeds it.
+This avoids allocating a vector and computing shorter rows.
+
+For the general recurrence, each distinct length-j prefix can be
+extended to a distinct length-m row using remaining copies. Every
+partial sum is nonnegative and bounded by the final count. Before
+each addition the helper checks the remaining room up to 2^53 − 1.
+An excess returns 2^53 to request GMP. Since the previous block fits
+and the multiplier is at most m, the largest safe width for this bound
+is floor((2^64 − 1) / (2^53 − 1)) = 2,048. Wider inputs use the existing
+GMP routine even when the result is small. Full permutations retain
+their original multinomial path.
+
+**Checks.** The 11 focused files passed 2,096 expectations with no
+warnings or skips. Independent integer counts matched all 5,882 cases
+(346 baseline mismatches), plus 90 cases around the old and new width
+cutoffs. Filtering Cartesian products by multiplicity verified 146,905
+rows across 654 small cases. A separate Python recursion choosing one
+value at a time checked 4,229 ranks and lookups with one and two threads.
+Three 20,001-row ranges agreed with independent binary rows when the
+second worker started just before, at or just after rank 55,455.
+
+**Timings.** The table gives median time per call before → after over
+12 alternating batches in separate warmed R sessions on macOS arm64
+with R 4.6.1 and Apple Clang 17. Each build had to match the independent
+count, rows and ranks before timing. Counts are in microseconds. Ranking
+the prepared matrix and looking up explicit `sampleVec` positions are
+in milliseconds per batch of rows, using one thread. Positions span
+the first through last row unless marked otherwise.
+
+| Frequencies | m | Rows | permuteCount (µs) | permuteRank (ms) | permuteSample (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 5 pairs | 6 | 1,000 | 2.840 → 2.757 | 3.947 → 2.526 | 3.828 → 2.360 |
+| 5 triples | 8 | 600 | 2.455 → 2.359 | 3.613 → 2.433 | 3.610 → 2.300 |
+| 8 pairs | 10 | 300 | 2.949 → 2.715 | 3.655 → 2.377 | 3.627 → 2.284 |
+| 4 sets of 5 | 15 | 300 | 2.578 → 2.425 | 2.807 → 1.605 | 3.098 → 1.732 |
+| 2, 1, 3, 4, 2, 3 | 14 | 300 | 2.548 → 2.342 | 3.795 → 2.022 | 3.790 → 1.953 |
+| 18, 2 | 18 | 100 | 2.805 → 2.607 | 0.322 → 0.122 | 0.299 → 0.103 |
+| 2, 18 | 18 | 100 | 2.484 → 2.350 | 0.423 → 0.158 | 0.410 → 0.142 |
+| 9, 4, 2, 1 | 8 | 700 | 2.482 → 2.371 | 2.473 → 1.469 | 2.315 → 1.320 |
+| 8 pairs | 15 | 200 | 2.979 → 2.736 | 3.403 → 1.939 | 3.362 → 1.848 |
+| 180, 2 | 180 | First 12 | 43.426 → 2.505 | 5.683 → 0.138 | 5.712 → 0.119 |
+| 100 pairs | 6 | 24 | 3.891 → 3.757 | 6.910 → 5.007 | 6.855 → 5.042 |
+| 20, 20 | 18 | 150 | 2.903 → 2.698 | 0.817 → 0.296 | 0.815 → 0.287 |
+| 15 triples | 10 | 120 | 3.097 → 2.903 | 3.715 → 2.890 | 3.673 → 2.898 |
+| 5 sets of 7 | 12 | 200 | 2.897 → 2.861 | 1.982 → 1.521 | 1.951 → 1.507 |
+| 12 pairs | 3 | 450 | 2.526 → 2.428 | 2.357 → 1.804 | 2.303 → 1.715 |
+| 50, 50 | 50 | First 40 | 2.969 → 2.809 | 0.481 → 0.225 | 0.470 → 0.209 |
+| 52, 52 | 52 | First 20 | 2.647 → 2.517 | 0.263 → 0.121 | 4.343 → 4.339 |
+| 6 pairs | 12 | 400 | 2.979 → 2.950 | 5.516 → 5.404 | 5.331 → 5.259 |
+| 29, 28 | 56 | 12 | 9.049 → 8.835 | 2.975 → 2.937 | 3.017 → 2.866 |
+
+The median reductions across the 19 workloads were 5.4% for counting,
+40.6% for ranking and 38.3% for lookup. Width 180 benefits from avoiding
+factorial-based GMP calls. The first 12 rows were timed because the
+baseline misranked two of ten positions spread over that range. At width
+52, lookup already uses GMP above the sampling limit while ranking stays
+native. Lookup interquartile ranges overlapped for that case and for
+both controls (full permutations and GMP) in the final two rows.
+
+A C++ harness timed the same 16 remaining partial native workloads
+directly over 12 alternating batches. Median reductions were 69.9%,
+43.8% and 42.9% respectively. For five pairs at width six, the counter
+alone took 162 → 45 ns. R setup accounts for most of a single count
+call, while ranking and lookup count many candidate suffixes per row.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

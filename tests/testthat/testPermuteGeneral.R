@@ -57,6 +57,46 @@ test_that("permuteGeneral produces correct results with no constraints and has r
                  permuteCount(2, 180, freqs = c(180, 2)))
 })
 
+test_that("partial multiset permutation counts stay exact", {
+    # Either all ones or a single 2 in one of 24 positions.
+    for (ones in 24:25) {
+        f <- c(ones, 1L)
+        expect_identical(permuteCount(2L, 24L, freqs = f), 25L)
+        expect_identical(nrow(permuteGeneral(2L, 24L, freqs = f)), 25L)
+    }
+
+    # Use neither singleton, one of the two, or both in distinct positions.
+    expect_identical(permuteCount(3L, 28L, freqs = c(1L, 28L, 1L)),
+                     1L + 2L * 28L + 28L * 27L)
+
+    # Omitting just the last symbol is a bijection with the full rows.
+    for (a in 27:28) {
+        expect_identical(permuteCount(2L, a + 27L, freqs = c(a, 28L)),
+                         as.numeric(gmp::chooseZ(a + 28L, a)))
+    }
+    # Here the binomial exceeds the native limit before the first feasible k.
+    expect_identical(permuteCount(2L, 99L, freqs = c(50L, 50L)),
+                     gmp::chooseZ(100L, 50L))
+
+    # All binary words except the all-2 row, then all binary words.
+    expect_identical(permuteCount(2L, 53L, freqs = c(53L, 52L)), 2^53 - 1)
+    expect_identical(permuteCount(2L, 53L, freqs = c(53L, 53L)),
+                     gmp::as.bigz(2L)^53L)
+    expect_identical(permuteCount(3L, 33L, freqs = rep(34L, 3L)),
+                     as.numeric(gmp::as.bigz(3L)^33L))
+    expect_identical(permuteCount(3L, 34L, freqs = rep(34L, 3L)),
+                     gmp::as.bigz(3L)^34L)
+
+    # Use the rarer value zero, one or two times across the width cutoff.
+    for (m in 2048:2049) {
+        expected <- 1L + m + (m * (m - 1L)) %/% 2L
+        expect_identical(permuteCount(2L, m, freqs = c(m, 2L)), expected)
+        expect_identical(permuteCount(2L, m, freqs = c(2L, m)), expected)
+        expect_identical(permuteCount(3L, m, freqs = c(1L, m, 1L)),
+                         1L + m + m * m)
+    }
+})
+
 test_that("permuteGeneral produces correct results with no constraints for multisets", {
     expect_equal(nrow(permuteGeneral(5, 5, freqs = 1:5, upper = 10)), 10)
     expect_equal(ncol(permuteGeneral(5, 3, FALSE,

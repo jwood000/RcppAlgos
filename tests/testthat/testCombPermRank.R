@@ -144,6 +144,26 @@ test_that("comboRank produces correct results", {
                  rownames(mySamp))
 })
 
+test_that("partial multiset permutations have distinct ranks at block boundaries", {
+    # The first 25 rows start with 1. Both of these used to rank 25.
+    rows <- rbind(c(1L, 2L, rep(1L, 23L)), c(2L, rep(1L, 24L)))
+    for (threads in 1:2) {
+        expect_identical(permuteRank(rows, v = 2L, freqs = c(25L, 1L),
+                                     nThreads = threads), 25:26)
+    }
+
+    # The length-28 suffix has 1 + 2 * 28 + 28 * 27 = 813 possibilities.
+    rows <- rbind(c(1L, 3L, 2L, rep(1L, 26L)), c(2L, rep(1L, 28L)))
+    expect_identical(permuteRank(rows, v = 3L, freqs = c(29L, 1L, 1L)),
+                     813:814)
+
+    # The largest numeric rank and the first rank requiring bigz.
+    expect_identical(permuteRank(c(rep(2L, 52L), 1L), v = 2L,
+                                freqs = c(53L, 52L)), 2^53 - 1)
+    expect_identical(permuteRank(rep(2L, 53L), v = 2L, freqs = c(53L, 53L)),
+                     gmp::as.bigz(2L)^53L)
+})
+
 test_that("permuteRank produces correct results", {
     expect_equal(permuteRank(permuteGeneral(5, 3), v = 5),
                  1:(permuteCount(5, 3)))

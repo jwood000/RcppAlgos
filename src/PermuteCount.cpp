@@ -1,9 +1,9 @@
 #include "Permutations/BigPermuteCount.h"
-#include "CppConvert.h"
-#include <algorithm>  // std::min, std::max, std::sort
-#include <iterator>   // std::distance
-#include <numeric>    // std::accumulate, std::partial_sum, std::iota
-#include <limits>     // std::numeric_limits
+#include "CppConvert/Constants.h"
+#include <algorithm>
+#include <cstdint>
+#include <limits>
+#include <numeric>
 
 double NumPermsWithRep(const std::vector<int> &v) {
     mpz_class result;
@@ -21,16 +21,96 @@ double NumPermsNoRep(int n, int k) {
     return result;
 }
 
-// The algorithm below is credited to Randy Lai, author of arrangements
-// and iterpc. It is much faster than the original naive approach whereby
-// we create all combinations of the multiset, then subsequently count the
-// number of permutations of each of those combinations.
+namespace {
+
+    // Return maxCount + 1 to signal GMP dispatch. The largest multiplier
+    // in either recurrence is m, so every product fits through maxWidth.
+    constexpr std::uint64_t maxCount = Significand53Int;
+    constexpr int maxWidth =
+        std::numeric_limits<std::uint64_t>::max() / maxCount;
+
+    // Randy Lai's multiset recurrence (arrangements, iterpc), scaled to
+    // count words of each length directly instead of using factorials.
+    std::uint64_t MultisetPermRowNum64(int n, int m, std::int64_t omitted,
+                                       const std::vector<int> &Reps) {
+
+        // Start with the most frequent value to keep the insertion loops
+        // short. Relabeling the values does not change the count.
+        const int first = std::max_element(Reps.cbegin(), Reps.cend()) -
+                          Reps.cbegin();
+
+        // With two values, choose k positions for the rarer one.
+        if (n == 2) {
+            const int minK = std::max(0, m - Reps[first]);
+            const int maxK = std::min(m, Reps[1 - first]);
+
+            // Start with C(m, 0) = 1 and count it only if k = 0 is feasible.
+            // Each step needs C(m, k - 1), so we build up to minK using
+            // native integers. Calling nChooseK(m, minK) would use GMP and
+            // could return a double too large to convert to uint64_t.
+            std::uint64_t total = (minK == 0) ? 1 : 0;
+            std::uint64_t block = 1;
+
+            // We need each block to calculate the next one, even though
+            // we only start adding them to total when k reaches minK.
+            for (int k = 1; k <= maxK; ++k) {
+                block *= m - k + 1;
+                block /= k;
+
+                // The more frequent value can fill at least half the slots,
+                // so minK <= m / 2. The blocks grow up to minK. If a block
+                // we skip is already too large, so is the first one we add.
+                // Return maxCount + 1 to tell the caller to recount with GMP.
+                if (block > maxCount - total) return maxCount + 1;
+                if (k >= minK) total += block;
+            }
+
+            return total;
+        }
+
+        std::int64_t available = Reps[first];
+        std::vector<std::uint64_t> counts(m + 1);
+        std::fill_n(counts.begin(), std::min(m, Reps[first]) + 1, 1);
+
+        for (int i = 1; i < n; ++i) {
+            const int freq = i == first ? Reps[0] : Reps[i];
+
+            // At most 'omitted' of the available copies can be left out.
+            // Descend so each source still counts only the previous values.
+            const int minLen = std::max<std::int64_t>(0, available - omitted);
+            const int maxLen = std::min<std::int64_t>(m - 1, available);
+
+            for (int j = maxLen; j >= minLen; --j) {
+                const int myMax = std::min(m - j, freq);
+                std::uint64_t block = counts[j];
+
+                for (int k = 1; k <= myMax; ++k) {
+                    // Insert k identical copies in C(j + k, k) ways.
+                    block *= j + k;
+                    block /= k;
+
+                    // Every partial word can be extended to length m.
+                    // An excess here therefore guarantees GMP dispatch.
+                    if (block > maxCount - counts[j + k]) return maxCount + 1;
+                    counts[j + k] += block;
+                }
+            }
+
+            available += freq;
+        }
+
+        return counts[m];
+    }
+}
+
 double MultisetPermRowNum(int n, int m, const std::vector<int> &Reps) {
 
     if (n < 2 || m < 1)
         return 1.0;
 
-    const int sumFreqs = std::accumulate(Reps.cbegin(), Reps.cend(), 0);
+    const std::int64_t sumFreqs = std::accumulate(
+        Reps.cbegin(), Reps.cend(), std::int64_t(0)
+    );
 
     if (m == sumFreqs) {
         std::vector<int> freqs(sumFreqs);
@@ -44,69 +124,19 @@ double MultisetPermRowNum(int n, int m, const std::vector<int> &Reps) {
         return NumPermsWithRep(freqs);
     }
 
-    if (m > sumFreqs)
+    if (m > sumFreqs) {
         return 0.0;
-
-    const int n1 = n - 1;
-    const int maxFreq = *std::max_element(Reps.cbegin(), Reps.cend());
-    const int myMax = (m < maxFreq) ? (m + 1) : (maxFreq + 1);
-
-    // factorial(171)
-    // [1] Inf
-    // factorial(170)
-    // [1] 7.257416e+306
-    if (myMax > 170 || m > 170) {
-        mpz_class result;
-        MultisetPermRowNumGmp(result, n, m, Reps);
-
-        const double dblRes = cmp(result, Significand53) > 0 ?
-                              std::numeric_limits<double>::infinity() :
-                              result.get_d();
-
-        return dblRes;
     }
 
-    std::vector<int> seqR(m);
-    std::iota(seqR.begin(), seqR.end(), 1);
-    const double prodR = std::accumulate(seqR.cbegin(), seqR.cend(),
-                                         1.0, std::multiplies<double>());
-
-    // Create seqeunce from 1 to myMax, then add another
-    // 1 at the front... equivalent to c(1, 1:myMax)
-    std::vector<double> cumProd(myMax), resV(m + 1, 0.0);
-    std::iota(cumProd.begin(), cumProd.end(), 1);
-
-    cumProd.insert(cumProd.begin(), 1);
-    std::partial_sum(cumProd.begin(), cumProd.end(),
-                     cumProd.begin(), std::multiplies<double>());
-
-    int myMin = std::min(m, Reps[0]);
-
-    for (int i = 0; i <= myMin; ++i) {
-        resV[i] = prodR / cumProd[i];
+    if (m <= maxWidth) {
+        return MultisetPermRowNum64(n, m, sumFreqs - m, Reps);
     }
 
-    for (int i = 1; i < n1; ++i) {
-        for (int j = m; j > 0; --j) {
-            int myMin = std::min(j, Reps[i]);
-            double numPerms = 0;
+    mpz_class result;
+    MultisetPermRowNumGmp(result, n, m, Reps);
 
-            for (int k = 0; k <= myMin; ++k) {
-                numPerms += resV[j - k] / cumProd[k];
-            }
-
-            resV[j] = numPerms;
-        }
-    }
-
-    myMin = std::min(m, Reps[n1]);
-    double numPerms = 0.0;
-
-    for (int i = 0; i <= myMin; ++i) {
-        numPerms += resV[m - i] / cumProd[i];
-    }
-
-    return numPerms;
+    return cmp(result, Significand53) > 0 ?
+        std::numeric_limits<double>::infinity() : result.get_d();
 }
 
 std::vector<int> nonZeroVec(const std::vector<int> &v) {
