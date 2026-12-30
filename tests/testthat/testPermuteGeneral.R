@@ -87,6 +87,11 @@ test_that("partial multiset permutation counts stay exact", {
     expect_identical(permuteCount(3L, 34L, freqs = rep(34L, 3L)),
                      gmp::as.bigz(3L)^34L)
 
+    # The GMP factorial table ends at m! when a frequency exceeds m.
+    # Use only 1 and 3, or place a single 2 in any of the 58 positions.
+    expect_identical(permuteCount(3L, 58L, freqs = c(59L, 1L, 59L)),
+                     gmp::as.bigz(2L)^58L + 58L * gmp::as.bigz(2L)^57L)
+
     # Use the rarer value zero, one or two times across the width cutoff.
     for (m in 2048:2049) {
         expected <- 1L + m + (m * (m - 1L)) %/% 2L

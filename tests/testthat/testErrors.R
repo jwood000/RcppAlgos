@@ -14,6 +14,16 @@ test_that("empty logical inputs reach width validation safely", {
     }
 })
 
+test_that("multiset frequencies are checked before expansion", {
+    # Each entry fits in an int, but expanding their sum would take 8 GiB.
+    f <- c(.Machine$integer.max, 1L)
+    msg <- "The sum of freqs must be less than or equal to 2147483647"
+    expect_error(permuteCount(2L, 2L, freqs = f), msg)
+    expect_error(comboGeneral(2L, freqs = c(2^30, 2^30), upper = 1L), msg)
+    expect_error(permuteRank(1:2, v = 2L, freqs = f), msg)
+    expect_error(partitionsCount(1:2, 2L, freqs = f, target = 3L), msg)
+})
+
 test_that("empty number-theory inputs still validate thread requests", {
     for (fun in list(primeFactorize, divisorsRcpp, isPrimeRcpp)) {
         for (threads in list(0L, NA_integer_)) {

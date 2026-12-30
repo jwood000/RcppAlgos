@@ -6,9 +6,11 @@
 #include "Permutations/PermuteCount.h"
 #include "CppConvert.h"
 #include <algorithm> // std:: sort, std::minmax
-#include <numeric>   // std::iota
+#include <numeric>   // std::accumulate, std::iota
 #include <cmath>
+#include <cstdint>
 #include <exception>
+#include <limits>
 
 static gmp_randstate_t seed_state;
 static int seed_init = 0;
@@ -132,6 +134,18 @@ void SetFreqsAndM(std::vector<int> &Reps,
         } else {
             IsMult = true;
 
+            // The expanded length is used as an int for widths and indices.
+            // Check the total before allocating any of the expanded entries.
+            const std::int64_t sumFreqs = std::accumulate(
+                Reps.cbegin(), Reps.cend(), std::int64_t(0)
+            );
+
+            if (sumFreqs > std::numeric_limits<int>::max()) {
+                cpp11::stop("The sum of freqs must be less than or equal to %d",
+                            std::numeric_limits<int>::max());
+            }
+
+            freqs.reserve(sumFreqs);
             for (std::size_t i = 0; i < Reps.size(); ++i) {
                 for (int j = 0; j < Reps[i]; ++j) {
                     freqs.push_back(i);

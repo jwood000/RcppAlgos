@@ -1,5 +1,39 @@
 # Deferred Investigations
 
+## Constrained multiset setup can use inconsistent frequencies
+
+Confirmed on `1547ce94` and the frequency sizing build. Both
+`comboGeneral` and `permuteGeneral` return two ones here, although
+only one is available. Swapping the values and frequencies together
+gives the expected first row, 1 and 2.
+
+```r
+comboGeneral(c(2L, 1L), 2L, freqs = c(2L, 1L), lower = 1L, upper = 1L,
+             constraintFun = "sum", comparisonFun = ">=",
+             limitConstraints = 1L, keepResults = FALSE)
+```
+
+`SetFinalValues` in `src/SetUpUtils.cpp` sorts values and multiplicities
+together but only rebuilds the expanded indices after removing missing
+values. `SetStartZ` reads those indices for the first candidate. The
+same mismatch occurs with double inputs. The earlier [issue #12](https://github.com/jwood000/RcppAlgos/issues/12)
+concerned a difference between integer and double inputs.
+
+Separately, the length check follows indexed access to `Reps` during
+missing-value removal and sorting. A short nontrivial frequency vector
+could be accessed outside its bounds. This is a source inspection
+finding. No invalid access was attempted. Check the input length before
+reordering and build expanded indices from the final multiplicities.
+
+## Full multiset combination width at INT_MAX
+
+Source inspection on `1547ce94` found that `MultisetCombRowNum` in
+`src/ComboCount.cpp` forms `m + 1` as an int. With multiple values
+and m equal to the frequency total INT_MAX, the sum overflows even
+though there is exactly one full combination. Handle full selection
+before sizing the count vector when reviewing compressed count setup.
+The large allocation was not attempted.
+
 ## Fractional ranks for distinct and repeated combinations
 
 Status: Open, confirmed on December 14, 2026

@@ -1058,6 +1058,40 @@ directly over 12 alternating batches. Median reductions were 69.9%,
 alone took 162 → 45 ns. R setup accounts for most of a single count
 call, while ranking and lookup count many candidate suffixes per row.
 
+## Multiset frequency and GMP table sizes
+
+`SetFreqsAndM` checks the total S in `int64_t` before expanding any
+nontrivial multiset. Widths and indices use `int`, so S must be at most
+INT_MAX. The check applies to the supplied frequencies before any
+constrained filtering. In the partial permutation branch m < S, so
+m + 1 fits. The factorial table needs indices 0 through min(m, maxFreq).
+The previous extra slot would overflow an int when m and maxFreq were
+both INT_MAX − 1 and one more occurrence was available.
+
+The isolated R build passed 5,007 expectations across 23 files with
+no warnings and one existing multiset composition skip. The public
+checks in `testErrors.R` and a separate set of 24 oversized calls
+verified rejection before expansion. A C++11 harness checked the
+size expressions around INT_MAX without allocating the tables. It also
+called the GMP counter directly on 45 compressed multisets with total
+INT_MAX and widths from 1 to 2,049. A single rare value gives m + 1
+rows and two distinct singletons give 1 + 2m + m(m − 1).
+
+To measure setup cost, hold m = 2 and use `freqs = c(a, 1L)`. Every
+a ≥ 2 gives two combinations and three permutations. Median times per
+R call over 11 warmed batches on macOS arm64 with R 4.6.1 follow.
+
+| a | comboCount (µs) | permuteCount (µs) |
+| ---: | ---: | ---: |
+| 2 | 1.64 | 1.90 |
+| 1,000 | 2.02 | 2.27 |
+| 100,000 | 48.04 | 48.20 |
+| 1,000,000 | 677.42 | 701.43 |
+
+With the same inputs, direct C++ calls using compressed frequencies
+took about 61 ns for combinations and 3 ns for permutations throughout.
+The R timings include expansion. Both measurements use the sizing fix.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

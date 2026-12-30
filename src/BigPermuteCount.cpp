@@ -1,5 +1,6 @@
 #include "Permutations/BigPermuteCount.h"
 #include "cpp11/protect.hpp"
+#include <cstdint>
 #include <functional> // std::greater
 #include <algorithm>  // std::sort, std::max_element
 #include <iterator>   // std::distance
@@ -85,7 +86,9 @@ void NumPermsNoRepGmp(mpz_class &result, int n, int k) {
 void MultisetPermRowNumGmp(mpz_class &result, int n, int m,
                            const std::vector<int> &myReps) {
 
-    const int sumFreqs = std::accumulate(myReps.cbegin(), myReps.cend(), 0);
+    const std::int64_t sumFreqs = std::accumulate(
+        myReps.cbegin(), myReps.cend(), std::int64_t(0)
+    );
 
     if (n < 2 || m < 1) {
         result = 1;
@@ -103,7 +106,7 @@ void MultisetPermRowNumGmp(mpz_class &result, int n, int m,
         NumPermsWithRepGmp(result, freqs);
     } else {
         const int n1 = n - 1;
-        int maxFreq = *std::max_element(myReps.cbegin(), myReps.cend());
+        const int maxFreq = *std::max_element(myReps.cbegin(), myReps.cend());
 
         std::vector<int> seqR(m);
         std::iota(seqR.begin(), seqR.end(), 1);
@@ -114,13 +117,15 @@ void MultisetPermRowNumGmp(mpz_class &result, int n, int m,
             prodR *= seqR[i];
         }
 
+        // Here m < sumFreqs <= INT_MAX. The largest factorial accessed
+        // is min(m, maxFreq)!, including the final value's contribution.
         const std::size_t uR1 = m + 1;
-        const int myMax = (m < maxFreq) ? (m + 2) : (maxFreq + 2);
+        const int myMax = std::min(m, maxFreq) + 1;
 
         std::vector<mpz_class> cumProd(myMax);
         std::vector<mpz_class> resV(uR1, 0);
 
-        // Equivalent to c(1, 1:myMax)
+        // Include 0! for the case where no copies are taken.
         cumProd[0] = 1;
 
         for (int i = 1; i < myMax; ++i) {
