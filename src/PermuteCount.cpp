@@ -23,16 +23,33 @@ double NumPermsNoRep(int n, int k) {
 
 namespace {
 
-    // Return maxCount + 1 to signal GMP dispatch. The largest multiplier
-    // in either recurrence is m, so every product fits through maxWidth.
+    // Return std::numeric_limits<double>::infinity() to signal GMP dispatch.
     constexpr std::uint64_t maxCount = Significand53Int;
+
+    // Why do we require m <= maxWidth in MultisetPermRowNum64?
+    // We multiply before dividing by k, so the intermediate product
+    // must fit in std::uint64_t. In the general case we have
+    //
+    //    k <= myMax <= m - j
+    //    j + k <= m <= maxWidth
+    //
+    // With two values, the multiplier m - k + 1 is also at most m.
+    // In both loops, block starts at 1 or a stored count <= maxCount.
+    // After each division, we return early if adding block would exceed
+    // maxCount. Thus block <= maxCount before every multiplication, so
+    //
+    //    block * m <= maxCount * maxWidth <= UINT64_MAX
     constexpr int maxWidth =
         std::numeric_limits<std::uint64_t>::max() / maxCount;
 
     // Randy Lai's multiset recurrence (arrangements, iterpc), scaled to
     // count words of each length directly instead of using factorials.
-    std::uint64_t MultisetPermRowNum64(int n, int m, std::int64_t omitted,
-                                       const std::vector<int> &Reps) {
+    //
+    // Note, the 64 suffix refers to the integer arithmetic used throughout
+    // the recurrence. We return double so that we can signal GMP dispatch
+    // with infinity. Every finite result is exactly representable as a double.
+    double MultisetPermRowNum64(int n, int m, std::int64_t omitted,
+                                const std::vector<int> &Reps) {
 
         // Start with the most frequent value to keep the insertion loops
         // short. Relabeling the values does not change the count.
@@ -60,12 +77,14 @@ namespace {
                 // The more frequent value can fill at least half the slots,
                 // so minK <= m / 2. The blocks grow up to minK. If a block
                 // we skip is already too large, so is the first one we add.
-                // Return maxCount + 1 to tell the caller to recount with GMP.
-                if (block > maxCount - total) return maxCount + 1;
+                if (block > maxCount - total) {
+                    return std::numeric_limits<double>::infinity();
+                }
+
                 if (k >= minK) total += block;
             }
 
-            return total;
+            return static_cast<double>(total);
         }
 
         std::int64_t available = Reps[first];
@@ -86,12 +105,15 @@ namespace {
 
                 for (int k = 1; k <= myMax; ++k) {
                     // Insert k identical copies in C(j + k, k) ways.
-                    block *= j + k;
+                    block *= (j + k);
                     block /= k;
 
                     // Every partial word can be extended to length m.
                     // An excess here therefore guarantees GMP dispatch.
-                    if (block > maxCount - counts[j + k]) return maxCount + 1;
+                    if (block > maxCount - counts[j + k]) {
+                        return std::numeric_limits<double>::infinity();
+                    }
+
                     counts[j + k] += block;
                 }
             }
@@ -99,14 +121,15 @@ namespace {
             available += freq;
         }
 
-        return counts[m];
+        return static_cast<double>(counts[m]);
     }
 }
 
 double MultisetPermRowNum(int n, int m, const std::vector<int> &Reps) {
 
-    if (n < 2 || m < 1)
+    if (n < 2 || m < 1) {
         return 1.0;
+    }
 
     const std::int64_t sumFreqs = std::accumulate(
         Reps.cbegin(), Reps.cend(), std::int64_t(0)
