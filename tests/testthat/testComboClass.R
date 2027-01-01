@@ -118,6 +118,31 @@ test_that("partial permutations retain unused positions after exhaustion", {
     }
 })
 
+test_that("batches with a result column keep positions across equal values", {
+    v <- c(1L, 2L, 3L, 1L)
+    check <- function(iter, last, following, ...) {
+        it <- iter(v, 2L, constraintFun = "sum", ...)
+        # The first block ends with positions (1, 4), both containing 1.
+        expect_identical(it@nextNIter(last)[last, ], c(1L, 1L, 2L))
+        expect_identical(it@nextIter(), following)
+        expect_identical(it@prevNIter(2L),
+                         rbind(c(1L, 1L, 2L), c(1L, 3L, 4L)))
+    }
+
+    f <- c(2L, 1L, 1L, 1L)
+    check(comboIter, 3L, c(2L, 3L, 5L))
+    check(comboIter, 4L, c(2L, 2L, 4L), repetition = TRUE)
+    check(comboIter, 4L, c(2L, 3L, 5L), freqs = f)
+    check(permuteIter, 3L, c(2L, 1L, 3L))
+    check(permuteIter, 4L, c(2L, 1L, 3L), repetition = TRUE)
+    check(permuteIter, 4L, c(2L, 1L, 3L), freqs = f)
+
+    it <- permuteIter(c(1, 2, 3, 2), 2L, freqs = f, constraintFun = "sum")
+    it@nextRemaining()
+    expect_identical(it@prevNIter(3L),
+                     rbind(c(2, 3, 5), c(2, 2, 4), c(2, 1, 3)))
+})
+
 test_that("single-row list batches keep their matrix dimensions", {
     it <- comboIter(1:4, 2L, FUN = as.list, FUN.VALUE = vector("list", 2L))
     first <- matrix(list(1L, 2L), 1L, 2L)

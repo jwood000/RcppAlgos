@@ -12,7 +12,8 @@ void PermuteResMain(T* mat, const std::vector<T> &v, const funcPtr<T> myFun,
                     int nThreads) {
 
     if (Parallel) {
-        RcppParallel::RMatrix<T> parMat(mat, nRows, m);
+        const std::size_t nCols = static_cast<std::size_t>(m) + 1;
+        RcppParallel::RMatrix<T> parMat(mat, nRows, nCols);
 
         const int stepSize = nRows / nThreads;
         int nextStep = stepSize;
@@ -41,6 +42,7 @@ void PermuteResMain(T* mat, const std::vector<T> &v, const funcPtr<T> myFun,
         });
 
         batch.finish();
+        z.swap(zs.back());
     } else {
         PermuteResStd(mat, v, z, n, m, nRows, IsMult, IsRep, freqs, myFun);
     }

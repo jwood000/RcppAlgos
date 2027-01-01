@@ -1,5 +1,20 @@
 context("testing comboGeneral and permuteGeneral results")
 
+test_that("one full permutation with a result column stays on the requested row", {
+    check <- function(v, freqs, first, last, total) {
+        expect_identical(permuteGeneral(v, 3L, freqs = freqs, upper = 1L,
+                                        constraintFun = "sum"), first)
+        it <- permuteIter(v, 3L, freqs = freqs, constraintFun = "sum")
+        expect_identical(it@nextNIter(1L), first)
+        it[[total - 1L]]
+        expect_identical(it@nextNIter(1L), last)
+        expect_identical(it@currIter(), last[1L, ])
+    }
+
+    check(1:3, NULL, rbind(c(1L, 2L, 3L, 6L)), rbind(c(3L, 2L, 1L, 6L)), 6L)
+    check(1:2, c(2L, 1L), rbind(c(1L, 1L, 2L, 4L)), rbind(c(2L, 1L, 1L, 4L)), 3L)
+})
+
 test_that("comboGeneral produces correct results with constraintFun only", {
 
     set.seed(13)

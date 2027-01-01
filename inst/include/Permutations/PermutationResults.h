@@ -3,7 +3,6 @@
 #include "Permutations/NextPermSectionRep.h"
 #include "Constraints/UserConstraintFuns.h"
 #include "Permutations/NextPermutation.h"
-#include <memory>
 #include "RMatrix.h"
 
 template <typename T>

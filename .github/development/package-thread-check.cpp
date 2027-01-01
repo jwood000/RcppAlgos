@@ -262,6 +262,8 @@ template <typename T>
 void ComboResPar(RcppParallel::RMatrix<T>& mat, const std::vector<T>& v,
     std::vector<int>& z, int n, int m, int begin, int end,
     const std::vector<int>& freqs, int, bool mult, bool rep) {
+    PackageThreadFaults::Check(mat.ncol() == static_cast<std::size_t>(m) + 1,
+                               "missing result column");
     ComboParallel(mat, v, z, n, m, begin, end, freqs, mult, rep);
 }
 template <typename T, typename... Args> void PermuteResPar(RcppParallel::RMatrix<T>& mat, Args&&... args) {
@@ -307,13 +309,13 @@ void ParallelGlue(RcppParallel::RMatrix<T>& mat, const std::vector<T>& v,
     LauncherStandins::Matrix(mat, begin, end);
 }
 template <typename T>
-void ParallelGlue(RcppParallel::RMatrix<T>& mat, const std::vector<int>& idx,
+void ParallelGlue(RcppParallel::RMatrix<T>& mat, const std::vector<int>& starts,
     const std::vector<int>& lengths, const std::vector<T>& v,
-    const std::vector<int>& next, const std::vector<double>& sample,
+    const std::vector<double>& sample,
     const std::vector<mpz_class>& big, std::vector<int> z,
     int, int begin, int end, bool, bool) {
-    LauncherStandins::Touch(idx); LauncherStandins::Touch(lengths); LauncherStandins::Touch(v);
-    LauncherStandins::Touch(next); LauncherStandins::Touch(sample); LauncherStandins::Touch(big);
+    LauncherStandins::Touch(starts); LauncherStandins::Touch(lengths); LauncherStandins::Touch(v);
+    LauncherStandins::Touch(sample); LauncherStandins::Touch(big);
     LauncherStandins::Matrix(mat, begin, end, &z);
 }
 template <typename T>
@@ -390,7 +392,8 @@ int THREADS = 3;
 bool HasPreparation(int fixture) { return (fixture >= 3 && fixture <= 9) || fixture >= 14; }
 int Variants(int fixture) { return fixture == 2 ? 3 : 2; }
 void Invoke(int fixture, int variant) {
-    std::vector<int> matrix(ROWS * 2, 0), v{1, 2}, reps{1, 1}, z(2, 0);
+    const int cols = (fixture == 5 || fixture == 6) ? 3 : 2;
+    std::vector<int> matrix(ROWS * cols, 0), v{1, 2}, reps{1, 1}, z(2, 0);
     std::vector<double> sample{0, 1}; std::vector<mpz_class> big{0, 1};
     mpz_class lowerMpz = 0;
     const bool isGmp = variant != 0;
@@ -458,7 +461,7 @@ void Invoke(int fixture, int variant) {
             tail[i - prefix]) == i + 1, "rank chunk capture changed");
         return;
     }
-    case 14: Launcher14::PureOutputMain(matrix.data(), reps, reps, v, reps, sample,
+    case 14: Launcher14::PureOutputMain(matrix.data(), reps, reps, v, sample,
         big, z, 2, ROWS, THREADS, true, lowerMpz, 0, false, isGmp); break;
     case 15: Launcher15::GroupsMain(matrix.data(), nullptr, 0, 0, 0, GroupFinalTouch,
         v, z, sample, big, lowerMpz, 0, 2, ROWS, THREADS, false, true, true,

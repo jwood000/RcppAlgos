@@ -1,32 +1,25 @@
 #include "Permutations/PermutationResults.h"
 
+// Both loops leave the last row for a separate write. A one-row range
+// skips both loops and never asks for a successor.
+// Full permutations reuse the first aggregate up to that last row.
+// Floating-point rounding can depend on the order of the values.
 template <typename T>
 void PermuteResDistinct(T* mat, const std::vector<T> &v,
                         std::vector<int> &z, std::size_t n, std::size_t m,
                         std::size_t nRows, const funcPtr<T> myFun) {
 
     std::vector<T> vPass(m);
-    auto arrPerm = std::make_unique<int[]>(n);
+    int* const arrPerm = z.data();
 
-    for (std::size_t i = 0; i < n; ++i) {
-        arrPerm[i] = z[i];
-    }
-
-    if (m == n) {
-        // Since we are getting all permutations of v, we know that
-        // the result of myFun on v will remain the same for the 5
-        // functions defined in ConstraintsUtils.h (i.e. order does
-        // not matter for min, max, prod, mean, & sum).
+    if (m == n && nRows > 1) {
         for (std::size_t j = 0; j < m; ++j) {
             vPass[j] = v[arrPerm[j]];
-            mat[nRows * j] = vPass[j];
         }
 
         const auto myRes = myFun(vPass, m);
-        mat[nRows * m] = myRes;
-        nextFullPerm(arrPerm.get(), n - 1);
 
-        for (std::size_t count = 1, numR1 = nRows - 1,
+        for (std::size_t count = 0, numR1 = nRows - 1,
              maxInd = n - 1; count < numR1; ++count) {
 
             for (std::size_t j = 0; j < m; ++j) {
@@ -34,7 +27,7 @@ void PermuteResDistinct(T* mat, const std::vector<T> &v,
             }
 
             mat[count + nRows * m] = myRes;
-            nextFullPerm(arrPerm.get(), maxInd);
+            nextFullPerm(arrPerm, maxInd);
         }
     } else {
         for (std::size_t count = 0, numR1 = nRows - 1, lastCol = m - 1,
@@ -46,7 +39,7 @@ void PermuteResDistinct(T* mat, const std::vector<T> &v,
             }
 
             mat[count + nRows * m] = myFun(vPass, m);
-            nextPartialPerm(arrPerm.get(), lastCol, maxInd);
+            nextPartialPerm(arrPerm, lastCol, maxInd);
         }
     }
 
@@ -66,27 +59,16 @@ void PermuteResDistinct(RcppParallel::RMatrix<T> &mat,
                         std::size_t nRows, const funcPtr<T> myFun) {
 
     std::vector<T> vPass(m);
-    auto arrPerm = std::make_unique<int[]>(n);
+    int* const arrPerm = z.data();
 
-    for (std::size_t i = 0; i < n; ++i) {
-        arrPerm[i] = z[i];
-    }
-
-    if (m == n) {
-        // Since we are getting all permutations of v, we know that
-        // the result of myFun on v will remain the same for the 5
-        // functions defined in ConstraintsUtils.h (i.e. order does
-        // not matter for min, max, prod, mean, & sum).
+    if (m == n && strt + 1 < nRows) {
         for (std::size_t j = 0; j < m; ++j) {
             vPass[j] = v[arrPerm[j]];
-            mat(strt, j) = vPass[j];
         }
 
         const auto myRes = myFun(vPass, m);
-        mat(strt, m) = myRes;
-        nextFullPerm(arrPerm.get(), n - 1);
 
-        for (std::size_t count = strt + 1, numR1 = nRows - 1,
+        for (std::size_t count = strt, numR1 = nRows - 1,
              maxInd = n - 1; count < numR1; ++count) {
 
             for (std::size_t j = 0; j < m; ++j) {
@@ -94,7 +76,7 @@ void PermuteResDistinct(RcppParallel::RMatrix<T> &mat,
             }
 
             mat(count, m) = myRes;
-            nextFullPerm(arrPerm.get(), maxInd);
+            nextFullPerm(arrPerm, maxInd);
         }
     } else {
         for (std::size_t count = strt, numR1 = nRows - 1, lastCol = m - 1,
@@ -106,7 +88,7 @@ void PermuteResDistinct(RcppParallel::RMatrix<T> &mat,
             }
 
             mat(count, m) = myFun(vPass, m);
-            nextPartialPerm(arrPerm.get(), lastCol, maxInd);
+            nextPartialPerm(arrPerm, lastCol, maxInd);
         }
     }
 
@@ -136,14 +118,7 @@ void PermuteResRep(T* mat, const std::vector<T> &v,
 
         mat[count + nRows * m] = myFun(vPass, m);
 
-        for (int i = lastCol; i >= 0; --i) {
-            if (z[i] != static_cast<int>(maxInd)) {
-                ++z[i];
-                break;
-            } else {
-                z[i] = 0;
-            }
-        }
+        if (count + 1 < nRows) NextSecRep(z, maxInd, lastCol);
     }
 }
 
@@ -166,14 +141,7 @@ void PermuteResRep(RcppParallel::RMatrix<T> &mat,
 
         mat(count, m) = myFun(vPass, m);
 
-        for (int i = lastCol; i >= 0; --i) {
-            if (z[i] != static_cast<int>(maxInd)) {
-                ++z[i];
-                break;
-            } else {
-                z[i] = 0;
-            }
-        }
+        if (count + 1 < nRows) NextSecRep(z, maxInd, lastCol);
     }
 }
 
@@ -184,28 +152,17 @@ void MultisetPermRes(T* mat, const std::vector<T> &v,
                      const funcPtr<T> myFun) {
 
     const std::size_t lenFreqs = freqs.size();
-    auto arrPerm = std::make_unique<int[]>(lenFreqs);
     std::vector<T> vPass(m);
+    int* const arrPerm = z.data();
 
-    for (std::size_t j = 0; j < lenFreqs; ++j) {
-        arrPerm[j] = z[j];
-    }
-
-    if (m == lenFreqs) {
-        // Since we are getting all permutations of v, we know that
-        // the result of myFun on v will remain the same for the 5
-        // functions defined in ConstraintsUtils.h (i.e. order does
-        // not matter for min, max, prod, mean, & sum).
+    if (m == lenFreqs && nRows > 1) {
         for (std::size_t j = 0; j < m; ++j) {
             vPass[j] = v[arrPerm[j]];
-            mat[j * nRows] = vPass[j];
         }
 
         const auto myRes = myFun(vPass, m);
-        mat[m * nRows] = myRes;
-        nextFullPerm(arrPerm.get(), lenFreqs - 1);
 
-        for (std::size_t count = 1, numR1 = nRows - 1,
+        for (std::size_t count = 0, numR1 = nRows - 1,
              maxInd = lenFreqs - 1; count < numR1; ++count) {
 
             for (std::size_t j = 0; j < m; ++j) {
@@ -213,7 +170,7 @@ void MultisetPermRes(T* mat, const std::vector<T> &v,
             }
 
             mat[count + m * nRows] = myRes;
-            nextFullPerm(arrPerm.get(), maxInd);
+            nextFullPerm(arrPerm, maxInd);
         }
     } else {
         for (std::size_t count = 0, numR1 = nRows - 1, lastCol = m - 1,
@@ -225,7 +182,7 @@ void MultisetPermRes(T* mat, const std::vector<T> &v,
             }
 
             mat[count + m * nRows] = myFun(vPass, m);
-            nextPartialPerm(arrPerm.get(), lastCol, maxInd);
+            nextPartialPerm(arrPerm, lastCol, maxInd);
         }
     }
 
@@ -245,28 +202,17 @@ void MultisetPermRes(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
                      const std::vector<int> &freqs, const funcPtr<T> myFun) {
 
     const std::size_t lenFreqs = freqs.size();
-    auto arrPerm = std::make_unique<int[]>(lenFreqs);
     std::vector<T> vPass(m);
+    int* const arrPerm = z.data();
 
-    for (std::size_t j = 0; j < lenFreqs; ++j) {
-        arrPerm[j] = z[j];
-    }
-
-    if (m == lenFreqs) {
-        // Since we are getting all permutations of v, we know that
-        // the result of myFun on v will remain the same for the 5
-        // functions defined in ConstraintsUtils.h (i.e. order does
-        // not matter for min, max, prod, mean, & sum).
+    if (m == lenFreqs && strt + 1 < nRows) {
         for (std::size_t j = 0; j < m; ++j) {
             vPass[j] = v[arrPerm[j]];
-            mat(strt, j) = vPass[j];
         }
 
         const auto myRes = myFun(vPass, m);
-        mat(strt, m) = myRes;
-        nextFullPerm(arrPerm.get(), lenFreqs - 1);
 
-        for (std::size_t count = strt + 1, numR1 = nRows - 1,
+        for (std::size_t count = strt, numR1 = nRows - 1,
              maxInd = lenFreqs - 1; count < numR1; ++count) {
 
             for (std::size_t j = 0; j < m; ++j) {
@@ -274,7 +220,7 @@ void MultisetPermRes(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
             }
 
             mat(count, m) = myRes;
-            nextFullPerm(arrPerm.get(), maxInd);
+            nextFullPerm(arrPerm, maxInd);
         }
     } else {
         for (std::size_t count = strt, numR1 = nRows - 1, lastCol = m - 1,
@@ -286,7 +232,7 @@ void MultisetPermRes(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
             }
 
             mat(count, m) = myFun(vPass, m);
-            nextPartialPerm(arrPerm.get(), lastCol, maxInd);
+            nextPartialPerm(arrPerm, lastCol, maxInd);
         }
     }
 

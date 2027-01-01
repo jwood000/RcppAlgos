@@ -11,6 +11,23 @@ test_that("uneven parallel batches keep the final worker's position", {
     expect_identical(it@summary()$currentIndex, total)
 })
 
+test_that("parallel batches with a result column retain the last range", {
+    v <- c(1:99, 1L)
+    it <- comboIter(v, 20L, constraintFun = "sum", nThreads = 2L)
+    it[[comboCount(v, 20L) - 20002L]]
+    it@nextNIter(20001L)
+    last <- v[81:100]
+    expect_identical(it@nextIter(), c(last, sum(last)))
+
+    v <- c(1:142, 1L)
+    it <- permuteIter(v, 2L, repetition = TRUE, constraintFun = "sum",
+                      nThreads = 2L)
+    # Rank 20,020 ends the 140th block of 143 pairs.
+    it[[17L]]
+    expect_identical(it@nextNIter(20003L)[20003L, ], c(140L, 1L, 141L))
+    expect_identical(it@nextIter(), c(141L, 1L, 142L))
+})
+
 test_that("check parallel iterators", {
 
     check_iterators = function(a, b, parallel_limit = 20000L) {

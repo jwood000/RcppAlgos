@@ -333,15 +333,54 @@ of the final row. See the [batch position checks](testing.md#iterator-positions-
 The callback path already restores its position by rank. A GitHub issue
 search found no matching report.
 
-Two other paths still use `zUpdateIndex`. With `v <- c(1L, 2L, 3L, 1L)`,
-these forward-only checks reproduced the problem on `16872942`.
+With `v <- c(1L, 2L, 3L, 1L)`, two other forward-only checks reproduced
+the problem on `16872942`.
 
 * For `comboIter(v, 2L, constraintFun = "sum")`, `nextNIter(3L)` followed
-  by `nextIter()` returns `1 2 3` where row four is `2 3 5`. Check
-  `src/ComboResClass.cpp` separately because filtering can skip source rows.
+  by `nextIter()` returned `1 2 3` where row four is `2 3 5`. The
+  [ComboRes patch](testing.md#combores-batch-positions) retains the
+  writer's indices, including when filtering skips source rows.
 * For `comboGroupsIter(v, 2L)`, `nextNIter(1L)` followed by `nextIter()`
   repeats `1 2 3 1` where row two is `1 3 2 1`. Check the grouping state
   in `ComboGroupsClass::GeneralReturn` in `src/ComboGroupsClass.cpp`.
+
+## Follow-ups from the ComboRes position checks
+
+These cases reproduced on `3486b597` independently of the batch fix.
+The GitHub issue search found no matching report.
+
+* **All-one frequencies.** For `permuteIter(1:3, 1L, freqs = rep(1L, 3L),
+  constraintFun = "sum")`, requesting two rows then one reports exhaustion
+  before row three. `ExpandFreqs` in `src/SetUpUtils.cpp` stores ones for
+  this distinct input. `nextPermPartial` in `src/NextCombinatorics.cpp`
+  interprets a nonempty vector as expanded indices. At larger widths it
+  can miss the last candidate during a filtered search. This latter risk
+  follows from inspection. Check termination before testing those cases.
+* **Filtered position summaries.** For `comboIter(c(-3L, -2L, 1L, 1L, 2L),
+  2L, constraintFun = "prod", comparisonFun = "<", limitConstraints = 0L)`,
+  `nextNIter(100L)` returns six matches but `summary()$currentIndex` is
+  -83. `src/CnstrntsSpecialClass.cpp` subtracts the original request
+  from a capped index. It also reads `dblIndex` for GMP counts. The same
+  filter on `permuteIter(c(-1L, rep(1L, 27L), 2L), 16L, ...)` reports
+  zero after two matches.
+* **Input order with repetition.** With the same product filter and
+  `repetition = TRUE`, `comboIter` returns two matches for
+  `c(-3L, -2L, 1L, 1L)` and four for `c(-3L, 1L, -2L, 1L)` at width two.
+  `SetFinalValues` in `src/SetUpUtils.cpp` calls `std::unique` before
+  sorting, so only adjacent duplicates disappear. Clarify whether to
+  keep or collapse equal values consistently.
+* **Full permutation aggregates.** With `v <- c(1e16, -1e16, 1)` and
+  `constraintFun = "sum"`, the second permutation has sum 1 in a
+  three-row batch and 0 when evaluated by the second `nextIter()`.
+  `src/PermuteResults.cpp` caches the first aggregate for middle rows
+  in each batch or worker range. With `constraintFun = "prod"`, the
+  first row's intermediate product can overflow or underflow even when
+  the exact final product is representable. For `v <- 2^c(600, 500, -500)`,
+  row two of `permuteIter(v, 3L, constraintFun = "prod")@nextNIter(3L)`
+  reports `Inf`. Two successive `nextIter()` calls on a fresh iterator
+  give `2^600` for the same row. Negating all three exponents gives
+  `0` versus `2^-600`. Check agreement across individual rows, batch
+  boundaries and thread counts for distinct and multiset permutations.
 
 ## GMP iterator lookups can pass an uninitialized native rank
 

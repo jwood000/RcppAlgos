@@ -113,6 +113,12 @@ SEXP ComboRes::MatrixReturn(int nRows) {
     SetThreads(LocalPar, maxThreads, nRows,
                myType, nThreads, sexpNThreads, limit);
 
+    // ComboRes writers retain the final indices, including any unused
+    // permutation positions. Special constraints stop on the requested
+    // match or exhaust the iterator.
+    //
+    // Partitions also call MatrixReturn(), but restore their own state
+    // in Partitions::nextNumIters().
     return GetConstraints(
         part, compVec, freqs, myReps, vNum, vInt, tarVals, tarIntVals, z,
         mainFun, funTest, funDbl, dblTemp, mpzTemp, userNum, ctype, myType,
@@ -243,12 +249,6 @@ SEXP ComboRes::nextNumIters(SEXP RNum) {
         cpp11::sexp res = MatrixReturn(nRows);
         increment(IsGmp, mpzIndex, dblIndex, numIncrement);
 
-        // Since this is called with constraints as well, the
-        // requested number of results may not materialize thus
-        // Rf_nrows(res) may not equal nRows
-        nRows = Rf_nrows(res);
-        if (nRows > 0) zUpdateIndex(vNum, vInt, z, sexpVec, res, width, nRows);
-        if (!IsComb) TopOffPerm(z, myReps, n, width, IsRep, IsMult);
         return res;
     } else if (CheckEqInd(IsGmp, mpzIndex, dblIndex,
                           cnstrtCountMpz, cnstrtCount)) {
@@ -318,11 +318,6 @@ SEXP ComboRes::nextGather() {
             dblIndex = cnstrtCount + 1;
         }
 
-        // Since this is also called with constraints, the requested number of
-        // results may not materialize thus Rf_nrows(res) may not equal nRows
-        nRows = Rf_nrows(res);
-        if (nRows > 0) zUpdateIndex(vNum, vInt, z, sexpVec, res, width, nRows);
-        if (!IsComb) TopOffPerm(z, myReps, n, width, IsRep, IsMult);
         return res;
     } else {
         return R_NilValue;

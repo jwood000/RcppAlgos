@@ -1355,6 +1355,79 @@ in either direction. For combinations, the single row loop also improved
 standalone `comboGeneral(40, 6, lower = 17, upper = 30017)` by 21–23%
 across both runs.
 
+## ComboRes batch positions
+
+On `3486b597`, the third row of `comboIter(c(1L, 2L, 3L, 1L), 2L,
+constraintFun = "sum")` used positions (1, 4). Looking up the two ones
+after `nextNIter(3L)` lost the second position. The next row must be
+`2 3 5`. For a filtered example, take pairs from `c(-3L, -2L, 1L, 1L, 2L)`
+with product below zero. After skipping the first candidate and returning
+two identical pairs, the next pair must be `-3 2`.
+
+The combination writers increment the last index after each row. At the
+batch boundary they undo that increment before changing the prefix.
+Permutation writers keep the entire index vector, including the sorted
+unused suffix. Full permutations now use the common last-row write even
+for a single row. Previously `permuteGeneral(1:3, 3L, upper = 1L,
+constraintFun = "sum")` returned the second permutation. At the final rank
+there was no successor to request. Parallel batches take the last range's
+indices after all workers join.
+
+For negative products, `CnstrntSpcWorker` already stops on the requested
+match. An incomplete batch exhausts the forward-only iterator. The number
+of matches cannot tell us how many candidates were examined.
+
+Run `testComboClass.R`, `testCombPermResults.R`, `testConstraintsClass.R`
+and `testParallelIterators.R`. A clean isolated build passed 5,918
+expectations across 30 files, including 42 new expectations. There were
+no warnings and one existing skip for multiset compositions.
+
+Independent R checks enumerated position tuples with `expand.grid()` before
+applying values and filters. For filtered repetition, the reference used
+the three positions remaining after setup collapsed adjacent duplicates.
+Both the normal build and a temporary build
+passed 5,865 comparisons without filtering and 4,044 with filtering.
+The temporary build compared the entire unfiltered index vector against
+unranking after each batch. Both builds passed 12 uneven two-thread cases
+with native and GMP ranks and 20 single-permutation cases across all five
+functions. Lowering the parallel cutoff for two-row requests in the
+temporary build exercised one-row workers for distinct and multiset
+permutations. The native launcher fixture also passed the six two-worker
+success cases for result matrices and Cartesian products. Compiling the
+fixture required removing an obsolete argument from its Cartesian call
+and stand-in after the switch to per-pool offsets.
+
+### Result-column timings
+
+Use the [batch timing procedure](#batch-timings) with `constraintFun = "sum"`
+and distinct input values. Check all returned rows and continuation before
+timing. The table gives median microseconds per call across six alternating
+process pairs on Apple silicon. Each process used seven timed runs.
+
+| Call | Rows per call | Calls per run | `3486b597` | Retained indices |
+|---|---:|---:|---:|---:|
+| `comboIter(40, 4)` | 10 | 400 | 1.07 | 1.00 |
+| `permuteIter(40, 4)` | 10 | 400 | 1.45 | 1.07 |
+| `permuteIter(1000, 3)` | 10 | 35 | 135.68 | 3.29 |
+| `comboIter(40, 6)` | 30,001 | 8 | 155.37 | 157.62 |
+| `comboIter(40, 5, repetition = TRUE)` | 30,001 | 8 | 128.31 | 128.75 |
+| `comboIter(20, 8, freqs = rep(3L, 20))` | 30,001 | 8 | 212.31 | 209.18 |
+| `permuteIter(40, 5)` | 30,001 | 8 | 311.94 | 313.57 |
+| `permuteIter(10, 10)` | 30,001 | 8 | 195.68 | 194.00 |
+| `comboIter(40, 6, nThreads = 2)` | 30,001 | 8 | 113.52 | 113.76 |
+| `permuteIter(40, 5, nThreads = 2)` | 30,001 | 8 | 192.51 | 191.00 |
+| `comboGeneral(20, 10)` | 184,756 | 3 | 1,948.48 | 1,784.64 |
+
+Retaining the unused indices saves the most work for short permutation
+batches from large inputs. Flattening the combination loops initially
+cost 3–7% on large serial batches, so the patch keeps the original loops.
+Handling the first full permutation inside the loop removed a slowdown
+at width ten. In a separate run of 24 batches of 30,001 full multiset
+permutations with six values repeated twice, the median rose from
+283.06 to 293.54 microseconds. See the
+[separate findings](DEFERRED_ISSUES.md#follow-ups-from-the-combores-position-checks)
+for remaining differences in setup, summaries and floating-point arithmetic.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

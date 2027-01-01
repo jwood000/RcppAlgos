@@ -1,5 +1,21 @@
 context("testing ConstraintsClass")
 
+test_that("filtered batches resume after the last matching position", {
+    # (-3, -2) fails. The next two candidates both give (-3, 1).
+    for (iter in list(comboIter, permuteIter)) {
+        for (keep in c(FALSE, TRUE)) {
+            it <- iter(c(-3L, -2L, 1L, 1L, 2L), 2L, constraintFun = "prod",
+                       comparisonFun = "<", limitConstraints = 0L,
+                       keepResults = keep)
+            first <- c(-3L, 1L, if (keep) -3L)
+            third <- c(-3L, 2L, if (keep) -6L)
+            expect_identical(it@nextNIter(2L), unname(rbind(first, first)))
+            expect_identical(it@currIter(), first)
+            expect_identical(it@nextIter(), third)
+        }
+    }
+})
+
 test_that("negative product iterators restart with sorted multiplicities", {
     # A negative value makes the product constraint traverse candidate rows.
     args <- list(c(2L, -1L), 2L, freqs = c(2L, 1L), constraintFun = "prod",

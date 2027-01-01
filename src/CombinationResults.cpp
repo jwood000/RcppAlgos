@@ -1,5 +1,7 @@
 #include "Combinations/CombinationResults.h"
 
+// Each inner loop increments the last index after writing a row. Undo
+// the final increment so z stays on the last row of the batch.
 template <typename T>
 void ComboResDistinct(T* mat, const std::vector<T> &v,
                       std::vector<int> &z, std::size_t n, std::size_t m,
@@ -21,6 +23,11 @@ void ComboResDistinct(T* mat, const std::vector<T> &v,
             }
 
             mat[count + nRows * m] = myFun(vPass, m);
+        }
+
+        if (count == nRows) {
+            --z[m1];
+            return;
         }
 
         nextCombSec(z, m1, nMinusM);
@@ -51,6 +58,11 @@ void ComboResDistinct(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
             mat(count, m) = myFun(vPass, m);
         }
 
+        if (count == nRows) {
+            --z[m1];
+            return;
+        }
+
         nextCombSec(z, m1, nMinusM);
     }
 }
@@ -78,6 +90,11 @@ void ComboResRep(T* mat, const std::vector<T> &v,
             mat[count + nRows * m] = myFun(vPass, m);
         }
 
+        if (count == nRows) {
+            --z[m1];
+            return;
+        }
+
         nextCombSecRep(z, m1, n1);
     }
 }
@@ -103,6 +120,11 @@ void ComboResRep(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
             }
 
             mat(count, m) = myFun(vPass, m);
+        }
+
+        if (count == nRows) {
+            --z[m1];
+            return;
         }
 
         nextCombSecRep(z, m1, n1);
@@ -143,6 +165,11 @@ void MultisetComboResult(T* mat, const std::vector<T> &v,
             mat[count + nRows * m] = myFun(vPass, m);
         }
 
+        if (count == nRows) {
+            --z[m1];
+            return;
+        }
+
         nextCombSecMulti(freqs, zIndex, z, m1, pentExtreme);
     }
 }
@@ -180,6 +207,11 @@ void MultisetComboResult(RcppParallel::RMatrix<T> &mat,
             }
 
             mat(count, m) = myFun(vPass, m);
+        }
+
+        if (count == nRows) {
+            --z[m1];
+            return;
         }
 
         nextCombSecMulti(freqs, zIndex, z, m1, pentExtreme);
