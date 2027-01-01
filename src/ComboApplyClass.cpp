@@ -85,7 +85,10 @@ ComboApply::ComboApply(
     SEXP RstdFun, SEXP Rrho, SEXP R_RFunVal
 ) : Combo(Rv, Rm, RcompRows, bVec, Rreps, Rfreqs, RvInt, RvNum, typePass,
           RmaxThreads, RnumThreads, Rparallel), rho(Rrho), stdFun(RstdFun),
-          RFunVal(R_RFunVal) {}
+          RFunVal(R_RFunVal) {
+    // Validate here because single positions call FUN without allocating a batch.
+    if (!Rf_isNull(RFunVal)) ApplyValueLength(RFunVal);
+}
 
 void ComboApply::startOver() {
     Combo::startOver();

@@ -1164,6 +1164,42 @@ and one existing multiset composition skip. An independent R check compared
 176 small results against `combn()` and filtered `expand.grid()` rows, covering
 six atomic output types and requests exceeding the remaining rows.
 
+## List templates and named samples
+
+For each input row `x`, a callback returning `list(x)` contributes a whole
+`list(x)` when `FUN.VALUE = NULL` and just `x` when `FUN.VALUE = list(NULL)`.
+Both paths duplicate the input row because a result may retain it while
+the next iteration reuses the buffer. For `FUN.VALUE = list()`, every
+callback still runs and must return an empty list. The batch has zero
+columns and no elements to assign.
+
+The regression tests compare batches with `vapply()` on rows from `combn()`,
+moving the last dimension to the front for matrices and arrays. Direct
+iterator methods return the callback value itself. For a one-element
+list template, compare that value to `batch[i]` to preserve the list wrapper.
+Sample dimensions must be set before `SetSampleNames` so rank labels apply
+to rows even when there are no columns.
+
+`ApplyValueLength` checks the type and length of each non-NULL template.
+It explicitly rejects expressions because `Rf_isVector` accepts them.
+Iterators validate at construction because single positions bypass batch
+allocation. All six entry points rejected environments, symbols and both
+empty and nonempty expressions before calling `FUN` for integer and
+character inputs. The closure regression calls each saved function after
+generation finishes to verify that it still sees its own row.
+Single-row batches keep their matrix dimensions in both directions.
+When the second callback changes its return length or type, the error
+must identify `FUN(X[[2]])`.
+
+Independent checks used a filtered Cartesian product of three indices over
+four values for distinct, repeated and multiset combinations and permutations.
+They covered five input types, both traversal directions, repeated sample
+positions, GMP ranks and a callback returning a closure over its input.
+All 1,935 comparisons passed. Another 140 named sample comparisons covered
+all seven result types, including zero-width matrices and arrays. The
+isolated build passed 5,119 expectations across 23 test files with no
+warnings and one existing multiset composition skip.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

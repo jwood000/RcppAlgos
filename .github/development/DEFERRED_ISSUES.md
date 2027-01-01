@@ -274,12 +274,37 @@ on permutation dimensions. Neither describes this allocation.
 
 ### List-valued templates
 
-Separately, `FunAssign` in `src/FunAssign.cpp` treats every `VECSXP` output
-as an untyped list. For example, `comboGeneral(1:3, 2L, FUN = as.list,
-FUN.VALUE = vector("list", 2L))` puts three nested lists in the first
-column and leaves the second column empty. This bypasses the length check
-and per-element assignment in `VapplyAssign`. Review list template semantics,
-including length zero, separately from allocation arithmetic.
+On `2ab0e62b`, `FunAssign` in `src/FunAssign.cpp` treated every `VECSXP`
+output as an untyped list. For example,
+`comboGeneral(1:3, 2L, FUN = as.list, FUN.VALUE = vector("list", 2L))`
+put three nested lists in the first column and left the second empty.
+With an empty list template, the first write targeted element zero of an
+empty vector. The proposed fix routes explicit lists through `VapplyAssign`
+and preserves whole callback results for `FUN.VALUE = NULL`. See the
+[list template checks](testing.md#list-templates-and-named-samples).
+
+## Callbacks with atomic return types can retain a reused input row
+
+Confirmed on `2ab0e62b` and with the list template fix. All six rows are
+distinct, so comparing each row with the previous one should give six
+`FALSE` values. The last five comparisons instead give `TRUE`.
+
+```r
+previous <- NULL
+same <- function(x) {
+    result <- identical(previous, x)
+    previous <<- x
+    result
+}
+comboGeneral(1:4, 2L, FUN = same, FUN.VALUE = logical(1))
+```
+
+In `src/FunAssign.cpp`, `FunAssign` passes the reusable input vector
+directly to `FUN` for atomic outputs. Overwriting that vector changes
+previously saved rows in generation, sampling and both iterator batch
+directions. Compare copying each row with the current path for small
+callbacks before choosing a fix. [Issue #16](https://github.com/jwood000/RcppAlgos/issues/16)
+covers adding `FUN.VALUE`. The issue search found no report of this behavior.
 
 ## Unsafe floating-point to integer conversions
 

@@ -111,15 +111,19 @@ permuteIter(v, m = NULL, ...)
   the calculation. Small or simple cases may use fewer threads.
   See \code{Parallel}.}
   \item{tolerance}{A numeric value greater than or equal to zero. This parameter is utilized when a constraint is applied on a numeric vector. The default value is 0 when it can be determined that whole values are being utilized, otherwise it is \code{sqrt(.Machine$double.eps)} which is approximately \eqn{1.5e-8}. N.B. If the input vector is of type integer, this parameter will be ignored and strict equality will be enforced.}
-  \item{FUN.VALUE}{A template for the return value from \code{FUN}. See 'Details' of \code{\link[base]{vapply}} for more information.}
+  \item{FUN.VALUE}{An example of what \code{FUN} is expected to return.
+  See \code{\link[base]{vapply}} for more information. The default is
+  \code{NULL}.}
 }
 
 \value{
     \itemize{
         \item If \code{nextIter} or \code{prevIter} is called, a vector is returned
         \item Otherwise, a matrix with \eqn{m} or \eqn{m + 1} columns, depending on the value of \code{keepResults}
-        \item If \code{FUN} is utilized, \code{FUN.VALUE = NULL}, and either \code{nextIter} or \code{prevIter} is called, the result will be determined by \code{FUN}, otherwise a list is returned.
-        \item When both \code{FUN} and \code{FUN.VALUE} are not \code{NULL}, the return is modeled after the return of \code{vapply}. See the 'Value' section of \code{\link[base]{vapply}}.
+        \item When \code{FUN} is supplied, single positions such as
+        \code{nextIter()} return the value of \code{FUN} directly. Batches
+        such as \code{nextNIter(n)} follow the \code{FUN.VALUE} rules of
+        \code{\link{comboGeneral}}, even when the batch contains one row.
     }
 }
 \details{

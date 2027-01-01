@@ -3,10 +3,15 @@
 #include "cpp11/protect.hpp"
 #include <limits>
 
-// Each result dimension must fit in int, even for a long result vector.
 inline int ApplyValueLength(SEXP RFunVal) {
+    // Rf_isVector also accepts expressions, which would take the list branch.
+    if (TYPEOF(RFunVal) == EXPRSXP) {
+        cpp11::stop("'FUN.VALUE' of type 'expression' is not supported");
+    }
+
     if (!Rf_isVector(RFunVal)) cpp11::stop("'FUN.VALUE' must be a vector");
 
+    // Each result dimension must fit in int, even for a long result vector.
     const R_xlen_t len = Rf_xlength(RFunVal);
     if (len > std::numeric_limits<int>::max()) {
         cpp11::stop("'FUN.VALUE' length exceeds the maximum R dimension");

@@ -149,13 +149,21 @@ permuteGeneral(v, m = NULL, ...)
   the calculation. Small or simple cases may use fewer threads.
   See \code{Parallel}.}
   \item{tolerance}{A numeric value greater than or equal to zero. This parameter is utilized when a constraint is applied on a numeric vector. The default value is 0 when it can be determined that whole values are being utilized, otherwise it is \code{sqrt(.Machine$double.eps)} which is approximately \eqn{1.5e-8}. N.B. If the input vector is of type integer, this parameter will be ignored and strict equality will be enforced.}
-  \item{FUN.VALUE}{A template for the return value from \code{FUN}. See 'Details' of \code{\link[base]{vapply}} for more information.}
+  \item{FUN.VALUE}{An example of what \code{FUN} is expected to return.
+  See \code{\link[base]{vapply}} for more information. The default is
+  \code{NULL}.}
 }
 \value{
     \itemize{
         \item In general, a matrix with \eqn{m} or \eqn{m + 1} columns, depending on the value of \code{keepResults}
-        \item If \code{FUN} is utilized and \code{FUN.VALUE = NULL}, a list is returned
-        \item When both \code{FUN} and \code{FUN.VALUE} are not \code{NULL}, the return is modeled after the return of \code{vapply}. See the 'Value' section of \code{\link[base]{vapply}}.
+        \item If you supply \code{FUN}, you get a list with one result
+        for each combination or permutation.
+        \item If you also supply \code{FUN.VALUE}, the results are simplified
+        much like those of \code{\link[base]{vapply}}. In a matrix or array,
+        each row corresponds to one combination or permutation.
+        \item For example, if \code{FUN} returns \code{list(x)}, the default
+        \code{FUN.VALUE = NULL} keeps \code{list(x)} for each row.
+        Use \code{FUN.VALUE = list(NULL)} to keep just \code{x}.
     }
 }
 \details{
@@ -337,6 +345,21 @@ comboGeneral(0:5, 5, TRUE, constraintFun = "sum",
 
 
 ## Using FUN
+## Return a list of sums
+comboGeneral(5, 3, FUN = sum)
+
+## Return a vector of sums
+comboGeneral(5, 3, FUN = sum, FUN.VALUE = integer(1))
+
+## Return a matrix containing the minimum and maximum
+## of each combination
+comboGeneral(5, 3, FUN = range, FUN.VALUE = integer(2))
+
+## Store each combination in the first column of a list matrix
+## and its sum in the second
+comboGeneral(5, 3, FUN = function(x) list(x, sum(x)),
+             FUN.VALUE = list(NULL, NULL))
+
 comboGeneral(10000, 5, lower = 20, upper = 22,
              FUN = function(x) {
                  which(cummax(x) \%\% 2 == 1)

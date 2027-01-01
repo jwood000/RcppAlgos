@@ -105,8 +105,12 @@ permuteSample(v, m = NULL, ...)
   Requests are capped by the available hardware and the useful work in
   the calculation. Small or simple cases may use fewer threads.
   See \code{Parallel}.}
-  \item{namedSample}{Logical flag. If \code{TRUE}, \code{rownames} corresponding to the lexicographical combination/permutation, will be added to the returned matrix. The default is \code{FALSE}.}
-  \item{FUN.VALUE}{A template for the return value from \code{FUN}. See 'Details' of \code{\link[base]{vapply}} for more information.}
+  \item{namedSample}{If \code{TRUE}, sampled positions label the elements of
+  a vector or list, or the rows of a matrix or array. Repeated positions
+  retain their labels. The default is \code{FALSE}.}
+  \item{FUN.VALUE}{An example of what \code{FUN} is expected to return.
+  See \code{\link[base]{vapply}} for more information. The default is
+  \code{NULL}.}
  }
 \details{
 These algorithms rely on efficiently generating the \eqn{n^{th}}{nth} lexicographical combination/permutation. This is the process of \href{https://rosettacode.org/wiki/Permutations/Rank_of_a_permutation}{unranking}.
@@ -114,8 +118,9 @@ These algorithms rely on efficiently generating the \eqn{n^{th}}{nth} lexicograp
 \value{
     \itemize{
         \item In general, a matrix with \eqn{m} or \eqn{m + 1} columns, depending on the value of \code{keepResults}
-        \item If \code{FUN} is utilized and \code{FUN.VALUE = NULL}, a list is returned
-        \item When both \code{FUN} and \code{FUN.VALUE} are not \code{NULL}, the return is modeled after the return of \code{vapply}. See the 'Value' section of \code{\link[base]{vapply}}.
+        \item When \code{FUN} is supplied, the result follows the same
+        \code{FUN.VALUE} rules as \code{\link{comboGeneral}}, with one
+        result per sampled position.
     }
 }
 \references{

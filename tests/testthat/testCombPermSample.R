@@ -186,6 +186,30 @@ test_that("sampled FUN results retain duplicate rank names", {
     )
 })
 
+test_that("named FUN samples label rows of list and atomic results", {
+    pos <- c(6L, 1L, 6L)
+    labels <- as.character(pos)
+    for (v in list(1:4, letters[1:4])) {
+        rows <- combn(v, 2L, simplify = FALSE)[pos]
+        sampleRows <- function(fun, value) {
+            comboSample(v, 2L, sampleVec = pos, FUN = fun,
+                        FUN.VALUE = value, namedSample = TRUE)
+        }
+        expect_identical(sampleRows(list, list(NULL)), setNames(rows, labels))
+        for (fun in list(as.list, identity, function(x) list(), function(x) integer())) {
+            value <- fun(v[1:2])
+            expected <- t(vapply(rows, fun, value))
+            rownames(expected) <- labels
+            expect_identical(sampleRows(fun, value), expected)
+        }
+
+        value <- matrix(vector("list", 2L), 1L, 2L)
+        expected <- aperm(vapply(rows, as.list, value), c(3L, 1L, 2L))
+        dimnames(expected) <- list(labels, NULL, NULL)
+        expect_identical(sampleRows(as.list, value), expected)
+    }
+})
+
 test_that("comboSample produces correct results", {
 
     expect_equal(comboSample(5, 3, sampleVec = 1:10), comboGeneral(5, 3))

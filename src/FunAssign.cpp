@@ -4,14 +4,11 @@
 
 // See function do_vapply found here:
 //     https://github.com/wch/r-source/blob/trunk/src/main/apply.c
-void VapplyAssign(SEXP ans, SEXP vectorPass,
-                  SEXP sexpFun, SEXP rho, int commonType,
+void VapplyAssign(SEXP ans, SEXP sexpFun, SEXP rho, int commonType,
                   int commonLen, int count, int nRows) {
 
     SEXPTYPE valType;
     PROTECT_INDEX indx;
-    SETCADR(sexpFun, vectorPass);
-
     SEXP val = Rf_eval(sexpFun, rho);
     PROTECT_WITH_INDEX(val, &indx);
 
@@ -127,12 +124,20 @@ void FunAssign(SEXP res, SEXP vectorPass, SEXP sexpFun,
                SEXP rho, int commonType, int commonLen,
                int count, int nRows, int retType) {
 
-    if (retType == VECSXP) {
-        SETCADR(sexpFun, Rf_duplicate(vectorPass));
+    // We reuse vectorPass for every combination or permutation.
+    // Since a list can contain vectorPass itself, we must pass a copy
+    // to FUN to avoid overwriting previously stored results.
+    SETCADR(sexpFun, retType == VECSXP ? Rf_duplicate(vectorPass) : vectorPass);
+
+    // Only FUN.VALUE = NULL stores the whole return value in one cell.
+    // An explicit list template passes VECSXP as its commonType.
+    const bool untypedList =
+        retType == VECSXP && commonType != VECSXP;
+
+    if (untypedList) {
         SET_VECTOR_ELT(res, count, Rf_eval(sexpFun, rho));
     } else {
-        VapplyAssign(res, vectorPass, sexpFun, rho,
-                     commonType, commonLen, count, nRows);
+        VapplyAssign(res, sexpFun, rho, commonType, commonLen, count, nRows);
     }
 }
 
@@ -157,4 +162,3 @@ void SetDims(SEXP RFunVal, SEXP res, int commonLen, int nRows) {
         Rf_setAttrib(res, R_DimSymbol, dim);
     }
 }
-

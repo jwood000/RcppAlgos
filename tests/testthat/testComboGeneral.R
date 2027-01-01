@@ -299,6 +299,67 @@ test_that("comboGeneral produces correct results with constraints", {
     expect_equal(test, bench[c(which(bench[, 6] > 26 | bench[, 6] < 24)), ])
 })
 
+test_that("explicit list templates validate and unpack each callback result", {
+    rows <- combn(1:4, 2L, simplify = FALSE)
+    # Retain the entire input row to catch reuse of the callback's buffer.
+    expect_identical(comboGeneral(1:4, 2L, FUN = list), lapply(rows, list))
+    expect_identical(comboGeneral(1:4, 2L, FUN = list, FUN.VALUE = list(NULL)),
+                     vapply(rows, list, list(NULL)))
+    pair <- function(x) list(x, sum(x))
+    value <- vector("list", 2L)
+    expect_identical(comboGeneral(1:4, 2L, FUN = pair, FUN.VALUE = value),
+                     t(vapply(rows, pair, value)))
+
+    calls <- 0L
+    empty <- function(x) {
+        calls <<- calls + 1L
+        list()
+    }
+    expect_identical(comboGeneral(1:4, 2L, FUN = empty, FUN.VALUE = list()),
+                     matrix(list(), 6L, 0L))
+    expect_identical(calls, 6L)
+    expect_error(comboGeneral(1:4, 2L, FUN = list, FUN.VALUE = list()),
+                 "values must be length 0")
+    expect_error(comboGeneral(1:4, 2L, FUN = function(x) NULL, FUN.VALUE = list()),
+                 "values must be type 'list'")
+    expect_error(comboGeneral(1:4, 2L, FUN = identity, FUN.VALUE = value),
+                 "values must be type 'list'")
+})
+
+test_that("list templates check length and type after the first row", {
+    value <- vector("list", 2L)
+    wrongLength <- function(x) if (identical(x, 1:2)) as.list(x) else list(x)
+    wrongType <- function(x) if (identical(x, 1:2)) as.list(x) else x
+
+    err <- expect_error(comboGeneral(1:4, 2L, FUN = wrongLength, FUN.VALUE = value),
+                        "values must be length 2")
+    expect_match(conditionMessage(err), "FUN(X[[2]])", fixed = TRUE)
+
+    err <- expect_error(comboGeneral(1:4, 2L, FUN = wrongType, FUN.VALUE = value),
+                        "values must be type 'list'")
+    expect_match(conditionMessage(err), "FUN(X[[2]])", fixed = TRUE)
+})
+
+test_that("list templates preserve callback arguments in closures", {
+    rows <- combn(1:4, 2L, simplify = FALSE)
+    fun <- function(x) list(function() x)
+    result <- comboGeneral(1:4, 2L, FUN = fun, FUN.VALUE = list(NULL))
+
+    # Read each row only after the generator has finished reusing its input.
+    expect_identical(lapply(result, function(f) f()), rows)
+})
+
+test_that("expression templates are rejected before evaluating FUN", {
+    unexpected <- function(x) stop("unexpected callback")
+    msg <- "type 'expression' is not supported"
+    for (value in list(expression(), expression(x))) {
+        expect_error(comboGeneral(1:4, 2L, FUN = unexpected, FUN.VALUE = value), msg)
+        expect_error(permuteSample(letters[1:4], 2L, sampleVec = 1:2,
+                                   FUN = unexpected, FUN.VALUE = value), msg)
+        expect_error(comboIter(1:4, 2L, FUN = unexpected, FUN.VALUE = value), msg)
+    }
+})
+
 test_that("comboGeneral produces correct results with use of FUN", {
 
     test <- comboGeneral(10, 5, constraintFun = "sum")

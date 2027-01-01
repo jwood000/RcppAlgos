@@ -1,5 +1,12 @@
 context("testing comboIter & permuteIter")
 
+test_that("iterators reject non-vector FUN.VALUE at construction", {
+    for (iter in list(comboIter, permuteIter)) {
+        expect_error(iter(1:4, 2L, FUN = identity, FUN.VALUE = new.env()),
+                     "'FUN.VALUE' must be a vector", fixed = TRUE)
+    }
+})
+
 test_that("oversized FUN.VALUE batches leave the iterator in place", {
     # 2^30 rows times (2^22 + 4) elements exceeds R's long-vector limit.
     n <- 2^30
@@ -43,6 +50,37 @@ test_that("FUN.VALUE dimensions follow the requested rows", {
                                       FUN.VALUE = integer(0)),
                          matrix(integer(0), 6L, 0L))
     }
+})
+
+test_that("single-row list batches keep their matrix dimensions", {
+    it <- comboIter(1:4, 2L, FUN = as.list, FUN.VALUE = vector("list", 2L))
+    first <- matrix(list(1L, 2L), 1L, 2L)
+
+    expect_identical(it@nextNIter(1L), first)
+    expect_identical(it@nextIter(), list(1L, 3L))
+    expect_identical(it@prevNIter(1L), first)
+})
+
+test_that("list-valued iterator batches preserve the template and row order", {
+    v <- letters[1:4]
+    rows <- combn(v, 2L, simplify = FALSE)
+    value <- vector("list", 2L)
+    expected <- t(vapply(rows, as.list, value))
+    it <- comboIter(v, 2L, FUN = as.list, FUN.VALUE = value)
+    expect_identical(it@nextNIter(4L), expected[1:4, ])
+    expect_identical(it@prevNIter(2L), expected[3:2, ])
+    expect_identical(it[[c(6L, 1L, 6L)]], expected[c(6L, 1L, 6L), ])
+    expect_identical(it@nextRemaining(), expected[3:6, ])
+
+    it <- comboIter(v, 2L, FUN = function(x) list(NULL), FUN.VALUE = list(NULL))
+    expect_identical(it@nextIter(), list(NULL))
+    expect_identical(it@nextNIter(2L), list(NULL, NULL))
+    expect_identical(it@prevIter(), list(NULL))
+
+    it <- comboIter(v, 2L, FUN = function(x) list(), FUN.VALUE = list())
+    expect_identical(it@nextNIter(4L), matrix(list(), 4L, 0L))
+    expect_identical(it@prevNIter(2L), matrix(list(), 2L, 0L))
+    expect_equal(it@summary()$currentIndex, 2L)
 })
 
 test_that("character combination batches preserve column order in reverse", {
@@ -138,11 +176,16 @@ test_that("comboIter & permuteIter produces correct results", {
             myResults <- c(myResults, isTRUE(all.equal(v1, a@sourceVector())))
         }
 
+        # A single call returns FUN's list(x). For a one-element list
+        # template, b[i] keeps that wrapper while b[[i]] extracts x.
+        useBracket <- (is.atomic(b) && !is.matrix(b)) ||
+            (is.list(FUN.VALUE1) && length(FUN.VALUE1) == 1L)
+
         # .method("front", &Combo::front)
         # .method("currIter", &Combo::currIter)
         # .method("back", &Combo::back)
         # .method("currIter", &Combo::currIter)
-        if (is.atomic(b) && !is.matrix(b)) {
+        if (useBracket) {
             myResults <- c(myResults, isTRUE(all.equal(a@front(), b[1])))
             myResults <- c(myResults, isTRUE(all.equal(a@currIter(), b[1])))
             myResults <- c(myResults, isTRUE(all.equal(a@back(), b[myRows])))
@@ -197,7 +240,7 @@ test_that("comboIter & permuteIter produces correct results", {
         a@startOver()
         a1 <- b
 
-        if (is.atomic(b) && !is.matrix(b)) {
+        if (useBracket) {
             for (i in 1:myRows) {
                 a1[i] <- a@nextIter()
             }
@@ -292,7 +335,7 @@ test_that("comboIter & permuteIter produces correct results", {
         myResults <- c(myResults, is.null(a@nextIter()))
         a2 <- b
 
-        if (is.atomic(b) && !is.matrix(b)) {
+        if (useBracket) {
             for (i in myRows:1) {
                 a2[i] <- a@prevIter()
             }

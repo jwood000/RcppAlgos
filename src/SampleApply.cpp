@@ -100,79 +100,18 @@ SEXP ApplyFunction(const std::vector<T> &v, SEXP vectorPass,
         const int commonLen = ApplyValueLength(RFunVal);
         const R_xlen_t resultSize = ApplyResultSize(n_samp, commonLen);
 
-        switch (TYPEOF(RFunVal)) {
-            case STRSXP: {
-                cpp11::sexp res = Rf_allocVector(STRSXP, resultSize);
+        const int commonType = TYPEOF(RFunVal);
+        cpp11::sexp res = Rf_allocVector(
+            static_cast<SEXPTYPE>(commonType), resultSize
+        );
+        SetDims(RFunVal, res, commonLen, n_samp);
 
-                SampleApplyFun(res, v, vectorPass, ptr_vec, mySample,
-                               myBigSamp, myReps, stdFun, rho, nthResFun,
-                               m, n_samp, IsNamed, IsGmp, lenV,
-                               commonLen, STRSXP);
+        SampleApplyFun(res, v, vectorPass, ptr_vec, mySample,
+                       myBigSamp, myReps, stdFun, rho, nthResFun,
+                       m, n_samp, IsNamed, IsGmp, lenV,
+                       commonLen, commonType);
 
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } case CPLXSXP: {
-                cpp11::sexp res = Rf_allocVector(CPLXSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, ptr_vec, mySample,
-                               myBigSamp, myReps, stdFun, rho, nthResFun,
-                               m, n_samp, IsNamed, IsGmp, lenV,
-                               commonLen, CPLXSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } case RAWSXP: {
-                cpp11::sexp res = Rf_allocVector(RAWSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, ptr_vec, mySample,
-                               myBigSamp, myReps, stdFun, rho, nthResFun,
-                               m, n_samp, IsNamed, IsGmp, lenV,
-                               commonLen, RAWSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } case LGLSXP: {
-                cpp11::sexp res = Rf_allocVector(LGLSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, ptr_vec, mySample,
-                               myBigSamp, myReps, stdFun, rho, nthResFun,
-                               m, n_samp, IsNamed, IsGmp, lenV,
-                               commonLen, LGLSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } case INTSXP: {
-                cpp11::sexp res = Rf_allocVector(INTSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, ptr_vec, mySample,
-                               myBigSamp, myReps, stdFun, rho, nthResFun,
-                               m, n_samp, IsNamed, IsGmp, lenV,
-                               commonLen, INTSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } case REALSXP: {
-                cpp11::sexp res = Rf_allocVector(REALSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, ptr_vec, mySample,
-                               myBigSamp, myReps, stdFun, rho, nthResFun,
-                               m, n_samp, IsNamed, IsGmp, lenV,
-                               commonLen, REALSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } default : {
-                cpp11::sexp res = Rf_allocVector(VECSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, ptr_vec, mySample,
-                               myBigSamp, myReps, stdFun, rho, nthResFun,
-                               m, n_samp, IsNamed, IsGmp, lenV,
-                               commonLen, VECSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            }
-        }
+        return res;
     } else {
         cpp11::sexp myList = Rf_allocVector(VECSXP, n_samp);
         SampleApplyFun(myList, v, vectorPass, ptr_vec, mySample,
@@ -194,72 +133,17 @@ SEXP ApplyFunction(SEXP v, SEXP vectorPass,
         const int commonLen = ApplyValueLength(RFunVal);
         const R_xlen_t resultSize = ApplyResultSize(n_samp, commonLen);
 
-        switch (TYPEOF(RFunVal)) {
-            case STRSXP: {
-                cpp11::sexp res = Rf_allocVector(STRSXP, resultSize);
+        const int commonType = TYPEOF(RFunVal);
+        cpp11::sexp res = Rf_allocVector(
+            static_cast<SEXPTYPE>(commonType), resultSize
+        );
+        SetDims(RFunVal, res, commonLen, n_samp);
 
-                SampleApplyFun(res, v, vectorPass, mySample, myBigSamp,
-                               myReps, stdFun, rho, nthResFun, m, n_samp,
-                               IsNamed, IsGmp, lenV, commonLen, STRSXP);
+        SampleApplyFun(res, v, vectorPass, mySample, myBigSamp,
+                       myReps, stdFun, rho, nthResFun, m, n_samp,
+                       IsNamed, IsGmp, lenV, commonLen, commonType);
 
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } case CPLXSXP: {
-                cpp11::sexp res = Rf_allocVector(CPLXSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, mySample, myBigSamp,
-                               myReps, stdFun, rho, nthResFun, m, n_samp,
-                               IsNamed, IsGmp, lenV, commonLen, CPLXSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } case RAWSXP: {
-                cpp11::sexp res = Rf_allocVector(RAWSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, mySample, myBigSamp,
-                               myReps, stdFun, rho, nthResFun, m, n_samp,
-                               IsNamed, IsGmp, lenV, commonLen, RAWSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } case LGLSXP: {
-                cpp11::sexp res = Rf_allocVector(LGLSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, mySample, myBigSamp,
-                               myReps, stdFun, rho, nthResFun, m, n_samp,
-                               IsNamed, IsGmp, lenV, commonLen, LGLSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } case INTSXP: {
-                cpp11::sexp res = Rf_allocVector(INTSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, mySample, myBigSamp,
-                               myReps, stdFun, rho, nthResFun, m, n_samp,
-                               IsNamed, IsGmp, lenV, commonLen, INTSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } case REALSXP: {
-                cpp11::sexp res = Rf_allocVector(REALSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, mySample, myBigSamp,
-                               myReps, stdFun, rho, nthResFun, m, n_samp,
-                               IsNamed, IsGmp, lenV, commonLen, REALSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            } default : {
-                cpp11::sexp res = Rf_allocVector(VECSXP, resultSize);
-
-                SampleApplyFun(res, v, vectorPass, mySample, myBigSamp,
-                               myReps, stdFun, rho, nthResFun, m, n_samp,
-                               IsNamed, IsGmp, lenV, commonLen, VECSXP);
-
-                SetDims(RFunVal, res, commonLen, n_samp);
-                return res;
-            }
-        }
+        return res;
     } else {
         cpp11::sexp myList = Rf_allocVector(VECSXP, n_samp);
         SampleApplyFun(myList, v, vectorPass, mySample, myBigSamp,
