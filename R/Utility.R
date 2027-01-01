@@ -8,12 +8,21 @@ stdThreadMax <- function() {
     as.integer(nThreads)
 }
 
+## Check before matching ranks or converting a list or table. In particular,
+## length(list()) is 0L, which is a valid source containing one zero.
+NonEmptyLength <- function(v) {
+    n <- length(v)
+    if (n == 0L) stop("v must not be empty")
+    n
+}
+
 GetV <- function(v) {
     if (!is.atomic(v) || (is.raw(v) && !is.null(attributes(v)))) {
         stop("Only atomic types are supported for v")
     }
 
-    if (is.numeric(v) && length(v) == 1L) {
+    n <- NonEmptyLength(v)
+    if (is.numeric(v) && n == 1L) {
         return(if (v < 0) v:-1L else if (v == 0) 0 else 1:v)
     }
 
@@ -23,6 +32,7 @@ GetV <- function(v) {
 ## Currently only used when an object of class table is passed
 ResolveVFreqs <- function(v) {
 
+    NonEmptyLength(v)
     nms <- names(v)
 
     suppressWarnings({
@@ -61,6 +71,7 @@ GetRank <- function(..., v, repetition = FALSE, freqs = NULL,
     n_args <- length(arg_s <- list(...))
 
     if (!n_args) {
+        if (!missing(v)) NonEmptyLength(v)
         return(integer(0))
     } else if (n_args > 1L) {
         arg_s <- list(arg_s)

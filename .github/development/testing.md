@@ -1471,6 +1471,32 @@ to 0.61 microseconds per call. Unfiltered `permuteIter(20L, 5L)` stayed
 at 0.32 microseconds per call. Generating all negative-product rows of
 width six from `c(-1L, 1:9)` went from 2.05 to 1.94 milliseconds.
 
+## Empty sources
+
+On `0ce456e9`, `comboCount(integer(0))` returned one and adding
+`repetition = TRUE` returned zero. Both permutation counts and
+`comboGroupsCount(integer(0), 1L)` returned one. Explicit `m = 0L`
+was already invalid. Only safe counts and nonempty controls were run
+on the old build. The callback and group sampling cases were first
+run after adding the guard.
+
+`SetType` rejects empty sources before width and group setup. This
+also gives `logical(0)` with `m = 1L` the source error before width
+validation. The R methods check before reducing a list to its length,
+extracting table names or matching rows for ranking. Passing `0L`
+still supplies one value. Calling `comboRank()` or `permuteRank()`
+without arguments still returns `integer(0)`.
+
+Run `testErrors.R` against an isolated build, then include generation,
+sampling, ranking, groups, iterators, constraints and partitions. On
+R 4.6.1 with Apple Clang 17 on macOS arm64, 807 expectations passed in
+`testErrors.R`. The 30-file run passed 6,000 expectations, including
+those 807, with one existing skip for multiset compositions and no
+warnings. Separate checks verified 521 empty-source errors with no
+callback invocations. All 54 sets of nonempty controls matched the old
+build, including zero-row matrices and zero-length callback templates.
+All nine updated help pages parsed and rendered.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

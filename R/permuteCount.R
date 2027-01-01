@@ -32,5 +32,5 @@ permuteCount.table <- function(v, m = NULL, ...) {
 
 permuteCount.list <- function(v, m = NULL, repetition = FALSE,
                               freqs = NULL, ...) {
-    ComboPermuteCount(length(v), m, repetition, freqs, FALSE)
+    ComboPermuteCount(NonEmptyLength(v), m, repetition, freqs, FALSE)
 }

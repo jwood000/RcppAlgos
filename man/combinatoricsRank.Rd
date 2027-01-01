@@ -16,10 +16,10 @@ permuteRank(..., v, repetition = FALSE, freqs = NULL, nThreads = NULL)
 }
 \arguments{
   \item{...}{vectors or matrices to be ranked.}
-  \item{v}{Source vector. A positive integer expands to \code{1:v} and a
-  negative integer to \code{v:-1}. A factor of length one supplies one
-  value, even if it has unused levels. All atomic types are supported
-  (see \code{\link{is.atomic}}).}
+  \item{v}{A nonempty source vector. A positive integer expands to
+  \code{1:v} and a negative integer to \code{v:-1}. Zero is a single value.
+  A factor of length one supplies one value, even if it has unused levels.
+  All atomic types are supported (see \code{\link{is.atomic}}).}
   \item{repetition}{Logical value indicating whether combinations/permutations should be with or without repetition. The default is \code{FALSE}.}
   \item{freqs}{A vector of frequencies used for producing all combinations/permutations of a multiset of \code{v}. Each element of \code{freqs} represents how many times each element of the source vector, \code{v}, is repeated. It is analogous to the \code{times} argument in \code{\link[base]{rep}}. The default value is \code{NULL}.}
   \item{nThreads}{Requested number of threads. The default is

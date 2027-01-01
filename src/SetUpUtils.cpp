@@ -62,6 +62,11 @@ void SetType(VecType &myType, SEXP Rv) {
             cpp11::stop("Only atomic types are supported for v");
         }
     }
+
+    // An empty source would give a default width or group size of zero.
+    if (Rf_xlength(Rv) == 0) {
+        cpp11::stop("v must not be empty");
+    }
 }
 
 void SetFactorClass(SEXP res, SEXP Rv) {

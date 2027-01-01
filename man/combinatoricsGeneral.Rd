@@ -81,10 +81,10 @@ permuteGeneral(v, m = NULL, ...)
                freqs = NULL, lower = NULL, upper = NULL, ...)
 }
 \arguments{
-  \item{v}{Source vector. A positive integer expands to \code{1:v} and a
-  negative integer to \code{v:-1}. A factor of length one supplies one
-  value, even if it has unused levels. All atomic types are supported
-  (see \code{\link{is.atomic}}).}
+  \item{v}{A nonempty source vector. A positive integer expands to
+  \code{1:v} and a negative integer to \code{v:-1}. Zero is a single value.
+  A factor of length one supplies one value, even if it has unused levels.
+  All atomic types are supported (see \code{\link{is.atomic}}).}
   \item{m}{Number of elements to choose.  If \code{repetition = TRUE} or \code{freqs} is utilized, \code{m} can exceed the length of \code{v}. If \code{m = NULL}, the length will default to \code{length(v)} or \code{sum(freqs)}.}
   \item{\dots}{Further arguments passed to methods.}
   \item{repetition}{Logical value indicating whether combinations/permutations should be with or without repetition. The default is \code{FALSE}.}

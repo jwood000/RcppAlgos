@@ -413,7 +413,7 @@ concerns skipped callbacks. The issue search found no singleton factor report.
 ## Empty inputs can reach writers that assume a positive width
 
 Source inspection during the singleton factor review identified two
-separate cases. Neither unsafe path was executed.
+separate cases. Neither unsafe path was executed on the old build.
 
 * With an empty vector, omitted `m` and a callback, the distinct combination
   count is one for width zero. `ComboDistinctApplyFun` in
@@ -424,9 +424,24 @@ separate cases. Neither unsafe path was executed.
   sampling can then reach `ComboGroupsSame::nthComboGroup` in
   `src/ComboGroupsSame.cpp`, where the divisor is `nChooseK(-1, -1)`, or zero.
 
-Decide how each family should handle empty sources before changing
-validation or adding special cases. This differs from the earlier empty
-`grpSizes` issue, where the vector of group sizes itself was empty.
+The maintainer chose to reject empty sources for combinations,
+permutations and groups, including counts. The proposed fix checks
+`v` before computing widths or group sizes and preserves scalar zero
+as one value. See the [validation notes](testing.md#empty-sources).
+The earlier empty `grpSizes` issue concerned the sizes themselves.
+
+## Group size validation can overflow before checking the total
+
+On `0ce456e9`, `GroupPrep` in `src/ComboGroupsTemplate.cpp` sums
+`grpSizes` with `std::accumulate` starting from an `int` zero.
+For example, `c(.Machine$integer.max, 1L)` passes the per-element
+checks but its sum exceeds `INT_MAX`. The signed overflow occurs
+before the comparison with the source length. This is a source
+inspection finding. The invalid call was not run.
+
+Check the total in a wider type before using it to justify the later
+`int` offsets. This also affects nonempty sources and is separate from
+[issue #94](https://github.com/jwood000/RcppAlgos/issues/94).
 
 ## Unsafe floating-point to integer conversions
 

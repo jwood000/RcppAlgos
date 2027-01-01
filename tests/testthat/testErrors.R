@@ -5,12 +5,39 @@ context("testing errors in all functions")
 ## to test, we simply remove this one file instead of tediously
 ## commenting out every error check in every test file.
 
-test_that("empty logical inputs reach width validation safely", {
-    # SetBasic must not copy from empty logical storage before checking m > n.
+test_that("combinations and permutations reject empty sources before setup", {
+    msg <- "v must not be empty"
+
     for (fun in list(comboGeneral, permuteGeneral, comboCount, permuteCount,
                      comboIter, permuteIter)) {
-        expect_error(fun(logical(0), m = 1L),
-                     "m must be less than or equal to the length of v")
+        expect_error(fun(integer(0)), msg)
+        expect_error(fun(logical(0), m = 1L), msg)
+        expect_error(fun(numeric(0), m = 1L, repetition = TRUE), msg)
+        expect_error(fun(list()), msg)
+        expect_error(fun(table(integer(0))), msg)
+    }
+
+    for (fun in list(comboGeneral, permuteGeneral)) {
+        expect_error(fun(integer(0), FUN = identity), msg)
+        expect_error(fun(character(0), FUN = length, FUN.VALUE = 0L), msg)
+        expect_identical(fun(0L), matrix(0L, 1L, 1L))
+    }
+
+    for (fun in list(comboSample, permuteSample)) {
+        expect_error(fun(factor(character(0)), sampleVec = 1L), msg)
+        expect_error(fun(raw(0), n = 1L), msg)
+    }
+
+    for (fun in list(comboRank, permuteRank)) {
+        expect_error(fun(1L, v = complex(0)), msg)
+        expect_error(fun(v = integer(0)), msg)
+        expect_identical(fun(), integer(0))
+        expect_identical(fun(v = 1:3), integer(0))
+    }
+
+    # A list with one empty element still supplies one value.
+    for (fun in list(comboCount, permuteCount)) {
+        expect_identical(fun(list(integer(0))), 1L)
     }
 })
 
@@ -320,6 +347,21 @@ test_that("comboGroups related functions produces appropriate error messages", {
                  "Only logical values are supported for namedSample")
     expect_error(comboGroupsSample(10, 5),
                  "n and sampleVec cannot both be NULL")
+})
+
+test_that("comboGroups functions reject empty sources", {
+    msg <- "v must not be empty"
+    for (groups in 1:2) {
+        expect_error(comboGroups(integer(0), groups), msg)
+        expect_error(comboGroupsCount(integer(0), groups), msg)
+        expect_error(comboGroupsSample(integer(0), groups, sampleVec = 1L), msg)
+        expect_error(comboGroupsSample(integer(0), groups, n = 1L), msg)
+        expect_error(comboGroupsIter(integer(0), groups), msg)
+    }
+
+    expect_identical(comboGroupsCount(0L, 1L), 1L)
+    expect_identical(unname(comboGroupsSample(0L, 1L, sampleVec = 1L)),
+                     matrix(0L, 1L, 1L))
 })
 
 test_that("comboGroups functions reject empty group sizes", {
