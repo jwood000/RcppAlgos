@@ -353,9 +353,11 @@ The GitHub issue search found no matching report.
   constraintFun = "sum")`, requesting two rows then one reports exhaustion
   before row three. `ExpandFreqs` in `src/SetUpUtils.cpp` stores ones for
   this distinct input. `nextPermPartial` in `src/NextCombinatorics.cpp`
-  interprets a nonempty vector as expanded indices. At larger widths it
-  can miss the last candidate during a filtered search. This latter risk
-  follows from inspection. Check termination before testing those cases.
+  interpreted a nonempty vector as expanded indices. At larger widths it
+  could miss the last candidate and search past the start of the prefix.
+  This risk was identified by inspection. Only width one was reproduced
+  on the old build. The [partial permutation patch](testing.md#partial-permutation-termination)
+  checks for a successor directly in the permutation.
 * **Filtered position summaries.** For `comboIter(c(-3L, -2L, 1L, 1L, 2L),
   2L, constraintFun = "prod", comparisonFun = "<", limitConstraints = 0L)`,
   `nextNIter(100L)` returns six matches but `summary()$currentIndex` is

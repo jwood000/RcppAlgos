@@ -2,7 +2,7 @@
 #include "ClassUtils/NextCombinatorics.h"
 #include <algorithm>
 
-bool nextCombDistinct(const std::vector<int> &freqs,
+bool nextCombDistinct(const std::vector<int> & /* freqs */,
                       std::vector<int> &z, int n1, int m1) {
 
     if (z.front() == (n1 - m1)) {
@@ -18,7 +18,7 @@ bool nextCombDistinct(const std::vector<int> &freqs,
     return true;
 }
 
-bool nextCombRep(const std::vector<int> &freqs,
+bool nextCombRep(const std::vector<int> & /* freqs */,
                  std::vector<int> &z, int n1, int m1) {
 
     if (z.front() == n1) {
@@ -66,36 +66,14 @@ bool nextCombMulti(const std::vector<int> &freqs,
     return true;
 }
 
-bool nextPermFull(const std::vector<int> &freqs,
-                  std::vector<int> &z, int n1, int m1) {
+bool nextPermFull(const std::vector<int> & /* freqs */,
+                  std::vector<int> &z, int /* n1 */, int /* m1 */) {
 
     return std::next_permutation(z.begin(), z.end());
 }
 
-bool nextPermPartial(const std::vector<int> &freqs,
+bool nextPermPartial(const std::vector<int> & /* freqs */,
                      std::vector<int> &z, int n1, int m1) {
-
-    bool res = false;
-
-    if (freqs.size()) {
-        for (int i = 0, k = freqs.size() - 1; i <= m1; ++i, --k) {
-            if (z[i] != freqs[k]) {
-                res = true;
-                break;
-            }
-        }
-    } else {
-        for (int i = 0, j = n1; i <= m1; ++i, --j) {
-            if (z[i] != j) {
-                res = true;
-                break;
-            }
-        }
-    }
-
-    if (!res) {
-        return false;
-    }
 
     int p1 = m1 + 1;
 
@@ -106,13 +84,18 @@ bool nextPermPartial(const std::vector<int> &freqs,
     if (p1 <= n1) {
         std::swap(z[p1], z[m1]);
     } else {
-        std::reverse(z.begin() + m1 + 1, z.end());
-        p1 = m1;
+        // No unused index can increase the last position. Find the
+        // rightmost ascent in the selected prefix before changing z.
+        // A nonincreasing prefix here is the final partial permutation.
+        p1 = m1 - 1;
 
-        while (z[p1 + 1] <= z[p1]) {
+        while (p1 >= 0 && z[p1 + 1] <= z[p1]) {
             --p1;
         }
 
+        if (p1 < 0) return false;
+
+        std::reverse(z.begin() + m1 + 1, z.end());
         int p2 = n1;
 
         while (z[p2] <= z[p1]) {
@@ -126,7 +109,7 @@ bool nextPermPartial(const std::vector<int> &freqs,
     return true;
 }
 
-bool nextPermRep(const std::vector<int> &freqs,
+bool nextPermRep(const std::vector<int> & /* freqs */,
                  std::vector<int> &z, int n1, int m1) {
 
     bool res = true;

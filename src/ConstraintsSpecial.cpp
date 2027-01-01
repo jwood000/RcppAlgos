@@ -113,21 +113,17 @@ template <typename T>
 void ConstraintsSpecial(
     const std::vector<T> &v, const std::vector<T> &targetVals,
     const std::vector<std::string> &compVec, const std::vector<int> &myRep,
-    std::vector<int> freqs, std::vector<T> &cnstrntVec, std::vector<T> &resVec,
-    const std::string &mainFun, std::vector<int> &z, double lower,
-    mpz_class &lowerMpz, int n, int m, int maxRows, int nThreads, bool IsRep,
-    bool xtraCol, bool IsComb, bool IsMult, bool IsGmp, bool useRangeSemantics
+    const std::vector<int> &freqs, std::vector<T> &cnstrntVec,
+    std::vector<T> &resVec, const std::string &mainFun, std::vector<int> &z,
+    double lower, mpz_class &lowerMpz, int n, int m, int maxRows, int nThreads,
+    bool IsRep, bool xtraCol, bool IsComb, bool IsMult, bool IsGmp,
+    bool useRangeSemantics
 ) {
 
     // For multisets, freqs contains one entry per occurrence.
     // A full multiset permutation uses every occurrence.
     const bool IsFullPerm = !IsComb && !IsRep &&
         m == (IsMult ? static_cast<int>(freqs.size()) : n);
-
-    if (!IsComb && freqs.size() == 0) {
-        freqs.resize(v.size());
-        std::iota(freqs.begin(), freqs.end(), 0);
-    }
 
     const funcPtr<T> fun = GetFuncPtr<T>(mainFun);
     const compPtr<T> compOne = GetCompPtr<T>(compVec.front());
@@ -196,7 +192,7 @@ void ConstraintsSpecial(
 template void ConstraintsSpecial(
     const std::vector<int>&, const std::vector<int>&,
     const std::vector<std::string>&, const std::vector<int>&,
-    std::vector<int>, std::vector<int>&, std::vector<int>&,
+    const std::vector<int>&, std::vector<int>&, std::vector<int>&,
     const std::string&, std::vector<int>&, double, mpz_class&,
     int, int, int, int, bool, bool, bool, bool, bool, bool
 );
@@ -204,7 +200,7 @@ template void ConstraintsSpecial(
 template void ConstraintsSpecial(
     const std::vector<double>&, const std::vector<double>&,
     const std::vector<std::string>&, const std::vector<int>&,
-    std::vector<int>, std::vector<double>&, std::vector<double>&,
+    const std::vector<int>&, std::vector<double>&, std::vector<double>&,
     const std::string&, std::vector<int>&, double, mpz_class&,
     int, int, int, int, bool, bool, bool, bool, bool, bool
 );

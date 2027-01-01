@@ -1,5 +1,36 @@
 context("testing ConstraintsClass")
 
+test_that("partial permutations stop at the final candidate when filtering", {
+    v <- c(-2L, 1L, 3L)
+    f <- rep(1L, 3L)
+    expect_identical(
+        permuteGeneral(v, 1L, freqs = f, lower = 2L, upper = 3L,
+                       constraintFun = "prod", comparisonFun = ">",
+                       limitConstraints = 0L, keepResults = FALSE),
+        matrix(c(1L, 3L), ncol = 1L)
+    )
+
+    rows <- rbind(c(-2L, 1L), c(-2L, 3L), c(1L, -2L), c(3L, -2L))
+    check <- function(v, freqs) {
+        args <- list(v, 2L, freqs = freqs, constraintFun = "prod",
+                     comparisonFun = "<", limitConstraints = 0L,
+                     keepResults = FALSE)
+        # The last candidate has a positive product. The search must
+        # detect exhaustion even when it cannot fill the requested batch.
+        expect_identical(do.call(permuteGeneral, args), rows)
+        it <- do.call(permuteIter, args)
+        expect_identical(it@nextNIter(3L), rows[1:3, ])
+        expect_identical(it@nextRemaining(), rows[4L, , drop = FALSE])
+        it@startOver()
+        expect_identical(it@nextNIter(10L), rows)
+    }
+
+    check(v, f)
+    check(v, c(1L, 1L, 2L)) # The last candidate is (3, 3).
+    # Removing the missing value leaves one copy of each retained value.
+    check(c(3L, NA_integer_, -2L, 1L), c(1L, 2L, 1L, 1L))
+})
+
 test_that("filtered batches resume after the last matching position", {
     # (-3, -2) fails. The next two candidates both give (-3, 1).
     for (iter in list(comboIter, permuteIter)) {

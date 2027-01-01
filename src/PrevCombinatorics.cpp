@@ -1,7 +1,7 @@
 #include "ClassUtils/PrevCombinatorics.h"
 #include <algorithm>
 
-void prevCombCpp(const std::vector<int> &freqs,
+void prevCombCpp(const std::vector<int> & /* freqs */,
                  std::vector<int> &z, int n1, int m1) {
 
     for (int i = 0; i <= m1; ++i) {
@@ -18,7 +18,7 @@ void prevCombCpp(const std::vector<int> &freqs,
     }
 }
 
-void prevCombRepCpp(const std::vector<int> &freqs,
+void prevCombRepCpp(const std::vector<int> & /* freqs */,
                     std::vector<int> &z, int n1, int m1) {
 
     for (int i = 0; i <= m1; ++i) {
@@ -80,8 +80,8 @@ void prevCombMultiCpp(const std::vector<int> &freqs,
     }
 }
 
-void prevFullPermCpp(const std::vector<int> &freqs,
-                     std::vector<int> &z, int n1, int m1) {
+void prevFullPermCpp(const std::vector<int> & /* freqs */,
+                     std::vector<int> &z, int n1, int /* m1 */) {
 
     int p1 = n1 - 1;
     int p2 = n1;
@@ -98,7 +98,7 @@ void prevFullPermCpp(const std::vector<int> &freqs,
     std::reverse(z.begin() + p1 + 1, z.end());
 }
 
-void prevPartialPermCpp(const std::vector<int> &freqs,
+void prevPartialPermCpp(const std::vector<int> & /* freqs */,
                         std::vector<int> &z, int n1, int m1) {
 
     int p1 = n1;
@@ -127,7 +127,7 @@ void prevPartialPermCpp(const std::vector<int> &freqs,
     }
 }
 
-void prevRepPermCpp(const std::vector<int> &freqs,
+void prevRepPermCpp(const std::vector<int> & /* freqs */,
                     std::vector<int> &z, int n1, int m1) {
 
     for (int i = m1; i >= 0; --i) {

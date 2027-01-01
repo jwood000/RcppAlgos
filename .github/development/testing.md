@@ -1428,6 +1428,49 @@ permutations with six values repeated twice, the median rose from
 [separate findings](DEFERRED_ISSUES.md#follow-ups-from-the-combores-position-checks)
 for remaining differences in setup, summaries and floating-point arithmetic.
 
+## Partial permutation termination
+
+On `6fd99306`, three calls to `nextIter()` on
+`permuteIter(1:3, 1L, freqs = rep(1L, 3L))` returned 1, 2, 2, including
+with `FUN = identity`. With `constraintFun = "sum"`, requesting two rows
+then one reported exhaustion before row three. The all-ones vector
+describes multiplicities. Reading it as zero-based indices made index 1
+look like the last position. At larger widths, a distinct prefix could
+never match a vector of ones. Those exhaustion cases were tested only
+after bounding the pivot search.
+
+The unused indices in `z` are sorted. If one exceeds the last selected
+index, swapping with the first such index gives the next row. Otherwise
+the last selection is at least as large as every unused index. A
+nonincreasing selected prefix then contains the largest available indices
+in descending order. Return false without changing `z`. If the prefix
+has an ascent, its rightmost ascent gives the pivot for the existing
+lexicographic step. This works with repeated indices as well. The
+constraint workers can borrow `freqs` without manufacturing indices for
+distinct permutations.
+
+Run `testComboClass.R` and `testConstraintsClass.R` against an isolated
+build. Include a rejected last candidate, equal final indices, explicit
+lower bounds and missing-value removal that leaves one copy per value.
+The 26 new expectations passed. The broader run passed 5,944 expectations
+across 30 files with one existing skip and no warnings.
+
+A separate C++11 check enumerated all ordered multiplicities of total
+size 2 through 8 and every partial width. Keeping the first full
+`std::next_permutation` ordering for each distinct prefix also gives the
+expected sorted unused suffix. All 1,264,231 transitions matched, and
+1,594 final states were unchanged after two further calls. Independent
+R enumeration passed 24,324 comparisons. Another 24 serial and two-thread
+checks filtered the final 20,003 candidates at native and GMP ranks.
+
+For timings, compare only inputs with correct results on both builds.
+Six pairs of R processes alternated build order, each taking the median
+of seven runs. For `v = c(-1L, 1:3999)` at width two, filtering for
+negative products, the first 1,000 calls to `nextIter()` fell from 0.97
+to 0.61 microseconds per call. Unfiltered `permuteIter(20L, 5L)` stayed
+at 0.32 microseconds per call. Generating all negative-product rows of
+width six from `c(-1L, 1:9)` went from 2.05 to 1.94 milliseconds.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

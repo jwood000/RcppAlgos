@@ -74,6 +74,24 @@ test_that("iterator callbacks receive the same factor at each position", {
     expect_identical(it@currIter(), c("red", NA_character_))
 })
 
+test_that("all-one frequencies reach the last width-one permutation", {
+    f <- rep(1L, 3L)
+    # The second row uses index 1. It still has a successor, index 2.
+    for (it in list(permuteIter(1:3, 1L, freqs = f),
+                    permuteIter(1:3, 1L, freqs = f, FUN = identity))) {
+        expect_identical(it@nextIter(), 1L)
+        expect_identical(it@nextIter(), 2L)
+        expect_identical(it@nextIter(), 3L)
+        expect_identical(it@prevIter(), 2L)
+        expect_identical(it@nextIter(), 3L)
+    }
+
+    it <- permuteIter(1:3, 1L, freqs = f, constraintFun = "sum")
+    expect_identical(it@nextNIter(2L), cbind(1:2, 1:2))
+    expect_identical(it@nextNIter(1L), matrix(3L, 1L, 2L))
+    expect_identical(it@currIter(), c(3L, 3L))
+})
+
 test_that("forward batches keep the positions of equal input values", {
     # Rows 1 and 4 both read B B. Row 4 uses positions 1 and 4.
     v <- ordered(c("B", "C", "A", "B"))
