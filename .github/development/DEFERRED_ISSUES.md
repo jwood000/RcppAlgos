@@ -258,12 +258,12 @@ The deferred records and GitHub issues were searched for `overflow`.
 [Closed issue #38](https://github.com/jwood000/RcppAlgos/issues/38) records
 the analogous character-permutation failure. No new GitHub issue was opened.
 
-The character overload of `SampleResults` in `src/GetComboGroups.cpp`
-still evaluates `i + sampSize * j` in signed `int` for both native and
-GMP ranks. For 50,000 sampled rows and 50,000 columns, the last offset
-would be 2,499,999,999. Check `comboGroupsSample` and multi-rank
-`comboGroupsIter` lookups with the same `MatrixOffset` approach. This
-was found by inspection. No large matrix was allocated.
+On `60a608fe`, the character overloads of `SampleResults` in
+`src/GetComboGroups.cpp` and `src/SampCombPermStd.cpp` computed the
+offset in signed `int` for both native and GMP ranks. For 50,000 sampled
+rows and 50,000 columns, the last offset is 2,499,999,999. The proposed
+fix uses `MatrixOffset` at all four writes, including multi-rank
+iterator lookups. See the [character sample checks](testing.md#character-sample-offsets).
 
 ## Allocation lengths for FUN.VALUE
 

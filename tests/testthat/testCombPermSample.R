@@ -163,6 +163,27 @@ test_that("multiset block boundaries agree across native and GMP ranks", {
     }
 })
 
+test_that("character samples preserve row order for native and GMP ranks", {
+    for (n in c(10L, 60L)) {
+        v <- paste0("v", seq_len(n))
+        m <- n %/% 2L
+        first <- v[seq_len(m)]
+        last <- v[(m + 1L):n]
+
+        total <- comboCount(v, m)
+        ranks <- c(total, 1L, total)
+        expected <- unname(rbind(last, first, last))
+        expect_identical(comboSample(v, m, sampleVec = ranks), expected)
+        expect_identical(comboIter(v, m)[[ranks]], expected)
+
+        total <- permuteCount(v, m)
+        ranks <- c(total, 1L, total)
+        expected <- unname(rbind(rev(last), first, rev(last)))
+        expect_identical(permuteSample(v, m, sampleVec = ranks), expected)
+        expect_identical(permuteIter(v, m)[[ranks]], expected)
+    }
+})
+
 test_that("sample names preserve full GMP ranks and their order", {
     ## Alternate long and short labels, including a rank above 2^64.
     labels <- c("18446744073709551617", "1", "9007199254740993",

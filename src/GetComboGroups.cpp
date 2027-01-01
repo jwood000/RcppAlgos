@@ -1,4 +1,5 @@
 #include "ComboGroups/GetComboGroups.h"
+#include "PopulateUtils.h"
 #include "ThreadBatch.h"
 
 CmbGrpClsFuncs GetClassFuncs(
@@ -48,7 +49,7 @@ void SampleResults(SEXP GroupsMat, SEXP v,
             const std::vector<int> z = nthCmbGrpGmp(myBigSamp[i]);
 
             for (int j = 0; j < n; ++j) {
-                SET_STRING_ELT(GroupsMat, i + sampSize * j,
+                SET_STRING_ELT(GroupsMat, MatrixOffset(i, j, sampSize),
                                STRING_ELT(v, z[j]));
             }
         }
@@ -57,7 +58,7 @@ void SampleResults(SEXP GroupsMat, SEXP v,
             const std::vector<int> z = nthCmbGrp(mySample[i]);
 
             for (int j = 0; j < n; ++j) {
-                SET_STRING_ELT(GroupsMat, i + sampSize * j,
+                SET_STRING_ELT(GroupsMat, MatrixOffset(i, j, sampSize),
                                STRING_ELT(v, z[j]));
             }
         }

@@ -176,6 +176,23 @@ test_that("comboGroups produces correct results when groups are uniform", {
     )
 })
 
+test_that("character group samples preserve array layout for native and GMP ranks", {
+    for (n in c(10L, 60L)) {
+        v <- paste0("v", seq_len(n))
+        m <- n %/% 2L
+        total <- comboGroupsCount(v, 2L)
+        ranks <- c(total, 1L, total)
+
+        # The first group always contains position 1.
+        last <- v[c(1L, (m + 2L):n, 2L:(m + 1L))]
+        expected <- array(rbind(last, v, last), c(3L, m, 2L))
+        samp <- comboGroupsSample(v, 2L, retType = "3Darray", sampleVec = ranks)
+        it <- comboGroupsIter(v, 2L, retType = "3Darray")
+        expect_identical(unname(samp), expected)
+        expect_identical(unname(it[[ranks]]), expected)
+    }
+})
+
 test_that("comboGroups preserves GMP arrays and sample names with two threads", {
     v <- (1:32) + 0.25
     lower <- gmp::as.bigz("9007199254741009")

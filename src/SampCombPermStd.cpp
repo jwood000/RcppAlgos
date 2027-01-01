@@ -1,5 +1,6 @@
 #include "SetUpUtils.h"
 #include "NthResult.h"
+#include "PopulateUtils.h"
 #include "RMatrix.h"
 #include "ThreadBatch.h"
 
@@ -141,9 +142,8 @@ void SampleResults(SEXP sampleMatrix, SEXP v,
             const std::vector<int> z = nthResFun(lenV, m, 0.0,
                                                  myBigSamp[count], myReps);
 
-
             for (int j = 0; j < m; ++j) {
-                SET_STRING_ELT(sampleMatrix, count + j * sampSize,
+                SET_STRING_ELT(sampleMatrix, MatrixOffset(count, j, sampSize),
                                STRING_ELT(v, z[j]));
             }
         }
@@ -154,9 +154,8 @@ void SampleResults(SEXP sampleMatrix, SEXP v,
             const std::vector<int> z = nthResFun(lenV, m, mySample[count],
                                                  mpzDefault, myReps);
 
-
             for (int j = 0; j < m; ++j) {
-                SET_STRING_ELT(sampleMatrix, count + j * sampSize,
+                SET_STRING_ELT(sampleMatrix, MatrixOffset(count, j, sampSize),
                                STRING_ELT(v, z[j]));
             }
         }

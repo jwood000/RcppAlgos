@@ -1139,6 +1139,28 @@ to verify 27,132 distinct, 27,132 repeated and 30,192 multiset rows of
 width six. They covered one and two threads, ranges starting at row 63,
 and reverse character, complex, double and raw batches.
 
+### Character sample offsets
+
+Both character `SampleResults` overloads use `MatrixOffset(row, j, sampSize)`
+for native and GMP ranks. The sample size is the number of rows even
+when a group result is reshaped into a three-dimensional array. The
+rank representation does not determine the width of a matrix offset.
+
+An isolated build passed 1,596 expectations in nine files with no
+warnings or skips. The new cases in `testCombPermSample.R` and
+`testComboGroups.R` check the last, first and last rows in that order
+for sources of length 10 and 60. A separate check with repeated and
+missing strings compared 40 named samples and iterator lookups with
+the corresponding source positions and with `60a608fe`. All matched.
+
+The small R cases verify layout. To check the arithmetic without a
+large allocation, a temporary C++11 check extracted each of the four
+offset expressions from the character writes and evaluated it with
+`int` arguments. All 404 compile-time comparisons passed against
+integer references, including addition and multiplication across the
+signed and unsigned 32-bit limits and the last element of a 50,000 by
+50,000 matrix.
+
 ## FUN.VALUE allocation lengths
 
 ```sh
