@@ -1519,6 +1519,53 @@ the factorial count after dividing out permutations within groups and
 among groups of equal size. Another 52 checks covered oversized integer
 and double inputs and the order of validation errors.
 
+## Group iterator batch positions
+
+With `v = c(1L, 2L, 3L, 1L)`, matching the first row's values back
+to `v` gave zero-based indices `0 1 2 0` instead of `0 1 2 3`.
+Each `GroupWorker` already stops at the last row it writes.
+`GeneralReturn` passes the iterator's `z` by reference. In parallel,
+earlier workers capture private copies before the next starting position
+is computed. The final worker updates `z` directly and all workers join
+before the iterator resumes. Multi-rank lookups use separate storage.
+If generation throws after advancing `z`, the iterator does not roll
+back its position.
+
+The isolated build passed all 1,116 expectations in `testComboGroupsClass.R`,
+`testComboGroups.R`, `testErrors.R`, `testSingletonFactors.R` and
+`testParallelIterators.R` with no warnings or skips. The new tests include
+one-row batches, character arrays, lookups between steps and uneven
+20,003-row batches ending at a known group boundary for native and GMP
+ranks. The C++11 launcher fixture passed its four group success cases
+with two and three workers.
+
+An independent reference enumerated permutations of source positions
+for all 43 group-size patterns of totals 2 through 7. It kept positions
+increasing within each group and first positions increasing among groups
+of equal size, then substituted the values. All 18,100 comparisons passed
+across 580 cases, including ordered factors, missing integers and nearly
+equal doubles. Another 189 comparisons covered 21 uneven two-thread
+cases using serial position matrices as references.
+
+Six rounds covered all six orders of three builds on distinct inputs
+with identical results. The intermediate build copied `z` once per
+iterator batch and swapped it back on success. Each build ran in a
+separate R process per round. The table shows median microseconds per
+call across processes, each using the median of five timed loops.
+
+| Workload | `777544ee` | Batch copy | Direct reference |
+| --- | ---: | ---: | ---: |
+| 50,000 rows, three equal groups of five | 907 | 915 | 913 |
+| 50,000 rows, sizes 2, 2, 2, 9, two workers | 515 | 516 | 521 |
+| First 1,000 explicit ranks, sizes 2, 2, 2, 9 | 571 | 589 | 579 |
+| Iterator and 50 batches of 100 rows, three groups of five | 382 | 356 | 355 |
+| Iterator and 50 batches of two rows, sizes 1, 299 | 3,349 | 2,637 | 2,663 |
+
+The direct version beat `777544ee` in every round for both iterator
+workloads. Removing the batch copy changed their medians by about 1%
+or less, with overlapping ranges. Generation and sampling timings
+overlapped across all three builds.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

@@ -258,6 +258,13 @@ The deferred records and GitHub issues were searched for `overflow`.
 [Closed issue #38](https://github.com/jwood000/RcppAlgos/issues/38) records
 the analogous character-permutation failure. No new GitHub issue was opened.
 
+The character overload of `SampleResults` in `src/GetComboGroups.cpp`
+still evaluates `i + sampSize * j` in signed `int` for both native and
+GMP ranks. For 50,000 sampled rows and 50,000 columns, the last offset
+would be 2,499,999,999. Check `comboGroupsSample` and multi-rank
+`comboGroupsIter` lookups with the same `MatrixOffset` approach. This
+was found by inspection. No large matrix was allocated.
+
 ## Allocation lengths for FUN.VALUE
 
 On `e053a40c`, `src/GetCombPermApply.cpp`, `src/GetPrevCombPermApply.cpp`
@@ -341,8 +348,9 @@ the problem on `16872942`.
   [ComboRes patch](testing.md#combores-batch-positions) retains the
   writer's indices, including when filtering skips source rows.
 * For `comboGroupsIter(v, 2L)`, `nextNIter(1L)` followed by `nextIter()`
-  repeats `1 2 3 1` where row two is `1 3 2 1`. Check the grouping state
-  in `ComboGroupsClass::GeneralReturn` in `src/ComboGroupsClass.cpp`.
+  repeats `1 2 3 1` where row two is `1 3 2 1`. This still reproduced on
+  `777544ee`. The [group iterator patch](testing.md#group-iterator-batch-positions)
+  keeps the indices from the last row written.
 
 ## Follow-ups from the ComboRes position checks
 

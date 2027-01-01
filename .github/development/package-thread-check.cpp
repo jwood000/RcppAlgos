@@ -321,10 +321,11 @@ void ParallelGlue(RcppParallel::RMatrix<T>& mat, const std::vector<int>& starts,
 template <typename T>
 void ParallelGlue(RcppParallel::RMatrix<T>& mat, const std::vector<T>& v,
     int, int, int, const std::vector<double>& sample,
-    const std::vector<mpz_class>& big, std::vector<int> z,
+    const std::vector<mpz_class>& big, std::vector<int>& z,
     int, int begin, int end, bool, bool) {
     LauncherStandins::Touch(v); LauncherStandins::Touch(sample); LauncherStandins::Touch(big);
     LauncherStandins::Matrix(mat, begin, end, &z);
+    z.front() = end - 1;
 }
 template <typename T>
 void RankCPResultsGeneric(std::vector<T>& result, std::vector<int>& idx,
@@ -463,9 +464,12 @@ void Invoke(int fixture, int variant) {
     }
     case 14: Launcher14::PureOutputMain(matrix.data(), reps, reps, v, sample,
         big, z, 2, ROWS, THREADS, true, lowerMpz, 0, false, isGmp); break;
-    case 15: Launcher15::GroupsMain(matrix.data(), nullptr, 0, 0, 0, GroupFinalTouch,
-        v, z, sample, big, lowerMpz, 0, 2, ROWS, THREADS, false, true, true,
-        false, isGmp); break;
+    case 15:
+        Launcher15::GroupsMain(matrix.data(), nullptr, 0, 0, 0, GroupFinalTouch,
+            v, z, sample, big, lowerMpz, 0, 2, ROWS, THREADS, false, true, true,
+            false, isGmp);
+        Check(z.front() == ROWS - 1, "group batch lost its final position");
+        break;
     default: throw std::logic_error("unknown launcher fixture");
     }
     for (int i = 0; i < ROWS; ++i) Check(matrix[i] == i + 1, "matrix chunk coverage changed");

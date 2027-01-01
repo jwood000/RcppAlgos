@@ -121,6 +121,44 @@ test_that("a small group count can have more than 170 singletons", {
     expect_identical(unname(it[[total]]), c(3:202, 1:2))
 })
 
+test_that("group batches preserve positions when values repeat", {
+    for (v in list(c(1L, 2L, 3L, 1L), c("a", "b", "c", "a"))) {
+        # The two equal values occupy different positions in the first row.
+        rows <- rbind(v[1:4], v[c(1, 3, 2, 4)], v[c(1, 4, 2, 3)])
+        it <- comboGroupsIter(v, 2L)
+        expect_identical(unname(it@nextNIter(1L)), rows[1L, , drop = FALSE])
+        expect_identical(unname(it[[c(3L, 2L)]]), rows[c(3L, 2L), ])
+        expect_identical(it@summary()$currentIndex, 1L)
+        expect_identical(unname(it@currIter()), rows[1L, ])
+        expect_identical(unname(it@nextIter()), rows[2L, ])
+        expect_identical(unname(it@nextRemaining()), rows[3L, , drop = FALSE])
+
+        it <- comboGroupsIter(v, 2L, retType = "3Darray")
+        dim(rows) <- c(3L, 2L, 2L)
+        expect_identical(unname(it@nextNIter(2L)), rows[1:2, , ])
+        expect_identical(unname(it@currIter()), rows[2L, , ])
+        expect_identical(unname(it@nextIter()), rows[3L, , ])
+    }
+})
+
+test_that("uneven group batches retain the final worker's position", {
+    for (n in c(20L, 60L)) {
+        v <- c(seq_len(n - 1L), 1L)
+        g <- n %/% 2L - 1L
+        it <- comboGroupsIter(v, grpSizes = c(g, n - g), nThreads = 2L)
+
+        # End the batch at the last first group containing position 1.
+        boundary <- gmp::chooseZ(n - 1L, g - 1L)
+        last <- v[c(1L, (n - g + 2L):n, 2L:(n - g + 1L))]
+        nextRow <- v[c(2L:(g + 1L), 1L, (g + 2L):n)]
+        it[[boundary - 20003L]]
+        batch <- it@nextNIter(20003L)
+        expect_identical(unname(batch[20003L, ]), last)
+        expect_identical(unname(it@currIter()), last)
+        expect_identical(unname(it@nextIter()), nextRow)
+    }
+})
+
 test_that("comboGroupsIter produces correct results", {
 
     comboGroupsClassTest <- function(

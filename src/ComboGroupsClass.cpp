@@ -25,14 +25,16 @@ SEXP ComboGroupsClass::GeneralReturn(int numResults) {
     SetThreads(LocalPar, maxThreads, numResults,
                myType, nThreads, sexpNThreads, limit);
 
-    cpp11::sexp res = GetComboGroups(
+    if (CheckGrTSi(IsGmp, mpzIndex, dblIndex, 0)) {
+        nextCmbGrp(z);
+    }
+
+    // The writers leave z at the last row, even when source values repeat.
+    return GetComboGroups(
         sexpVec, nextCmbGrp, nthCmbGrp, nthCmbGrpGmp, FinalTouch, vNum,
         vInt, z, myType, tempSample, tempBigSamp, mpzIndex, dblIndex, n,
         numResults, nThreads, IsArray, false, LocalPar, false, IsGmp
     );
-
-    zUpdateIndex(vNum, vInt, z, sexpVec, res, m, numResults);
-    return res;
 }
 
 ComboGroupsClass::ComboGroupsClass(
@@ -199,10 +201,6 @@ SEXP ComboGroupsClass::nextNumIters(SEXP RNum) {
             numIncrement = num > dblTemp ? (nRows + 1) : nRows;
         }
 
-        if (CheckGrTSi(IsGmp, mpzIndex, dblIndex, 0)) {
-            nextCmbGrp(z);
-        }
-
         cpp11::sexp res = GeneralReturn(nRows);
         increment(IsGmp, mpzIndex, dblIndex, numIncrement);
         return res;
@@ -244,10 +242,6 @@ SEXP ComboGroupsClass::nextGather() {
     const int nRows = IsGmp ? mpzTemp.get_si() : dblTemp;
 
     if (nRows > 0) {
-        if (CheckGrTSi(IsGmp, mpzIndex, dblIndex, 0)) {
-            nextCmbGrp(z);
-        }
-
         cpp11::sexp res = GeneralReturn(nRows);
 
         if (IsGmp) {
@@ -297,16 +291,13 @@ SEXP ComboGroupsClass::randomAccess(SEXP RindexVec) {
         SetThreads(LocalPar, maxThreads, sampSize,
                    myType, nThreads, sexpNThreads, limit);
 
-        const std::vector<int> before(z);
-
-        cpp11::sexp res = GetComboGroups(
+        // Looking up multiple ranks must leave the iterator in place.
+        std::vector<int> sampleZ;
+        return GetComboGroups(
             sexpVec, nextCmbGrp, nthCmbGrp, nthCmbGrpGmp, FinalTouch, vNum,
-            vInt, z, myType, mySample, mpzVec, mpzIndex, dblIndex, n,
+            vInt, sampleZ, myType, mySample, mpzVec, mpzIndex, dblIndex, n,
             sampSize, nThreads, IsArray, false, LocalPar, true, IsGmp
         );
-
-        z = before;
-        return res;
     } else {
         if (IsGmp) {
             mpzIndex = mpzVec.front() + 1;

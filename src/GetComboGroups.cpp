@@ -1,6 +1,5 @@
 #include "ComboGroups/GetComboGroups.h"
 #include "ThreadBatch.h"
-#include <utility>
 
 CmbGrpClsFuncs GetClassFuncs(
     std::unique_ptr<ComboGroupsTemplate> const &CmbGrp
@@ -183,7 +182,7 @@ void SerialGlue(T* GroupsMat, SEXP res, const std::vector<T> &v,
                 nthFuncGmp nthCmbGrpGmp, finalTouchFunc FinalTouch,
                 const std::vector<double> &mySamp,
                 const std::vector<mpz_class> &myBigSamp,
-                std::vector<int> z, int n, int nRows, bool IsArray,
+                std::vector<int> &z, int n, int nRows, bool IsArray,
                 bool IsSample, bool IsNamed, bool IsGmp) {
 
     if (IsSample) {
@@ -201,7 +200,7 @@ void CharacterGlue(SEXP res, SEXP v, nextGrpFunc nextCmbGrp,
                    finalTouchFunc FinalTouch,
                    const std::vector<double> &mySamp,
                    const std::vector<mpz_class> &myBigSamp,
-                   std::vector<int> z, int n, int nRows, bool IsArray,
+                   std::vector<int> &z, int n, int nRows, bool IsArray,
                    bool IsSample, bool IsNamed, bool IsGmp) {
 
     if (IsSample) {
@@ -218,7 +217,7 @@ template <typename T>
 void ParallelGlue(RcppParallel::RMatrix<T> &GroupsMat, const std::vector<T> &v,
                   nextGrpFunc nextCmbGrp, nthFuncDbl nthCmbGrp,
                   nthFuncGmp nthCmbGrpGmp, const std::vector<double> &mySamp,
-                  const std::vector<mpz_class> &myBigSamp, std::vector<int> z,
+                  const std::vector<mpz_class> &myBigSamp, std::vector<int> &z,
                   int n, int strtIdx, int endIdx, bool IsSample, bool IsGmp) {
 
     if (IsSample) {
@@ -246,7 +245,7 @@ template <typename T>
 void GroupsMain(T* GroupsMat, SEXP res, nextGrpFunc nextCmbGrp,
                 nthFuncDbl nthCmbGrp, nthFuncGmp nthCmbGrpGmp,
                 finalTouchFunc FinalTouch, const std::vector<T> &v,
-                std::vector<int> z, const std::vector<double> &mySample,
+                std::vector<int> &z, const std::vector<double> &mySample,
                 const std::vector<mpz_class> &myBigSamp, mpz_class lowerMpz,
                 double lower, int n, int nRows, int nThreads, bool IsArray,
                 bool IsNamed, bool Parallel, bool IsSample, bool IsGmp) {
@@ -262,9 +261,10 @@ void GroupsMain(T* GroupsMat, SEXP res, nextGrpFunc nextCmbGrp,
         for (int j = 0; j < (nThreads - 1); ++j, step += stepSize,
              nextStep += stepSize) {
 
+            // Each earlier worker owns a copy while we advance z to the next chunk.
             batch.launch([&, z, step, nextStep]() mutable {
                 ParallelGlue(parMat, v, nextCmbGrp, nthCmbGrp, nthCmbGrpGmp,
-                             mySample, myBigSamp, std::move(z), n, step, nextStep,
+                             mySample, myBigSamp, z, n, step, nextStep,
                              IsSample, IsGmp);
             });
 
@@ -274,9 +274,10 @@ void GroupsMain(T* GroupsMat, SEXP res, nextGrpFunc nextCmbGrp,
             }
         }
 
-        batch.launch([&, z, step]() mutable {
+        // Only the final chunk writes back to the caller's z.
+        batch.launch([&, step] {
             ParallelGlue(parMat, v, nextCmbGrp, nthCmbGrp, nthCmbGrpGmp,
-                         mySample, myBigSamp, std::move(z), n, step, nRows,
+                         mySample, myBigSamp, z, n, step, nRows,
                          IsSample, IsGmp);
         });
 
@@ -295,7 +296,7 @@ SEXP GetComboGroups(
     SEXP Rv, nextGrpFunc nextCmbGrp, nthFuncDbl nthCmbGrp,
     nthFuncGmp nthCmbGrpGmp, finalTouchFunc FinalTouch,
     const std::vector<double> &vNum, const std::vector<int> &vInt,
-    const std::vector<int> &startZ, const VecType &myType,
+    std::vector<int> &startZ, const VecType &myType,
     const std::vector<double> &mySample,
     const std::vector<mpz_class> &myBigSamp,
     mpz_class lowerMpz, double lower, int n, int numResults, int nThreads,
