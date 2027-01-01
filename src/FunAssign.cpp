@@ -124,15 +124,12 @@ void FunAssign(SEXP res, SEXP vectorPass, SEXP sexpFun,
                SEXP rho, int commonType, int commonLen,
                int count, int nRows) {
 
-    const bool untypedList = commonType == NILSXP;
-    const bool listOutput = untypedList || commonType == VECSXP;
+    // FUN can retain its argument even when returning an atomic value.
+    // The generator overwrites only atomic elements, so a shallow copy
+    // isolates each row without unnecessarily duplicating attributes.
+    SETCADR(sexpFun, Rf_shallow_duplicate(vectorPass));
 
-    // We reuse vectorPass for every combination or permutation.
-    // Since a list can contain vectorPass itself, we must pass a copy
-    // to FUN to avoid overwriting previously stored results.
-    SETCADR(sexpFun, listOutput ? Rf_duplicate(vectorPass) : vectorPass);
-
-    if (untypedList) {
+    if (commonType == NILSXP) {
         SET_VECTOR_ELT(res, count, Rf_eval(sexpFun, rho));
     } else {
         VapplyAssign(res, sexpFun, rho, commonType, commonLen, count, nRows);

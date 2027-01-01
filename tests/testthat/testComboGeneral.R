@@ -349,6 +349,38 @@ test_that("list templates preserve callback arguments in closures", {
     expect_identical(lapply(result, function(f) f()), rows)
 })
 
+test_that("atomic callbacks can save each input row", {
+    previous <- NULL
+    same <- function(x) {
+        result <- identical(previous, x)
+        previous <<- x
+        result
+    }
+
+    expect_identical(comboGeneral(1:4, 2L, FUN = same, FUN.VALUE = logical(1)),
+                     rep(FALSE, 6L))
+
+    # The callback returns an integer without reading x. Force each saved
+    # argument only after the batch has finished.
+    saved <- list()
+    remember <- function(x) {
+        saved[[length(saved) + 1L]] <<- function() x
+        1L
+    }
+    recall <- function() lapply(saved, function(f) f())
+    rows <- combn(letters[1:4], 2L, simplify = FALSE)
+    pos <- c(3L, 1L, 3L, 2L)
+    comboSample(letters[1:4], 2L, sampleVec = pos, FUN = remember,
+                FUN.VALUE = integer(1))
+    expect_identical(recall(), rows[pos])
+
+    saved <- list()
+    it <- comboIter(letters[1:4], 2L, FUN = remember, FUN.VALUE = integer(1))
+    it@nextRemaining()
+    it@prevRemaining()
+    expect_identical(recall(), c(rows, rev(rows)))
+})
+
 test_that("expression templates are rejected before evaluating FUN", {
     unexpected <- function(x) stop("unexpected callback")
     msg <- "type 'expression' is not supported"

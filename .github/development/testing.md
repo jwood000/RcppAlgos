@@ -1219,6 +1219,34 @@ combinations and permutations, integer and character inputs, all seven
 template types, numeric promotions and empty results. The same 23 files
 passed 5,123 expectations with no warnings and the same skip.
 
+### Retaining inputs to callbacks with atomic results
+
+A callback can save its argument even when it returns a scalar. The
+regression in `testComboGeneral.R` compares each row with the previous
+one and saves closures that read their arguments after sampling or
+iteration has finished. All three expectations failed with a reused
+input and passed with a separate copy for each call.
+
+The generator overwrites the elements of an atomic vector. A shallow
+copy gives each callback its own elements while allowing the copies to
+share attributes such as factor levels. Tests with ordered factors also
+checked that changing a level inside the callback left the input intact.
+
+On macOS arm64 with R 4.6.1, six pairs of fresh R sessions alternated
+the build order. Each session timed seven batches per case after warmup.
+The median of the paired changes in median time was +15% for `sum` and
++1% for `mean` on all 19,600 combinations of 50 integers taken three at
+a time. For `sum` on the first 10,000 combinations of 100 integers taken
+50 at a time, the change was +37%. With a 250-level factor and `is.factor`
+on 4,000 triples, median time rose from 0.64 to 0.83 ms with a shallow
+copy. A full copy took 3.46 ms in a separate comparison.
+
+The isolated build passed 5,128 expectations across 23 files with no
+warnings and one existing skip. Of 494 independent checks of saved
+arguments, 433 failed on `73c5ee42`. All 494 passed with the fix,
+including delayed evaluation and GMP sample indices. Another 3,768
+comparisons matched `73c5ee42` exactly, including attributes and errors.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only
