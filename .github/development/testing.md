@@ -1121,6 +1121,22 @@ candidates 1–20,001 and 83–20,083 by sum ≥ 23 gave the same 9,788 and
 2^53. The first and final candidates matched the expected extremes of
 the sorted multiset for both combinations and permutations.
 
+## Long matrix offsets
+
+The serial combination writers and reverse character batches use
+`MatrixOffset` in `inst/include/PopulateUtils.h`. Its C++11 compile-time
+checks use 155,117,520 rows, the value of choose(30, 15). The last element
+of zero-based column 13 has offset 2,171,645,279. Only the addition exceeds
+INT_MAX there. The next column starts at 2,171,645,280, where the product
+alone exceeds INT_MAX. Neither check allocates the matrix.
+
+The isolated build passed 5,048 expectations in 23 files with no warnings
+and one existing multiset composition skip. A separate C++11 check compared
+243 offsets with 64-bit arithmetic. Independent R checks used `combn()`
+to verify 27,132 distinct, 27,132 repeated and 30,192 multiset rows of
+width six. They covered one and two threads, ranges starting at row 63,
+and reverse character, complex, double and raw batches.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

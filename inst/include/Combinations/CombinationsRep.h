@@ -1,6 +1,7 @@
 #pragma once
 
 #include "NextComboSection.h"
+#include "PopulateUtils.h"
 
 template <typename T>
 void CombinationsRep(T* mat, const std::vector<T> &v,
@@ -9,7 +10,7 @@ void CombinationsRep(T* mat, const std::vector<T> &v,
     for (int count = 0, m1 = m - 1, n1 = n - 1; count < nRows;) {
         for (; z[m1] < n && count < nRows; ++count, ++z[m1]) {
             for (int j = 0; j < m; ++j) {
-                mat[count + j * nRows] = v[z[j]];
+                mat[MatrixOffset(count, j, nRows)] = v[z[j]];
             }
         }
 
@@ -39,7 +40,8 @@ void CombinationsRep(SEXP mat, SEXP v, std::vector<int> &z,
     for (int count = 0, m1 = m - 1, n1 = n - 1; count < nRows;) {
         for (; z[m1] < n && count < nRows; ++count, ++z[m1]) {
             for (int j = 0; j < m; ++j) {
-                SET_STRING_ELT(mat, count + j * nRows, STRING_ELT(v, z[j]));
+                SET_STRING_ELT(mat, MatrixOffset(count, j, nRows),
+                               STRING_ELT(v, z[j]));
             }
         }
 

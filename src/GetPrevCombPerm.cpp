@@ -1,4 +1,5 @@
 #include "ClassUtils/PrevCombinatorics.h"
+#include "PopulateUtils.h"
 #include "SetUpUtils.h"
 
 void GetPrevious(SEXP mat, SEXP v, std::vector<int> &z,
@@ -12,7 +13,8 @@ void GetPrevious(SEXP mat, SEXP v, std::vector<int> &z,
     // We iterater to the pentultimate row to avoid iterating z one too many times
     for (int count = 0, loc_m1 = m - 1; count < lastRow; ++count) {
         for (int j = 0; j < loc_m; ++j) {
-            SET_STRING_ELT(mat, count + j * nRows, STRING_ELT(v, z[j]));
+            SET_STRING_ELT(mat, MatrixOffset(count, j, nRows),
+                           STRING_ELT(v, z[j]));
         }
 
         prevIter(freqs, z, loc_n1, loc_m1);
@@ -20,7 +22,8 @@ void GetPrevious(SEXP mat, SEXP v, std::vector<int> &z,
 
     // Get the last result
     for (int j = 0; j < loc_m; ++j) {
-        SET_STRING_ELT(mat, lastRow + j * nRows, STRING_ELT(v, z[j]));
+        SET_STRING_ELT(mat, MatrixOffset(lastRow, j, nRows),
+                       STRING_ELT(v, z[j]));
     }
 }
 

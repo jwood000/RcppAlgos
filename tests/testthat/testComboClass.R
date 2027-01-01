@@ -1,5 +1,25 @@
 context("testing comboIter & permuteIter")
 
+test_that("character combination batches preserve column order in reverse", {
+    v <- letters[1:4]
+    check <- function(pool, ...) {
+        expected <- unique(t(combn(pool, 2L)))
+        n <- nrow(expected)
+        expect_identical(comboGeneral(v, 2L, ...), expected)
+
+        it <- comboIter(v, 2L, ...)
+        expect_identical(it@back(), expected[n, ])
+        expect_identical(it@prevNIter(3L), expected[(n - 1L):(n - 3L), ])
+        expect_identical(it@prevNIter(1L), expected[n - 4L, , drop = FALSE])
+        expect_identical(it@prevRemaining(), expected[(n - 5L):1L, , drop = FALSE])
+    }
+
+    check(v)
+    check(rep(v, each = 2L), repetition = TRUE)
+    f <- c(1L, 2L, 1L, 2L)
+    check(rep(v, f), freqs = f)
+})
+
 test_that("comboIter & permuteIter produces correct results", {
 
     comboClassTest <- function(v1, m1 = NULL, rep1 = FALSE, freqs1 = NULL,

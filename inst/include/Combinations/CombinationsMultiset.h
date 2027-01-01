@@ -1,6 +1,7 @@
 #pragma once
 
 #include "NextComboSection.h"
+#include "PopulateUtils.h"
 #include <algorithm>  // std::find
 
 template <typename T>
@@ -23,7 +24,7 @@ void MultisetCombination(T* mat, const std::vector<T> &v,
 
         for (; z[m1] < n && count < nRows; ++count, ++z[m1]) {
             for (int j = 0; j < m; ++j) {
-                mat[count + j * nRows] = v[z[j]];
+                mat[MatrixOffset(count, j, nRows)] = v[z[j]];
             }
         }
 
@@ -78,7 +79,8 @@ void MultisetCombination(SEXP mat, SEXP v, std::vector<int> &z,
 
         for (; z[m1] < n && count < nRows; ++count, ++z[m1]) {
             for (int j = 0; j < m; ++j) {
-                SET_STRING_ELT(mat, count + j * nRows, STRING_ELT(v, z[j]));
+                SET_STRING_ELT(mat, MatrixOffset(count, j, nRows),
+                               STRING_ELT(v, z[j]));
             }
         }
 
