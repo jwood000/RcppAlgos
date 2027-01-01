@@ -2,6 +2,7 @@
 #include "ComboGroups/ComboGroupsUnique.h"
 #include "ComboGroups/ComboGroupsSame.h"
 #include <algorithm>
+#include <cstdint>
 #include <numeric>
 #include <memory>
 
@@ -108,7 +109,12 @@ std::unique_ptr<ComboGroupsTemplate> GroupPrep(SEXP Rv, SEXP RNumGroups,
                     " is a scalar) must be divisible by numGroups");
     }
 
-    if (std::accumulate(vGrpSize.cbegin(), vGrpSize.cend(), 0) != n) {
+    // Once the positive sizes sum to n, every later partial sum fits in int.
+    const std::int64_t total = std::accumulate(
+        vGrpSize.cbegin(), vGrpSize.cend(), std::int64_t(0)
+    );
+
+    if (total != n) {
         cpp11::stop("The sum of all group sizes must equal the length "
                     "of v (if v is a vector) or v (if v is a scalar)");
     }

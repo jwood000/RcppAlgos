@@ -382,6 +382,21 @@ test_that("comboGroups functions reject empty group sizes", {
     expect_equal(comboGroupsCount(4, numGroups = 2), 3)
 })
 
+test_that("comboGroups validates group size totals beyond the integer range", {
+    maxInt <- .Machine$integer.max
+    sizes <- c(maxInt, 1L)
+    msg <- "The sum of all group sizes must equal the length of v"
+
+    expect_error(comboGroups(4L, grpSizes = sizes), msg)
+    expect_error(comboGroupsCount(4L, grpSizes = sizes), msg)
+    expect_error(comboGroupsSample(4L, grpSizes = sizes, n = 1L), msg)
+    expect_error(comboGroupsIter(4L, grpSizes = sizes), msg)
+
+    # The low 32 bits of 2^32 + 4 match the source length.
+    expect_error(comboGroupsCount(4L, grpSizes = c(maxInt, maxInt, 6L)), msg)
+    expect_identical(comboGroupsCount(4L, grpSizes = c(1L, 1L, 2L)), 6L)
+})
+
 test_that("comboIter related functions produces appropriate error messages", {
     a <- comboIter(500, 10)
     expect_error(a@nextRemaining(),

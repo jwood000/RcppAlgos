@@ -432,16 +432,27 @@ The earlier empty `grpSizes` issue concerned the sizes themselves.
 
 ## Group size validation can overflow before checking the total
 
-On `0ce456e9`, `GroupPrep` in `src/ComboGroupsTemplate.cpp` sums
+On `0ce456e9`, `GroupPrep` in `src/ComboGroupsTemplate.cpp` summed
 `grpSizes` with `std::accumulate` starting from an `int` zero.
 For example, `c(.Machine$integer.max, 1L)` passes the per-element
 checks but its sum exceeds `INT_MAX`. The signed overflow occurs
-before the comparison with the source length. This is a source
-inspection finding. The invalid call was not run.
+before the comparison with the source length. The invalid inputs
+were tested only after widening the accumulator.
 
-Check the total in a wider type before using it to justify the later
-`int` offsets. This also affects nonempty sources and is separate from
+The proposed fix compares the 64-bit total with the source length
+before computing offsets. See the [validation notes](testing.md#group-size-totals).
+This is separate from the empty sizes in
 [issue #94](https://github.com/jwood000/RcppAlgos/issues/94).
+
+## Distinct group counts at the maximum source length
+
+In `src/ComboGroupsUnique.cpp`, `numCmbGrpUni` evaluates `n + 1` as
+an `int` before calling `std::tgamma`. At `n == INT_MAX` this would
+overflow even for valid sizes such as `1` and `INT_MAX - 1`. The scalar
+expansion limit in `SetBasic` does not apply to an existing raw vector.
+This is a source inspection finding. No large vector was allocated.
+Investigate the factorial fallback as well, since the count for that
+split is simply `n`.
 
 ## Unsafe floating-point to integer conversions
 

@@ -1497,6 +1497,28 @@ callback invocations. All 54 sets of nonempty controls matched the old
 build, including zero-row matrices and zero-length callback templates.
 All nine updated help pages parsed and rendered.
 
+## Group size totals
+
+`GroupPrep` must check the sum of `grpSizes` before using it for
+offsets. Both the number of sizes and each size are bounded by
+`INT_MAX`, so the largest possible sum is below 2^62. Starting
+`std::accumulate` with `std::int64_t(0)` widens the additions as well
+as the result. Once the total equals `n`, positivity bounds every
+prefix by `n`. Collapsing singleton groups preserves that invariant.
+
+In `testErrors.R`, all four group APIs reject a total of `INT_MAX + 1`.
+The count test also uses `2 * INT_MAX + 6` with four source values.
+The low 32 bits equal four, so this catches narrowing before comparison
+even when the first test would still give the expected error.
+
+An isolated build passed all 1,092 expectations in `testErrors.R`,
+`testComboGroups.R`, `testComboGroupsClass.R`, `testSingletonFactors.R`
+and `testParallelIterators.R` with no warnings or skips. Separately,
+all 1,023 ordered positive size vectors summing to 1 through 10 matched
+the factorial count after dividing out permutations within groups and
+among groups of equal size. Another 52 checks covered oversized integer
+and double inputs and the order of validation errors.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only
