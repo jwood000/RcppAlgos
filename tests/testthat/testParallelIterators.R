@@ -1,3 +1,16 @@
+test_that("uneven parallel batches keep the final worker's position", {
+    v <- c(1:99, 1L)
+    it <- comboIter(v, 20L, nThreads = 2L)
+    total <- comboCount(v, 20L)
+
+    # End one row short of the last combination, well beyond 2^53.
+    it[[total - 20002L]]
+    batch <- it@nextNIter(20001L)
+    expect_identical(batch[20001L, ], v[c(80L, 82:100)])
+    expect_identical(it@nextIter(), v[81:100])
+    expect_identical(it@summary()$currentIndex, total)
+})
+
 test_that("check parallel iterators", {
 
     check_iterators = function(a, b, parallel_limit = 20000L) {

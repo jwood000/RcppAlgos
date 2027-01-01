@@ -42,6 +42,7 @@ void ThreadSafePermutations(T* mat, const std::vector<T> &v, int n, int m,
         });
 
         batch.finish();
+        z.swap(zs.back());
     } else {
         PermuteManager(mat, v, z, n, m, nRows, phaseOne,
                        generalRet, IsMult, IsRep, freqs);

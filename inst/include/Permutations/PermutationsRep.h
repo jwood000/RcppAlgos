@@ -16,7 +16,7 @@ void PermuteRep(T* mat, const std::vector<T> &v,
             mat[count + j * nRows] = v[z[j]];
         }
 
-        NextSecRep(z, maxInd, lastCol);
+        if (count + 1 < nRows) NextSecRep(z, maxInd, lastCol);
     }
 }
 
@@ -32,7 +32,7 @@ void PermuteRep(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
             mat(count, j) = v[z[j]];
         }
 
-        NextSecRep(z, maxInd, lastCol);
+        if (count + 1 < nRows) NextSecRep(z, maxInd, lastCol);
     }
 }
 
@@ -46,6 +46,6 @@ void PermuteRep(SEXP mat, SEXP v, std::vector<int> &z,
             SET_STRING_ELT(mat, count + j * nRows, STRING_ELT(v, z[j]));
         }
 
-        NextSecRep(z, maxInd, lastCol);
+        if (count + 1 < nRows) NextSecRep(z, maxInd, lastCol);
     }
 }

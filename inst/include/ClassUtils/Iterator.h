@@ -24,7 +24,7 @@ protected:
 
     std::vector<int> z;
 
-    double dblTemp;
+    double dblTemp = 0.0;
     mpz_class mpzTemp;
 
     double dblIndex;

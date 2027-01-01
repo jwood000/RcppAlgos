@@ -10,7 +10,10 @@ Calculate the number of partitions of a vector into groups. See the related inte
 comboGroupsCount(v, numGroups = NULL, grpSizes = NULL)
 }
 \arguments{
-  \item{v}{Source vector. If \code{v} is a positive integer, it will be converted to the sequence \code{1:v}. If \code{v} is a negative integer, it will be converted to the sequence \code{v:-1}. All atomic types are supported (See \code{\link{is.atomic}}).}
+  \item{v}{Source vector. A positive integer expands to \code{1:v} and a
+  negative integer to \code{v:-1}. A factor of length one supplies one
+  value, even if it has unused levels. All atomic types are supported
+  (see \code{\link{is.atomic}}).}
   \item{numGroups}{An Integer. The number of groups that the vector will be partitioned into. The default is \code{NULL}. If provided and \code{grpSize} is \code{NULL}, it must divide the length of v (if v is a vector) or v (if v is a scalar).}
   \item{grpSizes}{A vector of whole numbers representing the size of each group. The default is \code{NULL}. If provided, the sum of the elements must total the length of v (if v is a vector) or v (if v is a scalar).}
 }

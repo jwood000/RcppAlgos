@@ -66,14 +66,14 @@ SEXP Combo::MatForward(int nRows, int numIncrement) {
     SetThreads(LocalPar, maxThreads, nRows,
                myType, nThreads, sexpNThreads, limit);
 
+    // The writers leave z at the last row, including any unused permutation
+    // indices. Equal values in the result cannot tell us which indices we used.
     cpp11::sexp res = GetCombPerms(
         sexpVec, vNum, vInt, n, m, 0, true, IsComb, LocalPar, IsRep, IsMult,
         IsGmp, freqs, z, myReps, dblIndex, mpzIndex, nRows, nThreads, myType
     );
 
-    zUpdateIndex(vNum, vInt, z, sexpVec, res, m, nRows);
     increment(IsGmp, mpzIndex, dblIndex, numIncrement);
-    if (!IsComb) TopOffPerm(z, myReps, n, m, IsRep, IsMult);
     return res;
 }
 

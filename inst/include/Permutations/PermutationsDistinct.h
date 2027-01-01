@@ -8,11 +8,7 @@ void PermuteDistinct(T* mat, const std::vector<T> &v,
                      std::vector<int> &z, std::size_t n,
                      std::size_t m, std::size_t nRows) {
 
-    auto arrPerm = std::make_unique<int[]>(n);
-
-    for (std::size_t i = 0; i < n; ++i) {
-        arrPerm[i] = z[i];
-    }
+    int* const arrPerm = z.data();
 
     if (m == n) {
         for (std::size_t count = 0, numR1 = nRows - 1,
@@ -22,7 +18,7 @@ void PermuteDistinct(T* mat, const std::vector<T> &v,
                 mat[count + j * nRows] = v[arrPerm[j]];
             }
 
-            nextFullPerm(arrPerm.get(), maxInd);
+            nextFullPerm(arrPerm, maxInd);
         }
     } else {
         for (std::size_t count = 0, numR1 = nRows - 1, lastCol = m - 1,
@@ -32,7 +28,7 @@ void PermuteDistinct(T* mat, const std::vector<T> &v,
                 mat[count + j * nRows] = v[arrPerm[j]];
             }
 
-            nextPartialPerm(arrPerm.get(), lastCol, maxInd);
+            nextPartialPerm(arrPerm, lastCol, maxInd);
         }
     }
 
@@ -48,11 +44,7 @@ void PermuteDistinct(RcppParallel::RMatrix<T> &mat,
                      std::size_t n, std::size_t m,
                      std::size_t strt, std::size_t nRows) {
 
-    auto arrPerm = std::make_unique<int[]>(n);
-
-    for (std::size_t i = 0; i < n; ++i) {
-        arrPerm[i] = z[i];
-    }
+    int* const arrPerm = z.data();
 
     if (m == n) {
         for (std::size_t count = strt, numR1 = nRows - 1,
@@ -62,7 +54,7 @@ void PermuteDistinct(RcppParallel::RMatrix<T> &mat,
                 mat(count, j) = v[arrPerm[j]];
             }
 
-            nextFullPerm(arrPerm.get(), maxInd);
+            nextFullPerm(arrPerm, maxInd);
         }
     } else {
         for (std::size_t count = strt, numR1 = nRows - 1, lastCol = m - 1,
@@ -72,7 +64,7 @@ void PermuteDistinct(RcppParallel::RMatrix<T> &mat,
                 mat(count, j) = v[arrPerm[j]];
             }
 
-            nextPartialPerm(arrPerm.get(), lastCol, maxInd);
+            nextPartialPerm(arrPerm, lastCol, maxInd);
         }
     }
 
@@ -86,11 +78,7 @@ void PermuteDistinct(SEXP mat, SEXP v,
                      std::vector<int> &z, std::size_t n,
                      std::size_t m, std::size_t nRows) {
 
-    auto arrPerm = std::make_unique<int[]>(n);
-
-    for (std::size_t i = 0; i < n; ++i) {
-        arrPerm[i] = z[i];
-    }
+    int* const arrPerm = z.data();
 
     if (m == n) {
         for (std::size_t count = 0, numR1 = nRows - 1,
@@ -101,7 +89,7 @@ void PermuteDistinct(SEXP mat, SEXP v,
                                STRING_ELT(v, arrPerm[j]));
             }
 
-            nextFullPerm(arrPerm.get(), maxInd);
+            nextFullPerm(arrPerm, maxInd);
         }
     } else {
         for (std::size_t count = 0, numR1 = nRows - 1, lastCol = m - 1,
@@ -112,7 +100,7 @@ void PermuteDistinct(SEXP mat, SEXP v,
                                STRING_ELT(v, arrPerm[j]));
             }
 
-            nextPartialPerm(arrPerm.get(), lastCol, maxInd);
+            nextPartialPerm(arrPerm, lastCol, maxInd);
         }
     }
 

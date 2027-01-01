@@ -81,7 +81,7 @@ bool IsDecimal(SEXP Rv) {
 
 int GetLength(SEXP Rv, VecType myType) {
 
-    if (myType >= VecType::Logical) {
+    if (myType >= VecType::Logical || Rf_isFactor(Rv)) {
         return(Rf_length(Rv));
     } else if (IsDecimal(Rv)) {
         return(1);
@@ -263,16 +263,18 @@ void SetBasic(SEXP Rv, SEXP RFreqs, std::vector<double> &vNum,
         } else {
             vInt.clear();
         }
-    } else if (!Rf_isNull(RFreqs) &&
-               Rf_length(Rv) == 1 &&
-               Rf_length(RFreqs) == 1) {
+    } else if (Rf_length(Rv) != 1 || Rf_isFactor(Rv)) {
+        // Even a single factor code identifies a level, so keep it as supplied.
+        vNum = CppConvert::GetVec<double>(Rv);
+        n = vNum.size();
+    } else if (!Rf_isNull(RFreqs) && Rf_length(RFreqs) == 1) {
         double tmp = 0.0;
         // numOnly=true so strings error here,
         // checkWhole=false, negPoss=true
         CppConvert::convertPrimitive(Rv, tmp, myType, "v", true, false, true);
         vNum.assign(1, tmp);
         n = 1;
-    } else if (Rf_length(Rv) == 1) {
+    } else {
         int seqEnd = 0;
         myType = VecType::Integer;
 
@@ -294,9 +296,6 @@ void SetBasic(SEXP Rv, SEXP RFreqs, std::vector<double> &vNum,
 
         vNum.resize(n);
         std::iota(vNum.begin(), vNum.end(), static_cast<double>(mnmx.first));
-    } else {
-        vNum = CppConvert::GetVec<double>(Rv);
-        n = vNum.size();
     }
 }
 

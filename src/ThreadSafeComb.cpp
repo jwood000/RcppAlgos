@@ -40,6 +40,7 @@ void ThreadSafeCombinations(T* mat, const std::vector<T> &v, int n, int m,
         });
 
         batch.finish();
+        z.swap(zs.back());
     } else {
         ComboManager(mat, v, z, n, m, nRows, freqs, IsMult, IsRep);
     }

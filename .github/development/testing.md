@@ -1263,9 +1263,97 @@ passed across combinations and permutations, including repeated and
 multiset inputs, saved closures, named samples and GMP positions.
 Another 624 comparisons matched the previous build for ordinary factor
 operations with distinct input values, forward callback attributes and
-direct non-factor iterator calls. The separate [duplicate-value iterator
-issue](DEFERRED_ISSUES.md#duplicate-values-can-corrupt-iterator-positions)
-affects traversal without `FUN`.
+direct non-factor iterator calls.
+
+## Fresh GMP iterators and singleton factors
+
+The base iterator initializes `dblTemp` because dispatch passes the native
+rank by value even when the GMP rank is active. Check `front()`, `back()`
+and single-position access on separate, newly created iterators. For
+100 choose 20 and permutations of 30 taken 15 at a time, the first,
+penultimate and last rows are known directly from lexicographic order.
+All 36 checks passed across ordinary iterators, `FUN = identity` and
+`constraintFun = "sum"`, including continuation after random access.
+Output comparisons alone cannot detect an uninitialized argument.
+
+Run `tests/testthat/testSingletonFactors.R` against an isolated build.
+The factor `ordered("c", levels = letters[1:4])` has one position and
+integer code three. A distinct width of two must fail at construction.
+With repetition or two available copies, the only pair is `c c`. Check
+class, unused levels and missing codes, plus the numeric control `3L`,
+which still expands to `1:3`.
+
+All 30 new expectations passed. The broader run passed 5,876 expectations
+across 30 files with one existing skip and no warnings. Another 2,000
+comparisons covered ordered and unordered factors, missing values,
+explicit frequencies, sampling, ranking, callbacks, traversal and both
+group output formats. All nine updated help pages rendered and `codoc`
+passed. The 24 existing `checkRd` lost-brace diagnostics were unchanged
+apart from line numbers.
+
+## Iterator positions after forward batches
+
+For ordinary `comboIter()` and `permuteIter()` calls, the writers leave
+`z` at the last row they emitted. Two rows can have identical values and
+different successors. With `ordered(c("B", "C", "A", "B"))` and repetition,
+positions (1, 1) and (1, 4) both give B B. Only (1, 4) is followed by C C.
+See the [original failure and related paths](DEFERRED_ISSUES.md#duplicate-values-can-corrupt-iterator-positions).
+
+The combination writers check the row limit before advancing the final
+index or starting a new prefix. Partial permutations retain the unused
+indices in sorted order. Swapping the last selected index with the first
+larger unused index preserves that order. When no such index exists, the
+lexicographic advance sorts the new suffix. After all workers join, the
+last range supplies the state even if another worker finished later.
+
+Run `testComboClass.R` and `testParallelIterators.R` against an isolated
+build. Cover one-row batches, missing and nearly equal doubles, reversing
+after gathering or overshooting, and a 20,001-row batch ending one row
+before the final combination of 100 choose 20.
+
+An independent R check built lexicographic tuples of input positions
+using `expand.grid()`, filtered them for order and multiplicities, then
+substituted the input values. It passed 12,903 comparisons across 308
+inputs and 1,551 batch boundaries. Another 12 cases checked uneven
+two-thread batches at native and GMP positions. A temporary build checked
+the entire saved index vector against unranking at the starting zero-based
+rank plus the number of rows emitted minus one before allowing traversal
+to continue. Both builds also passed the original mixed-direction sequence
+with ordered factors, integers, doubles and strings.
+
+The clean build passed 5,201 expectations across 23 files, including 53
+new expectations. There were no warnings and one existing skip for
+multiset compositions. Another 624 comparisons matched `16872942` for
+ordinary factor operations with distinct values and callback inputs.
+
+### Batch timings
+
+Compare the two optimized builds on identical inputs with distinct
+values. Check the returned rows and continuation before timing. On
+Apple silicon with R 4.6.1 and Apple Clang 17, six fresh process pairs
+alternated build order. Each process warmed up and took the median of
+seven runs of consecutive batches, excluding construction and restart.
+The table gives the median time per batch across processes in microseconds.
+
+| Iterator | Rows per batch | Batches per run | `16872942` | Retained indices |
+|---|---:|---:|---:|---:|
+| `comboIter(40, 4)` | 10 | 400 | 0.68 | 0.61 |
+| `permuteIter(40, 4)` | 10 | 400 | 1.04 | 0.68 |
+| `permuteIter(1000, 3)` | 10 | 35 | 132.51 | 1.11 |
+| `comboIter(40, 6)` | 30,001 | 8 | 111.86 | 85.50 |
+| `comboIter(40, 5, repetition = TRUE)` | 30,001 | 8 | 97.75 | 72.51 |
+| `comboIter(20, 8, freqs = rep(3L, 20))` | 30,001 | 8 | 158.56 | 128.57 |
+| `comboIter(40, 6, nThreads = 2)` | 30,001 | 8 | 88.95 | 77.43 |
+| `permuteIter(40, 5)` | 30,001 | 8 | 259.50 | 260.62 |
+
+Rebuilding the unused indices in `TopOffPerm` searched a growing vector
+for every possible index. Retaining that suffix saves the most work when
+the input is large and batches are small. In a second run of 75 batches
+of ten triples from 1,000 inputs, the median fell from 131.99 to 1.61
+microseconds. Large distinct permutation batches varied by less than 1%
+in either direction. For combinations, the single row loop also improved
+standalone `comboGeneral(40, 6, lower = 17, upper = 30017)` by 21–23%
+across both runs.
 
 ## Full-suite timing and CRAN test workloads
 

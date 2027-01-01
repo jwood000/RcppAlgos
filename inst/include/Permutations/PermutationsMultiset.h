@@ -9,11 +9,7 @@ void PermuteMultiset(T* mat, const std::vector<T> &v,
                      std::size_t nRows, const std::vector<int> &freqs) {
 
     const std::size_t lenFreqs = z.size();
-    auto arrPerm = std::make_unique<int[]>(lenFreqs);
-
-    for (std::size_t i = 0; i < lenFreqs; ++i) {
-        arrPerm[i] = z[i];
-    }
+    int* const arrPerm = z.data();
 
     if (m == lenFreqs) {
         for (std::size_t count = 0, numR1 = nRows - 1,
@@ -23,7 +19,7 @@ void PermuteMultiset(T* mat, const std::vector<T> &v,
                 mat[count + j * nRows] = v[arrPerm[j]];
             }
 
-            nextFullPerm(arrPerm.get(), maxInd);
+            nextFullPerm(arrPerm, maxInd);
         }
     } else {
         for (std::size_t count = 0, numR1 = nRows - 1, lastCol = m - 1,
@@ -33,7 +29,7 @@ void PermuteMultiset(T* mat, const std::vector<T> &v,
                 mat[count + j * nRows] = v[arrPerm[j]];
             }
 
-            nextPartialPerm(arrPerm.get(), lastCol, maxInd);
+            nextPartialPerm(arrPerm, lastCol, maxInd);
         }
     }
 
@@ -50,11 +46,7 @@ void PermuteMultiset(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
                      const std::vector<int> &freqs) {
 
     const std::size_t lenFreqs = z.size();
-    auto arrPerm = std::make_unique<int[]>(lenFreqs);
-
-    for (std::size_t i = 0; i < lenFreqs; ++i) {
-        arrPerm[i] = z[i];
-    }
+    int* const arrPerm = z.data();
 
     if (m == lenFreqs) {
         for (std::size_t count = strt, numR1 = nRows - 1,
@@ -64,7 +56,7 @@ void PermuteMultiset(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
                 mat(count, j) = v[arrPerm[j]];
             }
 
-            nextFullPerm(arrPerm.get(), maxInd);
+            nextFullPerm(arrPerm, maxInd);
         }
     } else {
         for (std::size_t count = strt, numR1 = nRows - 1, lastCol = m - 1,
@@ -74,7 +66,7 @@ void PermuteMultiset(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
                 mat(count, j) = v[arrPerm[j]];
             }
 
-            nextPartialPerm(arrPerm.get(), lastCol, maxInd);
+            nextPartialPerm(arrPerm, lastCol, maxInd);
         }
     }
 
@@ -89,11 +81,7 @@ void PermuteMultiset(SEXP mat, SEXP v, std::vector<int> &z,
                      const std::vector<int> &freqs) {
 
     const std::size_t lenFreqs = z.size();
-    auto arrPerm = std::make_unique<int[]>(lenFreqs);
-
-    for (std::size_t i = 0; i < lenFreqs; ++i) {
-        arrPerm[i] = z[i];
-    }
+    int* const arrPerm = z.data();
 
     if (m == lenFreqs) {
         for (std::size_t count = 0, numR1 = nRows - 1,
@@ -104,7 +92,7 @@ void PermuteMultiset(SEXP mat, SEXP v, std::vector<int> &z,
                                STRING_ELT(v, arrPerm[j]));
             }
 
-            nextFullPerm(arrPerm.get(), maxInd);
+            nextFullPerm(arrPerm, maxInd);
         }
     } else {
         for (std::size_t count = 0, numR1 = nRows - 1, lastCol = m - 1,
@@ -115,7 +103,7 @@ void PermuteMultiset(SEXP mat, SEXP v, std::vector<int> &z,
                                STRING_ELT(v, arrPerm[j]));
             }
 
-            nextPartialPerm(arrPerm.get(), lastCol, maxInd);
+            nextPartialPerm(arrPerm, lastCol, maxInd);
         }
     }
 

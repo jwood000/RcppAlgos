@@ -22,13 +22,14 @@ void MultisetCombination(T* mat, const std::vector<T> &v,
     for (int count = 0, m1 = m - 1,
          pentExtreme = freqs.size() - m; count < nRows;) {
 
-        for (; z[m1] < n && count < nRows; ++count, ++z[m1]) {
-            for (int j = 0; j < m; ++j) {
-                mat[MatrixOffset(count, j, nRows)] = v[z[j]];
-            }
+        for (int j = 0; j < m; ++j) {
+            mat[MatrixOffset(count, j, nRows)] = v[z[j]];
         }
 
-        nextCombSecMulti(freqs, zIndex, z, m1, pentExtreme);
+        if (++count == nRows) return;
+        if (++z[m1] == n) {
+            nextCombSecMulti(freqs, zIndex, z, m1, pentExtreme);
+        }
     }
 }
 
@@ -50,13 +51,14 @@ void MultisetCombination(typeMat &mat, const std::vector<T> &v,
     for (int count = strt, m1 = m - 1,
          pentExtreme = freqs.size() - m; count < nRows;) {
 
-        for (; z[m1] < n && count < nRows; ++count, ++z[m1]) {
-            for (int j = 0; j < m; ++j) {
-                mat(count, j) = v[z[j]];
-            }
+        for (int j = 0; j < m; ++j) {
+            mat(count, j) = v[z[j]];
         }
 
-        nextCombSecMulti(freqs, zIndex, z, m1, pentExtreme);
+        if (++count == nRows) return;
+        if (++z[m1] == n) {
+            nextCombSecMulti(freqs, zIndex, z, m1, pentExtreme);
+        }
     }
 }
 
@@ -77,13 +79,14 @@ void MultisetCombination(SEXP mat, SEXP v, std::vector<int> &z,
     for (int count = 0, m1 = m - 1,
          pentExtreme = freqs.size() - m; count < nRows;) {
 
-        for (; z[m1] < n && count < nRows; ++count, ++z[m1]) {
-            for (int j = 0; j < m; ++j) {
-                SET_STRING_ELT(mat, MatrixOffset(count, j, nRows),
-                               STRING_ELT(v, z[j]));
-            }
+        for (int j = 0; j < m; ++j) {
+            SET_STRING_ELT(mat, MatrixOffset(count, j, nRows),
+                           STRING_ELT(v, z[j]));
         }
 
-        nextCombSecMulti(freqs, zIndex, z, m1, pentExtreme);
+        if (++count == nRows) return;
+        if (++z[m1] == n) {
+            nextCombSecMulti(freqs, zIndex, z, m1, pentExtreme);
+        }
     }
 }

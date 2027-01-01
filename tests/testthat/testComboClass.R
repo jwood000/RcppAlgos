@@ -74,6 +74,50 @@ test_that("iterator callbacks receive the same factor at each position", {
     expect_identical(it@currIter(), c("red", NA_character_))
 })
 
+test_that("forward batches keep the positions of equal input values", {
+    # Rows 1 and 4 both read B B. Row 4 uses positions 1 and 4.
+    v <- ordered(c("B", "C", "A", "B"))
+    it <- comboIter(v, 2L, repetition = TRUE)
+    expect_identical(it@nextNIter(4L)[4L, ], v[c(1L, 4L)])
+    expect_identical(it@nextIter(), v[c(2L, 2L)])
+
+    check <- function(iter, v, last, following, ...) {
+        it <- iter(v, 2L, ...)
+        it@nextNIter(last - 1L)
+        expect_identical(it@nextNIter(1L)[1L, ], v[c(1L, 4L)])
+        expect_identical(it@currIter(), v[c(1L, 4L)])
+        expect_identical(it@nextIter(), v[following])
+    }
+
+    # The first block ends at (1, 4). Its length depends on whether
+    # position 1 can be used twice.
+    for (v in list(c(1L, 2L, 3L, 1L), c("b", "c", "a", "b"))) {
+        f <- c(2L, 1L, 1L, 1L)
+        check(comboIter, v, 3L, 2:3)
+        check(comboIter, v, 4L, c(2L, 2L), repetition = TRUE)
+        check(comboIter, v, 4L, 2:3, freqs = f)
+        check(permuteIter, v, 3L, 2:1)
+        check(permuteIter, v, 4L, 2:1, repetition = TRUE)
+        check(permuteIter, v, 4L, 2:1, freqs = f)
+    }
+
+    check(comboIter, c(1, 2, 3, 1 + .Machine$double.eps), 3L, 2:3)
+    check(comboIter, c(1, 2, 3, NA_real_), 3L, 2:3)
+})
+
+test_that("partial permutations retain unused positions after exhaustion", {
+    v <- c("a", "b", "c", "b")
+    it <- permuteIter(v, 2L, freqs = c(2L, 1L, 1L, 1L))
+    # Rows 11 through 13 use positions (4, 1), (4, 2) and (4, 3).
+    last <- cbind(v[c(4L, 4L, 4L)], v[1:3])
+    for (batch in list(it@nextRemaining, function() it@nextNIter(100L))) {
+        it@startOver()
+        expect_identical(batch()[11:13, ], last)
+        expect_identical(it@prevNIter(3L), last[3:1, ])
+        expect_identical(it@nextIter(), last[2L, ])
+    }
+})
+
 test_that("single-row list batches keep their matrix dimensions", {
     it <- comboIter(1:4, 2L, FUN = as.list, FUN.VALUE = vector("list", 2L))
     first <- matrix(list(1L, 2L), 1L, 2L)

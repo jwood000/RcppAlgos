@@ -319,19 +319,39 @@ it@nextNIter(4L)
 it@nextIter()
 ```
 
-`Combo::MatForward` in `src/ComboClass.cpp` calls `zUpdateIndex` in
+On `16872942`, `Combo::MatForward` in `src/ComboClass.cpp` called `zUpdateIndex` in
 `src/ClassUtils.cpp`. Matching each returned value to its first occurrence
 reconstructs the fourth row as indices (0, 0) instead of (0, 3). A guarded
 build confirmed this state for factors and integers before reversing.
 `prevCombRepCpp` in `src/PrevCombinatorics.cpp` can then decrement the
 first index to -1. A separate mixed traversal check with duplicate factor
 values crashed in `prevNIter()` in an isolated R process. Avoid reversing
-from this state until fixed.
+from this state on affected builds.
 
-Investigate restoring positions from rank or retaining the exact indices,
-including the remaining permutation indices. The callback batch path
-already restores its position by rank. A GitHub issue search found no
-matching report.
+The ordinary combination and permutation writers now retain the indices
+of the final row. See the [batch position checks](testing.md#iterator-positions-after-forward-batches).
+The callback path already restores its position by rank. A GitHub issue
+search found no matching report.
+
+Two other paths still use `zUpdateIndex`. With `v <- c(1L, 2L, 3L, 1L)`,
+these forward-only checks reproduced the problem on `16872942`.
+
+* For `comboIter(v, 2L, constraintFun = "sum")`, `nextNIter(3L)` followed
+  by `nextIter()` returns `1 2 3` where row four is `2 3 5`. Check
+  `src/ComboResClass.cpp` separately because filtering can skip source rows.
+* For `comboGroupsIter(v, 2L)`, `nextNIter(1L)` followed by `nextIter()`
+  repeats `1 2 3 1` where row two is `1 3 2 1`. Check the grouping state
+  in `ComboGroupsClass::GeneralReturn` in `src/ComboGroupsClass.cpp`.
+
+## GMP iterator lookups can pass an uninitialized native rank
+
+Source inspection on `16872942` found that `Iterator::dblTemp` in
+`inst/include/ClassUtils/Iterator.h` had no initial value. The GMP paths
+in `Combo::randomAccess`, `front` and `back` set only `mpzTemp` before
+passing both arguments to `nthResFun`. The same pattern appears in
+`src/ComboApplyClass.cpp`. Passing the double by value reads it even if
+the GMP implementation ignores it. The base iterator now initializes
+`dblTemp` to `0.0`. See the [fresh iterator checks](testing.md#fresh-gmp-iterators-and-singleton-factors).
 
 ## One-element factors can be expanded as integer sequences
 
@@ -339,11 +359,33 @@ On `c2e309a3`, for `v <- factor("c", levels = letters[1:3])`,
 `comboCount(v, 1L)` returns 3 and
 `comboGeneral(v, 1L, FUN = as.character, FUN.VALUE = "")` returns all
 three labels. With `freqs = 1L`, only the supplied value is used.
-`SetBasic` and `GetLength` in `src/SetUpUtils.cpp` treat the factor code
-as a numeric endpoint. `CopyRv` in `src/GetClassVals.cpp` retains the
-original length-one factor. Check counting, ranking and iterator sizing
-together before changing singleton handling. [Issue #71](https://github.com/jwood000/RcppAlgos/issues/71)
+`SetBasic` and `GetLength` in `src/SetUpUtils.cpp` treated the factor code
+as a numeric endpoint. `CopyRv` in `src/GetClassVals.cpp` retained the
+original length-one factor. With width two, setup counted three rows
+while the iterator saw only one input position. Tracing the forward
+writer showed that its third row could read beyond the stored codes.
+The setup change keeps factors on the ordinary vector path, including
+when `freqs` is supplied. See the [singleton checks](testing.md#fresh-gmp-iterators-and-singleton-factors).
+[Issue #71](https://github.com/jwood000/RcppAlgos/issues/71)
 concerns skipped callbacks. The issue search found no singleton factor report.
+
+## Empty inputs can reach writers that assume a positive width
+
+Source inspection during the singleton factor review identified two
+separate cases. Neither unsafe path was executed.
+
+* With an empty vector, omitted `m` and a callback, the distinct combination
+  count is one for width zero. `ComboDistinctApplyFun` in
+  `inst/include/Combinations/ComboDistinctApply.h` reads `z[m - 1]` before
+  emitting that row.
+* For an empty source and one group, `GroupPrep` in
+  `src/ComboGroupsTemplate.cpp` can accept a group of size zero. Explicit
+  sampling can then reach `ComboGroupsSame::nthComboGroup` in
+  `src/ComboGroupsSame.cpp`, where the divisor is `nChooseK(-1, -1)`, or zero.
+
+Decide how each family should handle empty sources before changing
+validation or adding special cases. This differs from the earlier empty
+`grpSizes` issue, where the vector of group sizes itself was empty.
 
 ## Unsafe floating-point to integer conversions
 
