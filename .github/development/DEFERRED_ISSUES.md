@@ -382,15 +382,33 @@ The GitHub issue search found no matching report.
 * **Full permutation aggregates.** With `v <- c(1e16, -1e16, 1)` and
   `constraintFun = "sum"`, the second permutation has sum 1 in a
   three-row batch and 0 when evaluated by the second `nextIter()`.
-  `src/PermuteResults.cpp` caches the first aggregate for middle rows
+  `src/PermuteResults.cpp` cached the first aggregate for middle rows
   in each batch or worker range. With `constraintFun = "prod"`, the
   first row's intermediate product can overflow or underflow even when
   the exact final product is representable. For `v <- 2^c(600, 500, -500)`,
   row two of `permuteIter(v, 3L, constraintFun = "prod")@nextNIter(3L)`
   reports `Inf`. Two successive `nextIter()` calls on a fresh iterator
   give `2^600` for the same row. Negating all three exponents gives
-  `0` versus `2^-600`. Check agreement across individual rows, batch
-  boundaries and thread counts for distinct and multiset permutations.
+  `0` versus `2^-600`. The [full permutation patch](testing.md#full-permutation-aggregates)
+  evaluates doubles as it writes each row. The checks cover individual
+  rows, batch boundaries and thread counts for distinct and multiset
+  permutations.
+
+## A zero can hide integer overflow in a product
+
+On `5adb2b6e`, `CheckIsInteger` in `src/ConstraintsUtils.cpp` tests
+the product of the largest absolute values in ascending order for
+distinct inputs. At full width, `c(50000L, 50001L, 0L)` passes that
+test because the sorted product starts with zero. In the original
+order, `prod<int>` in `src/UserConstraintFuns.cpp` multiplies the
+first two values to obtain 2,500,050,000 before reaching zero. This
+exceeds `INT_MAX`. The example was identified by inspection and was
+not executed.
+
+Check how to bound intermediate products in both generation and
+iteration while preserving integer results when possible. This is
+separate from floating-point caching and from the input conversions
+in [issue #89](https://github.com/jwood000/RcppAlgos/issues/89).
 
 ## GMP iterator lookups can pass an uninitialized native rank
 

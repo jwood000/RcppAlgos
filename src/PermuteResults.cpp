@@ -1,13 +1,86 @@
 #include "Permutations/PermutationResults.h"
+#include "PopulateUtils.h"
+#include <algorithm>
+#include <stdexcept>
+#include <type_traits>
 
-// Both loops leave the last row for a separate write. A one-row range
-// skips both loops and never asks for a successor.
-// Full permutations reuse the first aggregate up to that last row.
-// Floating-point rounding can depend on the order of the values.
+namespace {
+
+    enum class Aggregate { Sum, Mean, Prod, Min, Max };
+
+    // Follow the same left-to-right order as UserConstraintFuns.cpp.
+    // The stride is the row count of the entire output matrix.
+    // Each worker writes [first, end) and keeps the last row's indices.
+    template <Aggregate fun, typename T>
+    void WriteFullRows(T* mat, const std::vector<T> &v, int* z,
+                       int m, std::size_t stride, std::size_t first,
+                       std::size_t end) {
+
+        constexpr bool isExtremum = fun == Aggregate::Min || fun == Aggregate::Max;
+
+        for (std::size_t i = first; i < end; ++i) {
+            T result = (fun == Aggregate::Prod) ? 1 : 0;
+
+            // Keep the first value on ties, including +0 and -0.
+            if (isExtremum) {
+                result = v[z[0]];
+                mat[i] = result;
+            }
+
+            for (int j = isExtremum ? 1 : 0; j < m; ++j) {
+                const T value = v[z[j]];
+                mat[MatrixOffset(i, j, stride)] = value;
+
+                if (fun == Aggregate::Prod) {
+                    result *= value;
+                } else if (fun == Aggregate::Min) {
+                    result = std::min(result, value);
+                } else if (fun == Aggregate::Max) {
+                    result = std::max(result, value);
+                } else {
+                    result += value;
+                }
+            }
+
+            if (fun == Aggregate::Mean) result /= m;
+            mat[MatrixOffset(i, m, stride)] = result;
+
+            if (i + 1 < end) nextFullPerm(z, m - 1);
+        }
+    }
+
+    // Resolve the operation once per worker, outside the row loop.
+    template <typename T>
+    void FullPermResults(T* mat, const std::vector<T> &v, int* z,
+                         int m, std::size_t stride, std::size_t first,
+                         std::size_t end, funcPtr<T> myFun) {
+
+        if (myFun == GetFuncPtr<T>("sum")) {
+            WriteFullRows<Aggregate::Sum>(mat, v, z, m, stride, first, end);
+        } else if (myFun == GetFuncPtr<T>("mean")) {
+            WriteFullRows<Aggregate::Mean>(mat, v, z, m, stride, first, end);
+        } else if (myFun == GetFuncPtr<T>("prod")) {
+            WriteFullRows<Aggregate::Prod>(mat, v, z, m, stride, first, end);
+        } else if (myFun == GetFuncPtr<T>("min")) {
+            WriteFullRows<Aggregate::Min>(mat, v, z, m, stride, first, end);
+        } else if (myFun == GetFuncPtr<T>("max")) {
+            WriteFullRows<Aggregate::Max>(mat, v, z, m, stride, first, end);
+        } else {
+            throw std::logic_error("Unknown permutation aggregate");
+        }
+    }
+}
+
+// Full integer permutations retain the cached aggregate. The remaining
+// paths leave their last row for a separate write.
 template <typename T>
 void PermuteResDistinct(T* mat, const std::vector<T> &v,
                         std::vector<int> &z, std::size_t n, std::size_t m,
                         std::size_t nRows, const funcPtr<T> myFun) {
+
+    if (std::is_floating_point<T>::value && m == n) {
+        return FullPermResults(mat, v, z.data(), m, nRows, 0, nRows, myFun);
+    }
 
     std::vector<T> vPass(m);
     int* const arrPerm = z.data();
@@ -57,6 +130,11 @@ void PermuteResDistinct(RcppParallel::RMatrix<T> &mat,
                         const std::vector<T> &v, std::vector<int> &z,
                         std::size_t n, std::size_t m, std::size_t strt,
                         std::size_t nRows, const funcPtr<T> myFun) {
+
+    if (std::is_floating_point<T>::value && m == n) {
+        return FullPermResults(mat.begin(), v, z.data(), m, mat.nrow(),
+                               strt, nRows, myFun);
+    }
 
     std::vector<T> vPass(m);
     int* const arrPerm = z.data();
@@ -152,6 +230,10 @@ void MultisetPermRes(T* mat, const std::vector<T> &v,
                      const funcPtr<T> myFun) {
 
     const std::size_t lenFreqs = freqs.size();
+    if (std::is_floating_point<T>::value && m == lenFreqs) {
+        return FullPermResults(mat, v, z.data(), m, nRows, 0, nRows, myFun);
+    }
+
     std::vector<T> vPass(m);
     int* const arrPerm = z.data();
 
@@ -202,6 +284,11 @@ void MultisetPermRes(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
                      const std::vector<int> &freqs, const funcPtr<T> myFun) {
 
     const std::size_t lenFreqs = freqs.size();
+    if (std::is_floating_point<T>::value && m == lenFreqs) {
+        return FullPermResults(mat.begin(), v, z.data(), m, mat.nrow(),
+                               strt, nRows, myFun);
+    }
+
     std::vector<T> vPass(m);
     int* const arrPerm = z.data();
 

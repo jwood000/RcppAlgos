@@ -1448,7 +1448,81 @@ at width ten. In a separate run of 24 batches of 30,001 full multiset
 permutations with six values repeated twice, the median rose from
 283.06 to 293.54 microseconds. See the
 [separate findings](DEFERRED_ISSUES.md#follow-ups-from-the-combores-position-checks)
-for remaining differences in setup, summaries and floating-point arithmetic.
+for differences in setup, summaries and floating-point arithmetic.
+
+## Full permutation aggregates
+
+On `5adb2b6e`, `permuteGeneral(c(1e16, -1e16, 1), 3L, constraintFun = "sum")`
+reused the first row's sum of 1 for the second row. In the second row,
+adding 1 to `1e16` rounds back to `1e16`, so subtracting `1e16` gives 0.
+Moving a batch or worker boundary could change which sum was copied.
+
+For full distinct and multiset permutations, `src/PermuteResults.cpp`
+selects the double operation once per worker. It accumulates each row
+from left to right as it writes the values, following the scalar functions
+in `src/UserConstraintFuns.cpp`. Divide the completed sum by the width for
+the mean. For extrema, keep the first value on ties, including signed
+zeros. Each worker uses the entire matrix's row count as its column
+stride and stops on the last permutation it writes. Integer results
+retain their cache. Partial permutations and repetition use their
+existing paths.
+
+The 50 new expectations in `testCombPermResults.R` cover cancellation,
+intermediate product overflow and underflow, signed zeros, iterator
+continuation and uneven two-thread ranges. On `5adb2b6e`, 26 failed.
+For both distinct and multiset inputs, 10,002 of 20,003 sums changed
+between one and two threads. Both fixes passed all 50 expectations
+and gave identical sums across thread counts.
+
+The clean build passed 3,072 expectations in ten files without warnings
+or skips. A separate recursive enumeration with column-by-column R
+arithmetic passed 9,360 comparisons across 330 cases, including partial
+rows, reverse batches, lookups and bounded ranges. Another 160 checks
+compared one and two threads, iterator positions and continuation for
+all five operations at native and GMP ranks. The GMP checks started
+after position `9007199254741011` at width 21.
+
+### Full permutation timings
+
+Compare the original cache, a temporary build calling `myFun(vPass, m)`
+on every double row (Option 1), and the combined write and arithmetic
+loop (Option 2). Use `permuteGeneral((1:9) / 16, 9L, upper = 30001L,
+constraintFun = ...)` with one thread unless indicated. For multisets,
+use `(1:6) / 16`, width 12 and `freqs = rep(2L, 6L)`. These inputs have
+exactly representable sums and products. Check all three matrices for
+identity before timing. Iterator calls include `startOver()` followed by
+`nextNIter()`, excluding construction.
+
+Median microseconds per call on Apple silicon with R 4.6.1 and Apple
+Clang 17 at `-O3`. Run all six build orders twice in fresh R processes,
+reversing the workload order on the second pass. Each process warms up
+and takes the median of five runs of 15 calls, or 2,500 calls for the
+one- and ten-row batches. Take the median across the 12 processes per
+build.
+
+| Workload | `5adb2b6e` | Option 1 | Option 2 |
+|---|---:|---:|---:|
+| Sum | 275.30 | 317.93 | 281.23 |
+| Mean | 279.33 | 325.57 | 298.30 |
+| Product | 287.00 | 378.43 | 289.27 |
+| Minimum | 274.51 | 363.63 | 278.27 |
+| Maximum | 280.16 | 365.64 | 275.80 |
+| Multiset sum | 334.89 | 386.49 | 338.67 |
+| Multiset product | 326.70 | 440.70 | 327.40 |
+| Sum, two threads | 215.73 | 228.93 | 216.27 |
+| Multiset sum, two threads | 271.97 | 296.30 | 273.32 |
+| Iterator sum | 234.20 | 279.83 | 231.89 |
+| Iterator sum, ten rows | 0.980 | 0.983 | 0.952 |
+| Iterator maximum, one row | 0.888 | 0.875 | 0.890 |
+| Integer sum, `1:9` | 186.94 | 188.37 | 186.00 |
+| Partial sum, width eight | 246.14 | 261.06 | 250.27 |
+
+Option 2 took 8–26% less time than Option 1 on the full serial double
+generation workloads. The mean took 6.8% longer than the cache and
+was slower in all 12 rounds. Other full serial generation medians were
+within 2.2% of the cache and varied in both directions across rounds.
+The mean still requires one division per row. Multiplying by a rounded
+reciprocal can change the result.
 
 ## Partial permutation termination
 

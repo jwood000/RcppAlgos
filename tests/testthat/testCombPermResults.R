@@ -15,6 +15,63 @@ test_that("one full permutation with a result column stays on the requested row"
     check(1:2, c(2L, 1L), rbind(c(1L, 1L, 2L, 4L)), rbind(c(2L, 1L, 1L, 4L)), 3L)
 })
 
+test_that("full permutations accumulate doubles in the order of each row", {
+    check <- function(v, fun, freqs) {
+        m <- if (is.null(freqs)) length(v) else sum(freqs)
+        rows <- permuteGeneral(v, m, freqs = freqs)
+        n <- nrow(rows)
+
+        ## Add or multiply one column at a time to round after each step.
+        result <- if (fun == "prod") rep(1, n) else numeric(n)
+        for (j in seq_len(m)) {
+            if (fun == "prod") result <- result * rows[, j]
+            else result <- result + rows[, j]
+        }
+        if (fun == "mean") result <- result / m
+        expected <- unname(cbind(rows, result))
+
+        expect_identical(permuteGeneral(v, m, freqs = freqs, constraintFun = fun),
+                         expected)
+        it <- permuteIter(v, m, freqs = freqs, constraintFun = fun)
+        expect_identical(it@nextNIter(3L), expected[1:3, ])
+        expect_identical(it@currIter(), expected[3L, ])
+        expect_identical(it@nextIter(), expected[4L, ])
+        expect_identical(it@nextRemaining(), expected[5:n, ])
+    }
+
+    for (freqs in list(NULL, c(1L, 1L, 2L))) {
+        check(c(2^80, -2^80, 1), "sum", freqs)
+        check(c(2^80, -2^80, 1), "mean", freqs)
+        check(2^c(600, 500, -500), "prod", freqs)
+        check(2^c(-600, -500, 500), "prod", freqs)
+    }
+})
+
+test_that("full permutation extrema keep the first signed zero on ties", {
+    for (fun in c("min", "max")) {
+        v <- 1 / c(Inf, -Inf, if (fun == "min") 1 else -1)
+        rows <- permuteGeneral(v, 3L, constraintFun = fun)
+        expect_identical(1 / rows[, 4L], c(Inf, Inf, -Inf, -Inf, Inf, -Inf))
+    }
+})
+
+test_that("full permutation sums are independent of worker boundaries", {
+    for (freqs in list(NULL, c(rep(1L, 6L), 2L))) {
+        v <- c(2^80, -2^80, seq_len(if (is.null(freqs)) 6L else 5L))
+        rows <- permuteGeneral(v, 8L, freqs = freqs, upper = 20003L,
+                               constraintFun = "sum", nThreads = 1L)
+        result <- numeric(nrow(rows))
+        for (j in 1:8) result <- result + rows[, j]
+        expect_identical(rows[, 9L], result)
+        expect_identical(permuteGeneral(v, 8L, freqs = freqs, upper = 20003L,
+                                        constraintFun = "sum", nThreads = 2L),
+                         rows)
+        it <- permuteIter(v, 8L, freqs = freqs, constraintFun = "sum", nThreads = 2L)
+        expect_identical(it@nextNIter(20003L), rows)
+        expect_identical(it@currIter(), rows[20003L, ])
+    }
+})
+
 test_that("comboGeneral produces correct results with constraintFun only", {
 
     set.seed(13)
