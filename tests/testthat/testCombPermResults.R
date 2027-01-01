@@ -15,6 +15,61 @@ test_that("one full permutation with a result column stays on the requested row"
     check(1:2, c(2L, 1L), rbind(c(1L, 1L, 2L, 4L)), rbind(c(2L, 1L, 1L, 4L)), 3L)
 })
 
+test_that("integer products stay zero even when the prefix would overflow", {
+    v <- c(50000L, 50001L, 0L)
+    expect_identical(comboGeneral(v, 3L, constraintFun = "prod"),
+                     matrix(c(v, 0L), nrow = 1L))
+
+    for (x in list(v, c(v, 0L), c(-50000L, 50001L, 0L))) {
+        expected <- cbind(permuteGeneral(x, 3L), 0L)
+        expect_identical(permuteGeneral(x, 3L, constraintFun = "prod"), expected)
+
+        it <- permuteIter(x, 3L, constraintFun = "prod")
+        expect_identical(it@nextIter(), expected[1L, ])
+        expect_identical(it@nextNIter(3L), expected[2:4, ])
+        expect_identical(it@currIter(), expected[4L, ])
+        expect_identical(it@prevNIter(2L), expected[3:2, ])
+        expect_identical(it[[c(1L, 5L)]], expected[c(1L, 5L), ])
+    }
+
+    ## Even a double accumulator would reach infinity before the final zero.
+    wide <- c(rep(.Machine$integer.max, 35L), 0L)
+    expect_identical(comboGeneral(wide, length(wide), constraintFun = "prod"),
+                     matrix(c(wide, 0L), nrow = 1L))
+})
+
+test_that("internal aggregate choices preserve the public function names", {
+    it <- permuteIter(0:2, 3L, constraintFun = "prod")
+    expect_match(it@summary()$description, "with prod applied")
+    it <- comboIter(c(-2L, 0L), 2L, constraintFun = "prod",
+                    comparisonFun = "==", limitConstraints = 0L)
+    expect_match(it@summary()$description, "where the prod is")
+
+    expect_error(permuteGeneral(1:3, 2L, constraintFun = "zeroProduct"),
+                 "must be one of")
+    expect_error(comboIter(1:3, 2L, constraintFun = "zeroProduct"),
+                 "must be one of")
+
+    it <- permuteIter(1:3, 3L, constraintFun = "mean")
+    expect_match(it@summary()$description, "with mean applied")
+    expect_identical(it@nextIter(), c(1, 2, 3, 2))
+    expect_identical(it@nextNIter(2L)[, 4L], c(2, 2))
+})
+
+test_that("an optional zero leaves the ordinary product bounds in place", {
+    for (a in 46340:46341) {
+        v <- c(0L, a, 46341L)
+        rows <- comboGeneral(v, 2L, constraintFun = "prod")
+        expect_type(rows, if (a == 46340L) "integer" else "double")
+        expect_identical(as.double(rows[, 3L]), c(0, 0, a * 46341))
+    }
+
+    expect_identical(comboGeneral(c(0L, 3L), 2L, repetition = TRUE,
+                                  constraintFun = "prod")[, 3L], c(0L, 0L, 9L))
+    expect_identical(comboGeneral(c(0L, 3L), 2L, freqs = c(1L, 2L),
+                                  constraintFun = "prod")[, 3L], c(0L, 9L))
+})
+
 test_that("full permutations accumulate doubles in the order of each row", {
     check <- function(v, fun, freqs) {
         m <- if (is.null(freqs)) length(v) else sum(freqs)

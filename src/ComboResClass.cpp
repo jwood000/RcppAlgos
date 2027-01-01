@@ -386,7 +386,7 @@ SEXP ComboRes::back() {
 SEXP ComboRes::summary() {
     cpp11::sexp res = Combo::summary();
     std::string desc(R_CHAR(STRING_ELT(VECTOR_ELT(res, 0), 0)));
-    desc += " with " + mainFun + " applied to each result";
+    desc += " with " + funTest + " applied to each result";
     SET_VECTOR_ELT(res, 0, Rf_mkString(desc.c_str()));
     return res;
 }

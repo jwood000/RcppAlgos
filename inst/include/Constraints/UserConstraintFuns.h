@@ -24,6 +24,18 @@ static const std::array<std::string, 5> mainFunSet = {{
     "prod", "sum", "mean", "min", "max"
 }};
 
+// Internal operation selected only after validating the public name.
+constexpr char zeroProductName[] = "zeroProduct";
+
+std::string GetMainFun(const std::string &funTest, const std::vector<int> &vInt,
+                       const std::vector<int> &Reps, int m, bool IsRep,
+                       bool IsConstrained);
+
+template <typename T>
+T ZeroProduct(const std::vector<T>&, int) {
+    return 0;
+}
+
 static const std::array<std::string, 9> compVec = {{
        "<", ">",
       "<=", ">=",

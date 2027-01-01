@@ -18,7 +18,7 @@ FunType GetFunType(const std::string &myFun) {
         return FunType::Max;
     } else if (myFun == "sum") {
         return FunType::Sum;
-    } else if (myFun == "prod") {
+    } else if (myFun == "prod" || myFun == zeroProductName) {
         return FunType::Prod;
     } else {
         return FunType::Mean;
@@ -178,6 +178,9 @@ void ConstraintsClass<T>::GetSolutions(
 
     check_1 = count < limit;
 
+    // No row can match this comparison if zero itself fails it.
+    if (fun == ZeroProduct<T> && !compOne(0, targetVals)) return;
+
     if (m == 1) {
         int ind = 0;
         T testVal = v[ind];
@@ -247,7 +250,8 @@ std::unique_ptr<ConstraintsClass<T>> MakeConstraints(
     int m, bool IsComb, bool xtraCol, bool IsMult, bool IsRep
 ) {
 
-    if (ctype == ConstraintType::PartitionEsque) {
+    // The lower-bound search removes factors by division.
+    if (ctype == ConstraintType::PartitionEsque && myFun != zeroProductName) {
         if (IsMult) {
             return std::make_unique<PartitionsEsqueMultiset<T>>(
                 comparison, myFun, myFunTest, n, m,

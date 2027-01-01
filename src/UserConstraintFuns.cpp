@@ -1,5 +1,25 @@
 #include "Constraints/UserConstraintFuns.h"
 
+std::string GetMainFun(const std::string &funTest, const std::vector<int> &vInt,
+                       const std::vector<int> &Reps, int m, bool IsRep,
+                       bool IsConstrained) {
+
+    // Mean filters compare sums against limits scaled by m.
+    if (IsConstrained && funTest == "mean") return "sum";
+    if (funTest != "prod" || vInt.empty()) return funTest;
+
+    // Can we fill a row using only nonzero integer copies? If not,
+    // multiplying a prefix can overflow before we reach the required zero.
+    for (std::size_t i = 0; i < vInt.size(); ++i) {
+        if (vInt[i] == 0) continue;
+        if (IsRep) return funTest;
+        m -= Reps.empty() ? 1 : Reps[i];
+        if (m <= 0) return funTest;
+    }
+
+    return zeroProductName;
+}
+
 // Below, we define five main functions that will be utilized
 // as constraint functions. We also define five comparison
 // operations (<, <=, >, >=, ==).
@@ -100,6 +120,8 @@ funcPtr<T> GetFuncPtr(const std::string &fstr) {
         return(funcPtr<T>(mean));
     } else if (fstr == "max") {
         return(funcPtr<T>(max));
+    } else if (fstr == zeroProductName) {
+        return ZeroProduct<T>;
     } else {
         return(funcPtr<T>(min));
     }
@@ -107,7 +129,10 @@ funcPtr<T> GetFuncPtr(const std::string &fstr) {
 
 template <typename T>
 partialPtr<T> GetPartialPtr(const std::string &fstr) {
-    if (fstr == "prod") {
+    // When every row must contain zero, ZeroProduct gives FilterProspects
+    // a partial value of 0 without multiplying the prefix. prodPartial
+    // then multiplies 0 by each finite candidate for the last position.
+    if (fstr == "prod" || fstr == zeroProductName) {
         return(partialPtr<T>(prodPartial));
     } else if (fstr == "sum") {
         return(partialPtr<T>(sumPartial));

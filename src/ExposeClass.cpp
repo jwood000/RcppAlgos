@@ -164,14 +164,15 @@ SEXP CombClassNew(SEXP RVals, SEXP RboolVec, SEXP freqInfo, SEXP Rparallel,
                          " 'prod', 'sum', 'mean', 'max', or 'min'");
         }
 
-        const std::string mainFun = funTest == "mean" ? "sum" : funTest;
-        funcPtr<double> funDbl = GetFuncPtr<double>(mainFun);
-
         const bool IsComp   = static_cast<bool>(bVec[6]);
         const bool IsComb   = static_cast<bool>(bVec[1]) && !IsComp;
         const bool IsMult   = static_cast<bool>(bVec[2]);
         const bool IsRep    = static_cast<bool>(bVec[3]);
         const bool IsStdGmp = static_cast<bool>(bVec[4]);
+
+        const std::string mainFun = GetMainFun(funTest, vInt, myReps, m,
+                                               IsRep, IsConstrained);
+        const funcPtr<double> funDbl = GetFuncPtr<double>(mainFun);
 
         ConstraintType ctype = ConstraintType::NoConstraint;
         PartDesign part;
@@ -251,8 +252,6 @@ SEXP CombClassNew(SEXP RVals, SEXP RboolVec, SEXP freqInfo, SEXP Rparallel,
         }
 
         if (ctype == ConstraintType::NoConstraint) {
-            funDbl = GetFuncPtr<double>(funTest);
-
             if (myType == VecType::Integer) {
                 if (!CheckIsInteger(funTest, n, m, vNum, vNum, funDbl,
                                     false, IsRep, IsMult, false)) {
@@ -265,7 +264,7 @@ SEXP CombClassNew(SEXP RVals, SEXP RboolVec, SEXP freqInfo, SEXP Rparallel,
             class ComboRes* ptr = new ComboRes(
                 VECTOR_ELT(RVals, 0), m, VECTOR_ELT(RVals, 4), bVec, myReps,
                 freqs, vInt, vNum, myType, maxThreads, VECTOR_ELT(RVals, 6),
-                Parallel, part, compVec, tarVals, tarIntVals, startZ, funTest,
+                Parallel, part, compVec, tarVals, tarIntVals, startZ, mainFun,
                 funTest, funDbl, ctype, strtLen, cap, true, numUnknown,
                 computedRows, computedRowsMpz
             );

@@ -92,6 +92,87 @@ test_that("constraint targets preserve the integer output boundary", {
     }
 })
 
+test_that("integer product filters handle rows that must contain zero", {
+    check <- function(v, m, freqs = NULL, repetition = FALSE) {
+        expected <- cbind(permuteGeneral(v, m, repetition, freqs = freqs), 0L)
+        args <- list(v = v, m = m, freqs = freqs, repetition = repetition,
+                     constraintFun = "prod", keepResults = TRUE)
+        for (filter in list(
+            list(comparisonFun = "==", limitConstraints = 0L),
+            list(comparisonFun = c(">=", "<"), limitConstraints = c(0L, 1L))
+        )) {
+            expect_identical(do.call(permuteGeneral, c(args, filter)), expected)
+            it <- do.call(permuteIter, c(args, filter))
+            expect_identical(it@nextNIter(nrow(expected)), expected)
+            it@startOver()
+            expect_identical(it@nextIter(), expected[1L, ])
+        }
+    }
+
+    ## The lower-bound search would remove a zero factor by division.
+    check(c(0L, 0L, 2L), 3L)
+    check(c(0L, 2L), 3L, freqs = c(2L, 1L))
+    check(0L, 3L, repetition = TRUE)
+
+    v <- c(0L, 50000L, 50001L)
+    ## Descending order puts the only zero after the overflowing prefix.
+    expect_identical(comboGeneral(v, 3L, constraintFun = "prod",
+                                  comparisonFun = ">=", limitConstraints = 0L,
+                                  keepResults = TRUE),
+                     matrix(c(rev(v), 0L), nrow = 1L))
+    expect_identical(comboGeneral(v, 3L, constraintFun = "prod",
+                                  comparisonFun = "==", limitConstraints = 1L,
+                                  tolerance = 2, keepResults = TRUE),
+                     matrix(integer(), 0L, 4L))
+
+    ## Explicit lower bounds and negative factors use the candidate filter.
+    for (x in list(v, c(-50000L, 0L, 50001L))) {
+        expected <- cbind(permuteGeneral(x, 3L, lower = 3L, upper = 5L), 0L)
+        expect_identical(permuteGeneral(x, 3L, lower = 3L, upper = 5L,
+                                        constraintFun = "prod", keepResults = TRUE,
+                                        comparisonFun = "==", limitConstraints = 0L),
+                         expected)
+    }
+})
+
+test_that("a required zero keeps multiset products exact across limit types", {
+    args <- list(v = c(50000L, 0L), freqs = c(69L, 1L), constraintFun = "prod")
+    expected <- matrix(c(rep(50000L, 69L), 0L, 0L), nrow = 1L)
+    expect_identical(do.call(comboGeneral, args), expected)
+    expect_identical(do.call(comboIter, args)@nextIter(), expected[1L, ])
+
+    ## At width 69 the row without a zero is possible.
+    shorter <- do.call(comboGeneral, c(args, list(m = 69L)))
+    expect_type(shorter, "double")
+    expect_identical(shorter[1L, 70L], Inf)
+
+    ## Filtering sorts the source. A large or fractional limit still
+    ## requires a double matrix, but the product remains exactly zero.
+    expected <- matrix(c(0L, rep(50000L, 69L), 0L), nrow = 1L)
+    for (limit in list(0L, 2^31, 0.5)) {
+        if (limit > 0) storage.mode(expected) <- "double"
+        filtered <- c(args, list(m = 70L, comparisonFun = "<=",
+                                 limitConstraints = limit, keepResults = TRUE))
+        expect_identical(do.call(comboGeneral, filtered), expected)
+        expect_identical(do.call(comboIter, filtered)@nextNIter(1L), expected)
+    }
+
+    ## Adjusting a fractional target to [0, 1] still uses double comparisons.
+    adjusted <- c(args, list(m = 70L, comparisonFun = "==", tolerance = 0.5,
+                             limitConstraints = 0.5, keepResults = TRUE))
+    expect_identical(do.call(comboGeneral, adjusted), expected)
+    expect_identical(do.call(comboIter, adjusted)@nextNIter(1L), expected)
+
+    ## The negative factor selects the candidate filter. Its current row
+    ## is evaluated separately, with the zero in the last position.
+    it <- comboIter(c(-50000L, 0L), 70L, freqs = c(69L, 1L),
+                    constraintFun = "prod", comparisonFun = "<=",
+                    limitConstraints = 0.5, keepResults = TRUE)
+    first <- it@nextIter()
+    expect_identical(first, c(rep(-50000, 69L), 0, 0))
+    expect_identical(it@currIter(), first)
+})
+
 test_that("mean targets can scale beyond the signed 64-bit range", {
     # The finite mean limit is accepted even when conversion to a sum limit
     # crosses 2^63. The first candidate is independently known to be all ones.

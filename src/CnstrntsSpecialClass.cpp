@@ -120,7 +120,7 @@ SEXP CnstrntsSpecial::summary() {
                        std::to_string(tarIntVals.front()) :
                        std::to_string(tarVals.front());
 
-    desc += " where the " + mainFun + " is ";
+    desc += " where the " + funTest + " is ";
 
     if (tarVals.size() == 2) {
         std::string val2 = (RTYPE == INTSXP) ?

@@ -49,7 +49,8 @@ SEXP CombinatoricsCnstrt(SEXP Rv, SEXP Rm, SEXP RisRep, SEXP RFreqs,
     // Must be defined inside IsInteger check as tarVals could be
     // outside integer data type range which causes undefined behavior
     std::vector<int> tarIntVals;
-    const std::string mainFun = funTest == "mean" ? "sum" : funTest;
+    const std::string mainFun = GetMainFun(funTest, vInt, myReps, m,
+                                           IsRep, IsConstrained);
     const funcPtr<double> funDbl = GetFuncPtr<double>(mainFun);
 
     std::vector<std::string> compVec;

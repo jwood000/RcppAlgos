@@ -402,13 +402,15 @@ distinct inputs. At full width, `c(50000L, 50001L, 0L)` passes that
 test because the sorted product starts with zero. In the original
 order, `prod<int>` in `src/UserConstraintFuns.cpp` multiplies the
 first two values to obtain 2,500,050,000 before reaching zero. This
-exceeds `INT_MAX`. The example was identified by inspection and was
-not executed.
+exceeds `INT_MAX`. The example was identified by inspection and run
+only after the fix.
 
-Check how to bound intermediate products in both generation and
-iteration while preserving integer results when possible. This is
-separate from floating-point caching and from the input conversions
-in [issue #89](https://github.com/jwood000/RcppAlgos/issues/89).
+The [integer product patch](testing.md#integer-products-with-a-required-zero)
+selects a constant zero when too few nonzero copies remain to fill
+a row. It also avoids removing a zero factor by division in the
+equality and range searches. This is separate from floating-point
+caching and the input conversions in
+[issue #89](https://github.com/jwood000/RcppAlgos/issues/89).
 
 ## GMP iterator lookups can pass an uninitialized native rank
 

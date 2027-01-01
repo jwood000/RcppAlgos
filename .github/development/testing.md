@@ -1524,6 +1524,86 @@ within 2.2% of the cache and varied in both directions across rounds.
 The mean still requires one division per row. Multiplying by a rounded
 reciprocal can change the result.
 
+## Integer products with a required zero
+
+Generation and iterator setup call `GetMainFun` after validating the
+public name in `funTest`. For an integer product, count the nonzero
+copies available to fill a row of width `m`. Count each position once
+for distinct inputs and use its multiplicity for multisets. With
+repetition, one nonzero value can fill the entire row. Stop as soon
+as there are enough copies.
+
+If fewer than `m` copies are available, every row includes zero.
+The internal `mainFun` selects `ZeroProduct` for both the size check
+and the actual computation. It returns zero without evaluating any
+prefix. The iterator summary still displays `prod`. For example,
+`50000L * 50001L` would exceed `INT_MAX` before the zero in
+`c(50000L, 50001L, 0L)`. Even a double accumulator reaches infinity
+before the zero for 69 copies of `50000L` followed by one zero. At
+width 70 this multiset now returns integer zero. At width 69 it can
+omit the zero and still requires doubles.
+
+Otherwise the largest `m` magnitudes are all at least one. Their product
+bounds every nonzero prefix, including prefixes of rows that later
+encounter a zero. The existing bound for repetition and multisets uses
+the largest magnitude `m` times, which is also sufficient.
+
+The general filter handles integer rows that must include zero. This
+avoids dividing by zero when the lower-bound search removes a factor,
+for example with `c(0L, 0L, 2L)`, width three and equality to zero.
+Candidate filters still handle negative factors and explicit lower
+bounds. A fractional or out-of-range limit requires double comparisons
+and output. The filter and `currIter()` retain the operation chosen
+before that promotion. Only a partition can switch back to
+integer output after the tolerance adjustment. A fractional target
+of 0.5 with tolerance 0.5 produces whole endpoints but leaves the
+integer limit vector empty.
+
+The R regressions are in `testCombPermResults.R` and
+`testNumericConstraints.R`. Because a wrapped product can also appear
+to give zero, a separate C++11 check compared the selected function
+pointer against `ZeroProduct<int>` before evaluating any risky row.
+It passed 10,188 small cases against expanded multiplicities and four
+boundary checks, including compact frequencies totaling `INT_MAX`.
+The native launcher fixture passed all four normal special-constraint
+cases with two and three threads.
+
+An independent recursive enumerator supplied 4,620 checks of generation,
+filtering and iteration. Another 40 checks covered uneven 20,003-row
+ranges with one and two threads at native and GMP ranks. A further 48
+cases covered long positive and negative prefixes with integer,
+fractional and out-of-range limits. The final build passed 6,161
+expectations across 30 files, with no warnings and one existing skip
+for multiset compositions. Sixteen additional comparisons checked
+fractional limits adjusted to whole numbers for products, sums and
+extrema. All 348 workloads matched the earlier patch that passed a
+separate flag, including summaries, single rows and batches.
+
+### Integer product timings
+
+Use only safe products on `8e5c0b38` and check identical output before
+timing. The table gives median microseconds per serial call on Apple
+silicon with R 4.6.1 and Apple Clang 17 at `-O3`. Run all six build
+orders twice in fresh processes, reversing the workload order on
+the second pass. Each process took the median of five runs of 15
+calls with `upper = 30001L`, or 500 calls for ten rows.
+
+| Input and width | `8e5c0b38` | Separate flag | `GetMainFun` |
+|---|---:|---:|---:|
+| Permutations of `1:9`, width 9 | 192.07 | 191.53 | 193.03 |
+| Permutations of `1:9`, width 7 | 240.56 | 240.80 | 243.59 |
+| Permutations of `0:8`, width 6 | 217.33 | 217.41 | 220.53 |
+| Permutations of `0:8`, width 9 | 189.96 | 187.94 | 194.60 |
+| Combinations of `1:30`, width 5 | 140.80 | 141.36 | 140.40 |
+| Same, product at most 1,000,000 | 369.66 | 364.56 | 362.93 |
+| Same, sum at most 90 | 374.03 | 357.47 | 357.77 |
+| Combinations of `1:9`, width 4, ten rows | 4.23 | 4.26 | 4.23 |
+
+The largest median increase over the separate flag was 3.5% for
+full permutations of `0:8`. The simpler version was faster in five
+of the twelve rounds for that workload. The other medians differed
+by at most 1.5% between the two fixes.
+
 ## Partial permutation termination
 
 On `6fd99306`, three calls to `nextIter()` on

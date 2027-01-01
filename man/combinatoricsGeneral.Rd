@@ -151,7 +151,13 @@ permuteGeneral(v, m = NULL, ...)
   Requests are capped by the available hardware and the useful work in
   the calculation. Small or simple cases may use fewer threads.
   See \code{Parallel}.}
-  \item{tolerance}{A numeric value greater than or equal to zero. This parameter is utilized when a constraint is applied on a numeric vector. The default value is 0 when it can be determined that whole values are being utilized, otherwise it is \code{sqrt(.Machine$double.eps)} which is approximately \eqn{1.5e-8}. N.B. If the input vector is of type integer, this parameter will be ignored and strict equality will be enforced.}
+  \item{tolerance}{A nonnegative tolerance for numeric comparisons.
+  The default is zero when the values and comparison limits are whole
+  numbers. Otherwise it is \code{sqrt(.Machine$double.eps)} (about
+  \eqn{1.5e-8}). For means, the comparison uses the sum and the limits
+  multiplied by \code{m}.
+  Integer comparisons are exact and ignore \code{tolerance}. A fractional
+  limit can require a numeric comparison even when \code{v} is integer.}
   \item{FUN.VALUE}{An example of what \code{FUN} is expected to return.
   See \code{\link[base]{vapply}} for more information. The default is
   \code{NULL}.}
@@ -170,6 +176,10 @@ permuteGeneral(v, m = NULL, ...)
     }
 }
 \details{
+If you use \code{constraintFun = "prod"} with integer input and every
+row must include a zero, the product is always zero. The result stays
+integer unless the comparison limits require double precision.
+
 \subsection{Ordering and bounds}{
 Without constraints, \code{permuteGeneral} generates ordinary permutations
 in lexicographical order, and \code{lower} and \code{upper} index that order.

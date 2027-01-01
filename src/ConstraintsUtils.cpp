@@ -391,7 +391,9 @@ void ConstraintSetup(const std::vector<double> &vNum,
     CheckPartition(compFunVec, vNum, funTest, targetVals,
                    part, lenV, m, tolerance, IsBetweenComp);
 
-    if (myType == VecType::Numeric && origType == VecType::Integer &&
+    // Only partitions can replace the row bound with a fixed target.
+    // Adjusted double limits can be whole even when the originals were not.
+    if (part.isPart && myType == VecType::Numeric && origType == VecType::Integer &&
         CheckIsInteger(funTest, lenV, m, vNum, targetVals, funDbl,
                        true, part.isRep, part.isMult, part.isPart)) {
         vInt.assign(vNum.cbegin(), vNum.cend());

@@ -161,7 +161,7 @@ SEXP GetConstraints(
         }
 
         if (myType == VecType::Integer) {
-            const funcPtr<int> funInt = GetFuncPtr<int>(funTest);
+            const funcPtr<int> funInt = GetFuncPtr<int>(mainFun);
             cpp11::sexp res = Rf_allocMatrix(INTSXP, nRows, nCols);
             int* matInt = INTEGER(res);
 
@@ -171,7 +171,6 @@ SEXP GetConstraints(
 
             return res;
         } else {
-            funDbl = GetFuncPtr<double>(funTest);
             cpp11::sexp res = Rf_allocMatrix(REALSXP, nRows, nCols);
             double* matNum = REAL(res);
 
