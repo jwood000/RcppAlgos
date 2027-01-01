@@ -358,6 +358,31 @@ test_that("permuteGeneral produces correct results with exotic constraints", {
     }
 })
 
+test_that("FUN.VALUE = NULL keeps each callback result in one list element", {
+    fun <- function(x) {
+        if (x[1L] == x[2L]) return(NULL)
+        if (x[1L] == 1L) x else list(x)
+    }
+    expected <- list(NULL, 1:2, list(2:1), NULL)
+    pos <- c(3L, 1L, 2L, 3L)
+    expect_identical(permuteGeneral(1:2, 2L, repetition = TRUE, FUN = fun),
+                     expected)
+    expect_identical(permuteSample(1:2, 2L, repetition = TRUE, FUN = fun,
+                                   sampleVec = pos), expected[pos])
+
+    it <- permuteIter(1:2, 2L, repetition = TRUE, FUN = fun)
+    expect_identical(it@nextRemaining(), expected)
+    expect_identical(it@prevRemaining(), rev(expected))
+})
+
+test_that("list templates unpack callback results", {
+    untyped <- permuteGeneral(1:2, 2L, FUN = list)
+    typed <- permuteGeneral(1:2, 2L, FUN = list, FUN.VALUE = list(NULL))
+
+    expect_identical(untyped, list(list(1:2), list(2:1)))
+    expect_identical(typed, list(1:2, 2:1))
+})
+
 test_that("permuteGeneral produces correct results with use of FUN", {
     test <- permuteGeneral(6, 6, constraintFun = "mean")[, 7]
     expect_equal(as.vector(test), unlist(permuteGeneral(6, 6, FUN = mean)))

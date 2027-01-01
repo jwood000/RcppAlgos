@@ -1200,6 +1200,25 @@ all seven result types, including zero-width matrices and arrays. The
 isolated build passed 5,119 expectations across 23 test files with no
 warnings and one existing multiset composition skip.
 
+### Callback dispatch
+
+`commonType` records the type of `FUN.VALUE`. Both `NILSXP` and `VECSXP`
+produce lists, but only `NILSXP` keeps each callback result intact. The
+repeated-permutation regression mixes `NULL`, an integer vector and a nested
+list in one batch. It checks generation, sampling with a repeated position
+and iteration in both directions.
+
+With `FUN.VALUE = NULL`, the caller allocates a list. Otherwise it allocates
+the template's type. This makes `commonType` sufficient to identify both
+kinds of list output without passing `TYPEOF(res)` into `FunAssign`.
+
+After simplifying dispatch and removing `retType`, 3,768 results matched
+an isolated build of `d0e22971` exactly, including attributes and error
+messages. The comparison covered distinct, repeated and multiset
+combinations and permutations, integer and character inputs, all seven
+template types, numeric promotions and empty results. The same 23 files
+passed 5,123 expectations with no warnings and the same skip.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

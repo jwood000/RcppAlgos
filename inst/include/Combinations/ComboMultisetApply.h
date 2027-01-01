@@ -9,10 +9,9 @@ void MultisetComboApplyFun(SEXP res, const std::vector<T> &v,
                            SEXP vectorPass, T* ptr_vec, std::vector<int> &z,
                            int n, int m, int nRows, SEXP sexpFun, SEXP rho,
                            const std::vector<int> &freqs,
-                           int commonLen = 1, int commonType = INTSXP) {
+                           int commonLen, int commonType) {
 
     std::vector<int> zIndex(n);
-    const int retType = TYPEOF(res);
 
     for (int i = 0; i < n; ++i) {
         zIndex[i] = std::find(freqs.cbegin(),
@@ -28,7 +27,7 @@ void MultisetComboApplyFun(SEXP res, const std::vector<T> &v,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho,
-                      commonType, commonLen, count, nRows, retType);
+                      commonType, commonLen, count, nRows);
         }
 
         nextCombSecMulti(freqs, zIndex, z, m1, pentExtreme);
@@ -39,10 +38,9 @@ void MultisetComboApplyFun(SEXP res, SEXP v, SEXP vectorPass,
                            std::vector<int> &z, int n, int m,
                            int nRows, SEXP sexpFun, SEXP rho,
                            const std::vector<int> &freqs,
-                           int commonLen = 1, int commonType = INTSXP) {
+                           int commonLen, int commonType) {
 
     std::vector<int> zIndex(n);
-    const int retType = TYPEOF(res);
 
     for (int i = 0; i < n; ++i) {
         zIndex[i] = std::find(freqs.cbegin(),
@@ -58,7 +56,7 @@ void MultisetComboApplyFun(SEXP res, SEXP v, SEXP vectorPass,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho,
-                      commonType, commonLen, count, nRows, retType);
+                      commonType, commonLen, count, nRows);
         }
 
         nextCombSecMulti(freqs, zIndex, z, m1, pentExtreme);

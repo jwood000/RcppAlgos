@@ -4,7 +4,7 @@
 #include <limits>
 
 inline int ApplyValueLength(SEXP RFunVal) {
-    // Rf_isVector also accepts expressions, which would take the list branch.
+    // Rf_isVector accepts expressions, but vapply does not support them.
     if (TYPEOF(RFunVal) == EXPRSXP) {
         cpp11::stop("'FUN.VALUE' of type 'expression' is not supported");
     }
@@ -29,8 +29,10 @@ inline R_xlen_t ApplyResultSize(int nRows, int commonLen) {
     return static_cast<R_xlen_t>(nRows) * commonLen;
 }
 
+// commonType is the type of FUN.VALUE. NILSXP stores the entire return
+// value in one list element. VECSXP unpacks it according to a list template.
 void FunAssign(SEXP res, SEXP vectorPass, SEXP sexpFun,
                SEXP rho, int commonType, int commonLen,
-               int count, int nRows, int retType);
+               int count, int nRows);
 
 void SetDims(SEXP RFunVal, SEXP res, int commonLen, int nRows);

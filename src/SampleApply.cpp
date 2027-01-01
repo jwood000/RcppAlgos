@@ -9,9 +9,8 @@ void SampleApplyFun(SEXP res, const std::vector<T> &v, SEXP vectorPass,
                     const std::vector<int> &myReps,
                     SEXP func, SEXP rho, nthResultPtr nthResFun, int m,
                     int sampSize, bool IsNamed, bool IsGmp, int lenV,
-                    int commonLen = 1, int commonType = INTSXP) {
+                    int commonLen = 1, int commonType = NILSXP) {
 
-    const int retType = TYPEOF(res);
     cpp11::sexp sexpFun = Rf_lang2(func, R_NilValue);
 
     if (IsGmp) {
@@ -24,7 +23,7 @@ void SampleApplyFun(SEXP res, const std::vector<T> &v, SEXP vectorPass,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho, commonType,
-                      commonLen, count, sampSize, retType);
+                      commonLen, count, sampSize);
         }
     } else {
         mpz_class mpzDefault;
@@ -38,7 +37,7 @@ void SampleApplyFun(SEXP res, const std::vector<T> &v, SEXP vectorPass,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho, commonType,
-                      commonLen, count, sampSize, retType);
+                      commonLen, count, sampSize);
         }
     }
 
@@ -51,9 +50,8 @@ void SampleApplyFun(SEXP res, SEXP v, SEXP vectorPass,
                     const std::vector<int> &myReps,
                     SEXP func, SEXP rho, nthResultPtr nthResFun, int m,
                     int sampSize, bool IsNamed, bool IsGmp, int lenV,
-                    int commonLen = 1, int commonType = INTSXP) {
+                    int commonLen = 1, int commonType = NILSXP) {
 
-    const int retType = TYPEOF(res);
     cpp11::sexp sexpFun = Rf_lang2(func, R_NilValue);
 
     if (IsGmp) {
@@ -66,7 +64,7 @@ void SampleApplyFun(SEXP res, SEXP v, SEXP vectorPass,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho, commonType,
-                      commonLen, count, sampSize, retType);
+                      commonLen, count, sampSize);
         }
     } else {
         mpz_class mpzDefault;
@@ -80,7 +78,7 @@ void SampleApplyFun(SEXP res, SEXP v, SEXP vectorPass,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho, commonType,
-                      commonLen, count, sampSize, retType);
+                      commonLen, count, sampSize);
         }
     }
 

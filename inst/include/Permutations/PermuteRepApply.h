@@ -8,9 +8,7 @@ template <typename T>
 void PermuteRepApplyFun(SEXP res, const std::vector<T> &v,
                         SEXP vectorPass, T* ptr_vec, std::vector<int> &z,
                         int n, int m, int nRows, SEXP sexpFun, SEXP rho,
-                        int commonLen = 1, int commonType = INTSXP) {
-
-    const int retType = TYPEOF(res);
+                        int commonLen, int commonType) {
 
     for (int count = 0, maxInd = n - 1,
          lastCol = m - 1; count < nRows; ++count) {
@@ -20,7 +18,7 @@ void PermuteRepApplyFun(SEXP res, const std::vector<T> &v,
         }
 
         FunAssign(res, vectorPass, sexpFun, rho,
-                  commonType, commonLen, count, nRows, retType);
+                  commonType, commonLen, count, nRows);
         NextSecRep(z, maxInd, lastCol);
     }
 }
@@ -28,9 +26,7 @@ void PermuteRepApplyFun(SEXP res, const std::vector<T> &v,
 void PermuteRepApplyFun(SEXP res, SEXP v, SEXP vectorPass,
                         std::vector<int> &z, int n, int m,
                         int nRows, SEXP sexpFun, SEXP rho,
-                        int commonLen = 1, int commonType = INTSXP) {
-
-    const int retType = TYPEOF(res);
+                        int commonLen, int commonType) {
 
     for (int count = 0, maxInd = n - 1,
          lastCol = m - 1; count < nRows; ++count) {
@@ -40,7 +36,7 @@ void PermuteRepApplyFun(SEXP res, SEXP v, SEXP vectorPass,
         }
 
         FunAssign(res, vectorPass, sexpFun, rho,
-                  commonType, commonLen, count, nRows, retType);
+                  commonType, commonLen, count, nRows);
         NextSecRep(z, maxInd, lastCol);
     }
 }

@@ -8,11 +8,10 @@ template <typename T>
 void MultisetPermuteApplyFun(SEXP res, const std::vector<T> &v,
                              SEXP vectorPass, T* ptr_vec, std::vector<int> &z,
                              int n, int m, int nRows, SEXP sexpFun, SEXP rho,
-                             const std::vector<int> &freqs, int commonLen = 1,
-                             int commonType = INTSXP) {
+                             const std::vector<int> &freqs,
+                             int commonLen, int commonType) {
 
     const int lenFreqs = z.size();
-    const int retType = TYPEOF(res);
     auto arrPerm = std::make_unique<int[]>(lenFreqs);
 
     for (int i = 0; i < lenFreqs; ++i) {
@@ -28,7 +27,7 @@ void MultisetPermuteApplyFun(SEXP res, const std::vector<T> &v,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho,
-                      commonType, commonLen, count, nRows, retType);
+                      commonType, commonLen, count, nRows);
             nextFullPerm(arrPerm.get(), maxInd);
         }
     } else {
@@ -40,7 +39,7 @@ void MultisetPermuteApplyFun(SEXP res, const std::vector<T> &v,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho,
-                      commonType, commonLen, count, nRows, retType);
+                      commonType, commonLen, count, nRows);
             nextPartialPerm(arrPerm.get(), lastCol, maxInd);
         }
     }
@@ -51,17 +50,16 @@ void MultisetPermuteApplyFun(SEXP res, const std::vector<T> &v,
     }
 
     FunAssign(res, vectorPass, sexpFun, rho,
-              commonType, commonLen, nRows - 1, nRows, retType);
+              commonType, commonLen, nRows - 1, nRows);
 }
 
 void MultisetPermuteApplyFun(SEXP res, SEXP v, SEXP vectorPass,
                              std::vector<int> &z, int n, int m,
                              int nRows, SEXP sexpFun, SEXP rho,
                              const std::vector<int> &freqs,
-                             int commonLen = 1, int commonType = INTSXP) {
+                             int commonLen, int commonType) {
 
     const int lenFreqs = z.size();
-    const int retType = TYPEOF(res);
     auto arrPerm = std::make_unique<int[]>(lenFreqs);
 
     for (int i = 0; i < lenFreqs; ++i) {
@@ -77,7 +75,7 @@ void MultisetPermuteApplyFun(SEXP res, SEXP v, SEXP vectorPass,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho,
-                      commonType, commonLen, count, nRows, retType);
+                      commonType, commonLen, count, nRows);
             nextFullPerm(arrPerm.get(), maxInd);
         }
     } else {
@@ -89,7 +87,7 @@ void MultisetPermuteApplyFun(SEXP res, SEXP v, SEXP vectorPass,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho,
-                      commonType, commonLen, count, nRows, retType);
+                      commonType, commonLen, count, nRows);
             nextPartialPerm(arrPerm.get(), lastCol, maxInd);
         }
     }
@@ -100,5 +98,5 @@ void MultisetPermuteApplyFun(SEXP res, SEXP v, SEXP vectorPass,
     }
 
     FunAssign(res, vectorPass, sexpFun, rho,
-              commonType, commonLen, nRows - 1, nRows, retType);
+              commonType, commonLen, nRows - 1, nRows);
 }

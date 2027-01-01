@@ -89,87 +89,22 @@ SEXP ApplyFunction(SEXP v, SEXP vectorPass, int n, int m, bool IsComb,
         const int commonLen = ApplyValueLength(RFunVal);
         const R_xlen_t resultSize = ApplyResultSize(nRows, commonLen);
 
-        switch (TYPEOF(RFunVal)) {
-            case STRSXP: {
-                cpp11::sexp res = Rf_allocVector(STRSXP, resultSize);
-                VecApply(res, v, vectorPass, n, m, IsComb,
-                         IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, STRSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } case CPLXSXP: {
-                cpp11::sexp res = Rf_allocVector(CPLXSXP, resultSize);
-                VecApply(res, v, vectorPass, n, m, IsComb,
-                         IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, CPLXSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } case RAWSXP: {
-                cpp11::sexp res = Rf_allocVector(RAWSXP, resultSize);
-                VecApply(res, v, vectorPass, n, m, IsComb,
-                         IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, RAWSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } case LGLSXP: {
-                cpp11::sexp res = Rf_allocVector(LGLSXP, resultSize);
-                VecApply(res, v, vectorPass, n, m, IsComb,
-                         IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, LGLSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } case INTSXP: {
-                cpp11::sexp res = Rf_allocVector(INTSXP, resultSize);
-                VecApply(res, v, vectorPass, n, m, IsComb,
-                         IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, INTSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } case REALSXP: {
-                cpp11::sexp res = Rf_allocVector(REALSXP, resultSize);
-                VecApply(res, v, vectorPass, n, m, IsComb,
-                         IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, REALSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } default : {
-                cpp11::sexp res = Rf_allocVector(VECSXP, resultSize);
-                VecApply(res, v, vectorPass, n, m, IsComb,
-                         IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, VECSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            }
-        }
+        const int commonType = TYPEOF(RFunVal);
+        cpp11::sexp res = Rf_allocVector(
+            static_cast<SEXPTYPE>(commonType), resultSize
+        );
+
+        VecApply(res, v, vectorPass, n, m, IsComb,
+                 IsRep, nRows, freqs, z, IsMult,
+                 stdFun, rho, commonLen, commonType);
+
+        SetDims(RFunVal, res, commonLen, nRows);
+        return res;
     } else {
         cpp11::sexp myList = Rf_allocVector(VECSXP, nRows);
-        cpp11::sexp sexpFun = Rf_lang2(stdFun, R_NilValue);
-        MARK_NOT_MUTABLE(sexpFun);
-
-        if (IsComb) {
-            if (IsMult) {
-                MultisetComboApplyFun(myList, v, vectorPass, z, n,
-                                      m, nRows, sexpFun, rho, freqs);
-            } else if (IsRep) {
-                ComboRepApplyFun(myList, v, vectorPass, z,
-                                 n, m, nRows, sexpFun, rho);
-            } else {
-                ComboDistinctApplyFun(myList, v, vectorPass, z,
-                                      n, m, nRows, sexpFun, rho);
-            }
-        } else {
-            if (IsMult) {
-                MultisetPermuteApplyFun(myList, v, vectorPass, z, n,
-                                        m, nRows, sexpFun, rho, freqs);
-            } else if (IsRep) {
-                PermuteRepApplyFun(myList, v, vectorPass, z,
-                                   n, m, nRows, sexpFun, rho);
-            } else {
-                PermuteDistinctApplyFun(myList, v, vectorPass, z,
-                                        n, m, nRows, sexpFun, rho);
-            }
-        }
-
+        VecApply(myList, v, vectorPass, n, m, IsComb,
+                 IsRep, nRows, freqs, z, IsMult,
+                 stdFun, rho, 1, NILSXP);
         return myList;
     }
 }
@@ -185,87 +120,22 @@ SEXP ApplyFunction(const std::vector<T> &v, SEXP vectorPass,
         const int commonLen = ApplyValueLength(RFunVal);
         const R_xlen_t resultSize = ApplyResultSize(nRows, commonLen);
 
-        switch (TYPEOF(RFunVal)) {
-            case STRSXP: {
-                cpp11::sexp res = Rf_allocVector(STRSXP, resultSize);
-                VecApply(res, v, vectorPass, ptr_vec, n, m,
-                         IsComb, IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, STRSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } case CPLXSXP: {
-                cpp11::sexp res = Rf_allocVector(CPLXSXP, resultSize);
-                VecApply(res, v, vectorPass, ptr_vec, n, m,
-                         IsComb, IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, CPLXSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } case RAWSXP: {
-                cpp11::sexp res = Rf_allocVector(RAWSXP, resultSize);
-                VecApply(res, v, vectorPass, ptr_vec, n, m,
-                         IsComb, IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, RAWSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } case LGLSXP: {
-                cpp11::sexp res = Rf_allocVector(LGLSXP, resultSize);
-                VecApply(res, v, vectorPass, ptr_vec, n, m,
-                         IsComb, IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, LGLSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } case INTSXP: {
-                cpp11::sexp res = Rf_allocVector(INTSXP, resultSize);
-                VecApply(res, v, vectorPass, ptr_vec, n, m,
-                         IsComb, IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, INTSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } case REALSXP: {
-                cpp11::sexp res = Rf_allocVector(REALSXP, resultSize);
-                VecApply(res, v, vectorPass, ptr_vec, n, m,
-                         IsComb, IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, REALSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            } default : {
-                cpp11::sexp res = Rf_allocVector(VECSXP, resultSize);
-                VecApply(res, v, vectorPass, ptr_vec, n, m,
-                         IsComb, IsRep, nRows, freqs, z, IsMult,
-                         stdFun, rho, commonLen, VECSXP);
-                SetDims(RFunVal, res, commonLen, nRows);
-                return res;
-            }
-        }
+        const int commonType = TYPEOF(RFunVal);
+        cpp11::sexp res = Rf_allocVector(
+            static_cast<SEXPTYPE>(commonType), resultSize
+        );
+
+        VecApply(res, v, vectorPass, ptr_vec, n, m,
+                 IsComb, IsRep, nRows, freqs, z, IsMult,
+                 stdFun, rho, commonLen, commonType);
+
+        SetDims(RFunVal, res, commonLen, nRows);
+        return res;
     } else {
         cpp11::sexp myList = Rf_allocVector(VECSXP, nRows);
-        cpp11::sexp sexpFun = Rf_lang2(stdFun, R_NilValue);
-        MARK_NOT_MUTABLE(sexpFun);
-
-        if (IsComb) {
-            if (IsMult) {
-                MultisetComboApplyFun(myList, v, vectorPass, ptr_vec, z,
-                                      n, m, nRows, sexpFun, rho, freqs);
-            } else if (IsRep) {
-                ComboRepApplyFun(myList, v, vectorPass, ptr_vec,
-                                 z, n, m, nRows, sexpFun, rho);
-            } else {
-                ComboDistinctApplyFun(myList, v, vectorPass, ptr_vec,
-                                      z, n, m, nRows, sexpFun, rho);
-            }
-        } else {
-            if (IsMult) {
-                MultisetPermuteApplyFun(myList, v, vectorPass, ptr_vec, z,
-                                        n, m, nRows, sexpFun, rho, freqs);
-            } else if (IsRep) {
-                PermuteRepApplyFun(myList, v, vectorPass, ptr_vec,
-                                   z, n, m, nRows, sexpFun, rho);
-            } else {
-                PermuteDistinctApplyFun(myList, v, vectorPass, ptr_vec,
-                                        z, n, m, nRows, sexpFun, rho);
-            }
-        }
-
+        VecApply(myList, v, vectorPass, ptr_vec, n, m,
+                 IsComb, IsRep, nRows, freqs, z, IsMult,
+                 stdFun, rho, 1, NILSXP);
         return myList;
     }
 }

@@ -122,17 +122,15 @@ void VapplyAssign(SEXP ans, SEXP sexpFun, SEXP rho, int commonType,
 
 void FunAssign(SEXP res, SEXP vectorPass, SEXP sexpFun,
                SEXP rho, int commonType, int commonLen,
-               int count, int nRows, int retType) {
+               int count, int nRows) {
+
+    const bool untypedList = commonType == NILSXP;
+    const bool listOutput = untypedList || commonType == VECSXP;
 
     // We reuse vectorPass for every combination or permutation.
     // Since a list can contain vectorPass itself, we must pass a copy
     // to FUN to avoid overwriting previously stored results.
-    SETCADR(sexpFun, retType == VECSXP ? Rf_duplicate(vectorPass) : vectorPass);
-
-    // Only FUN.VALUE = NULL stores the whole return value in one cell.
-    // An explicit list template passes VECSXP as its commonType.
-    const bool untypedList =
-        retType == VECSXP && commonType != VECSXP;
+    SETCADR(sexpFun, listOutput ? Rf_duplicate(vectorPass) : vectorPass);
 
     if (untypedList) {
         SET_VECTOR_ELT(res, count, Rf_eval(sexpFun, rho));

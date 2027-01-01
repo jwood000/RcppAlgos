@@ -7,9 +7,7 @@ template <typename T>
 void ComboRepApplyFun(SEXP res, const std::vector<T> &v,
                       SEXP vectorPass, T* ptr_vec, std::vector<int> &z,
                       int n, int m, int nRows, SEXP sexpFun, SEXP rho,
-                      int commonLen = 1, int commonType = INTSXP) {
-
-    const int retType = TYPEOF(res);
+                      int commonLen, int commonType) {
 
     for (int count = 0, m1 = m - 1, n1 = n - 1; count < nRows;) {
         for (; z[m1] < n && count < nRows; ++count, ++z[m1]) {
@@ -18,7 +16,7 @@ void ComboRepApplyFun(SEXP res, const std::vector<T> &v,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho,
-                      commonType, commonLen, count, nRows, retType);
+                      commonType, commonLen, count, nRows);
         }
 
         nextCombSecRep(z, m1, n1);
@@ -28,9 +26,7 @@ void ComboRepApplyFun(SEXP res, const std::vector<T> &v,
 void ComboRepApplyFun(SEXP res, SEXP v, SEXP vectorPass,
                       std::vector<int> &z, int n, int m,
                       int nRows, SEXP sexpFun, SEXP rho,
-                      int commonLen = 1, int commonType = INTSXP) {
-
-    const int retType = TYPEOF(res);
+                      int commonLen, int commonType) {
 
     for (int count = 0, m1 = m - 1, n1 = n - 1; count < nRows;) {
         for (; z[m1] < n && count < nRows; ++count, ++z[m1]) {
@@ -39,7 +35,7 @@ void ComboRepApplyFun(SEXP res, SEXP v, SEXP vectorPass,
             }
 
             FunAssign(res, vectorPass, sexpFun, rho,
-                      commonType, commonLen, count, nRows, retType);
+                      commonType, commonLen, count, nRows);
         }
 
         nextCombSecRep(z, m1, n1);
