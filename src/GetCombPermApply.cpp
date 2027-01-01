@@ -5,6 +5,7 @@
 #include "Permutations/PermuteRepApply.h"
 #include "Combinations/ComboRepApply.h"
 #include "CppConvert.h"
+#include "FunAssign.h"
 
 template <typename T>
 void VecApply(SEXP res, const std::vector<T> &v, SEXP vectorPass,
@@ -85,54 +86,54 @@ SEXP ApplyFunction(SEXP v, SEXP vectorPass, int n, int m, bool IsComb,
                    SEXP rho, SEXP RFunVal) {
 
     if (!Rf_isNull(RFunVal)) {
-        if (!Rf_isVector(RFunVal)) cpp11::stop("'FUN.VALUE' must be a vector");
-        const int commonLen = Rf_length(RFunVal);
+        const int commonLen = ApplyValueLength(RFunVal);
+        const R_xlen_t resultSize = ApplyResultSize(nRows, commonLen);
 
         switch (TYPEOF(RFunVal)) {
             case STRSXP: {
-                cpp11::sexp res = Rf_allocVector(STRSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(STRSXP, resultSize);
                 VecApply(res, v, vectorPass, n, m, IsComb,
                          IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, STRSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } case CPLXSXP: {
-                cpp11::sexp res = Rf_allocVector(CPLXSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(CPLXSXP, resultSize);
                 VecApply(res, v, vectorPass, n, m, IsComb,
                          IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, CPLXSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } case RAWSXP: {
-                cpp11::sexp res = Rf_allocVector(RAWSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(RAWSXP, resultSize);
                 VecApply(res, v, vectorPass, n, m, IsComb,
                          IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, RAWSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } case LGLSXP: {
-                cpp11::sexp res = Rf_allocVector(LGLSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(LGLSXP, resultSize);
                 VecApply(res, v, vectorPass, n, m, IsComb,
                          IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, LGLSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } case INTSXP: {
-                cpp11::sexp res = Rf_allocVector(INTSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(INTSXP, resultSize);
                 VecApply(res, v, vectorPass, n, m, IsComb,
                          IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, INTSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } case REALSXP: {
-                cpp11::sexp res = Rf_allocVector(REALSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(REALSXP, resultSize);
                 VecApply(res, v, vectorPass, n, m, IsComb,
                          IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, REALSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } default : {
-                cpp11::sexp res = Rf_allocVector(VECSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(VECSXP, resultSize);
                 VecApply(res, v, vectorPass, n, m, IsComb,
                          IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, VECSXP);
@@ -181,54 +182,54 @@ SEXP ApplyFunction(const std::vector<T> &v, SEXP vectorPass,
                    SEXP rho, SEXP RFunVal) {
 
     if (!Rf_isNull(RFunVal)) {
-        if (!Rf_isVector(RFunVal)) cpp11::stop("'FUN.VALUE' must be a vector");
-        const int commonLen = Rf_length(RFunVal);
+        const int commonLen = ApplyValueLength(RFunVal);
+        const R_xlen_t resultSize = ApplyResultSize(nRows, commonLen);
 
         switch (TYPEOF(RFunVal)) {
             case STRSXP: {
-                cpp11::sexp res = Rf_allocVector(STRSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(STRSXP, resultSize);
                 VecApply(res, v, vectorPass, ptr_vec, n, m,
                          IsComb, IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, STRSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } case CPLXSXP: {
-                cpp11::sexp res = Rf_allocVector(CPLXSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(CPLXSXP, resultSize);
                 VecApply(res, v, vectorPass, ptr_vec, n, m,
                          IsComb, IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, CPLXSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } case RAWSXP: {
-                cpp11::sexp res = Rf_allocVector(RAWSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(RAWSXP, resultSize);
                 VecApply(res, v, vectorPass, ptr_vec, n, m,
                          IsComb, IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, RAWSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } case LGLSXP: {
-                cpp11::sexp res = Rf_allocVector(LGLSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(LGLSXP, resultSize);
                 VecApply(res, v, vectorPass, ptr_vec, n, m,
                          IsComb, IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, LGLSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } case INTSXP: {
-                cpp11::sexp res = Rf_allocVector(INTSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(INTSXP, resultSize);
                 VecApply(res, v, vectorPass, ptr_vec, n, m,
                          IsComb, IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, INTSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } case REALSXP: {
-                cpp11::sexp res = Rf_allocVector(REALSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(REALSXP, resultSize);
                 VecApply(res, v, vectorPass, ptr_vec, n, m,
                          IsComb, IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, REALSXP);
                 SetDims(RFunVal, res, commonLen, nRows);
                 return res;
             } default : {
-                cpp11::sexp res = Rf_allocVector(VECSXP, nRows * commonLen);
+                cpp11::sexp res = Rf_allocVector(VECSXP, resultSize);
                 VecApply(res, v, vectorPass, ptr_vec, n, m,
                          IsComb, IsRep, nRows, freqs, z, IsMult,
                          stdFun, rho, commonLen, VECSXP);

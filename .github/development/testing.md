@@ -1128,7 +1128,9 @@ The serial combination writers and reverse character batches use
 checks use 155,117,520 rows, the value of choose(30, 15). The last element
 of zero-based column 13 has offset 2,171,645,279. Only the addition exceeds
 INT_MAX there. The next column starts at 2,171,645,280, where the product
-alone exceeds INT_MAX. Neither check allocates the matrix.
+alone exceeds INT_MAX. On platforms with 64-bit `std::size_t`, a third
+assertion checks an offset of 5,000,000,000 to catch accidental narrowing
+to unsigned 32-bit arithmetic. None of the checks allocate a matrix.
 
 The isolated build passed 5,048 expectations in 23 files with no warnings
 and one existing multiset composition skip. A separate C++11 check compared
@@ -1136,6 +1138,31 @@ and one existing multiset composition skip. A separate C++11 check compared
 to verify 27,132 distinct, 27,132 repeated and 30,192 multiset rows of
 width six. They covered one and two threads, ranges starting at row 63,
 and reverse character, complex, double and raw batches.
+
+## FUN.VALUE allocation lengths
+
+```sh
+Rscript --vanilla .github/development/apply-result-bounds.R
+```
+
+The script calls `ApplyResultSize` from `inst/include/FunAssign.h` without
+allocating results. Both dimensions fit in `int`. For positive template
+lengths, the row count must be at most `R_XLEN_T_MAX / commonLen` before
+multiplying in `R_xlen_t`. A zero-length template needs zero elements.
+The checks include products above INT_MAX and UINT32_MAX. With long-vector
+support, (2^26 − 1)(2^26 + 1) and 2^26 × 2^26 must succeed, while
+2^26 × (2^26 + 1) must fail.
+
+`testComboClass.R` requests 2^30 rows with a template of length 2^22 + 4.
+Generation must reject this size before evaluating the callback. Iterator
+batches must reject it before moving either the current row or its index.
+Small cases check array dimensions for generation, duplicate sample positions,
+forward and reverse batches, random access and empty atomic templates.
+
+The isolated build passed 5,073 expectations across 23 files with no warnings
+and one existing multiset composition skip. An independent R check compared
+176 small results against `combn()` and filtered `expand.grid()` rows, covering
+six atomic output types and requests exceeding the remaining rows.
 
 ## Full-suite timing and CRAN test workloads
 

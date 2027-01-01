@@ -1,5 +1,50 @@
 context("testing comboIter & permuteIter")
 
+test_that("oversized FUN.VALUE batches leave the iterator in place", {
+    # 2^30 rows times (2^22 + 4) elements exceeds R's long-vector limit.
+    n <- 2^30
+    value <- seq_len(2^22 + 4L)
+    msg <- "exceeds R's vector length limit"
+    expect_error(permuteGeneral(2L, 30L, TRUE, FUN = identity,
+                                FUN.VALUE = value), msg)
+
+    # Single positions return FUN's result directly. At the two middle
+    # positions there are exactly n rows left in the direction being tested.
+    it <- permuteIter(2L, 31L, TRUE, FUN = identity, FUN.VALUE = value)
+    check <- function(index, batch, remaining) {
+        row <- it[[index]]
+        before <- it@summary()
+        expect_error(batch(n), msg)
+        expect_identical(it@summary(), before)
+        expect_identical(it@currIter(), row)
+        expect_error(remaining(), msg)
+        expect_identical(it@summary(), before)
+        expect_identical(it@currIter(), row)
+    }
+    check(n, it@nextNIter, it@nextRemaining)
+    check(n + 1, it@prevNIter, it@prevRemaining)
+})
+
+test_that("FUN.VALUE dimensions follow the requested rows", {
+    pos <- c(6L, 1L, 6L)
+    for (v in list(1:4, letters[1:4])) {
+        rows <- t(combn(v, 2L))
+        value <- matrix(v[1:2], nrow = 1L)
+        expected <- array(rows, c(6L, 1L, 2L))
+        expect_identical(comboGeneral(v, 2L, FUN = identity, FUN.VALUE = value),
+                         expected)
+        expect_identical(comboSample(v, 2L, sampleVec = pos, FUN = identity,
+                                     FUN.VALUE = value), expected[pos, , , drop = FALSE])
+        it <- comboIter(v, 2L, FUN = identity, FUN.VALUE = value)
+        expect_identical(it@nextNIter(4L), expected[1:4, , , drop = FALSE])
+        expect_identical(it@prevNIter(2L), expected[3:2, , , drop = FALSE])
+        expect_identical(it[[pos]], expected[pos, , , drop = FALSE])
+        expect_identical(comboGeneral(v, 2L, FUN = function(x) integer(0),
+                                      FUN.VALUE = integer(0)),
+                         matrix(integer(0), 6L, 0L))
+    }
+})
+
 test_that("character combination batches preserve column order in reverse", {
     v <- letters[1:4]
     check <- function(pool, ...) {

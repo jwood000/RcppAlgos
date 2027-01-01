@@ -260,14 +260,26 @@ the analogous character-permutation failure. No new GitHub issue was opened.
 
 ## Allocation lengths for FUN.VALUE
 
-On `48a0a087`, `src/GetCombPermApply.cpp`, `src/GetPrevCombPermApply.cpp`
-and `src/SampleApply.cpp` multiply two signed `int` values before calling
+On `e053a40c`, `src/GetCombPermApply.cpp`, `src/GetPrevCombPermApply.cpp`
+and `src/SampleApply.cpp` multiplied two signed `int` values before calling
 `Rf_allocVector`. For example, 50,000 results of length 50,000 need
-2,500,000,000 entries. Check the allocation length and result dimensions
-together when reviewing callbacks. This is a source finding only.
+2,500,000,000 entries. The proposed fix checks the product against
+`R_XLEN_T_MAX` and uses `R_xlen_t` for the allocation length. Iterator
+batches check the actual number of rows before changing position.
+See the [bounded checks](testing.md#funvalue-allocation-lengths).
+
 The issue search found [#16](https://github.com/jwood000/RcppAlgos/issues/16)
 on adding `FUN.VALUE` and [#45](https://github.com/jwood000/RcppAlgos/issues/45)
 on permutation dimensions. Neither describes this allocation.
+
+### List-valued templates
+
+Separately, `FunAssign` in `src/FunAssign.cpp` treats every `VECSXP` output
+as an untyped list. For example, `comboGeneral(1:3, 2L, FUN = as.list,
+FUN.VALUE = vector("list", 2L))` puts three nested lists in the first
+column and leaves the second column empty. This bypasses the length check
+and per-element assignment in `VapplyAssign`. Review list template semantics,
+including length zero, separately from allocation arithmetic.
 
 ## Unsafe floating-point to integer conversions
 

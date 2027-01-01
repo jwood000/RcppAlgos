@@ -1,4 +1,14 @@
 #include "ClassUtils/ComboApplyClass.h"
+#include "FunAssign.h"
+
+namespace {
+    // Reject oversized batches before moving the iterator's index or row.
+    void CheckApplySize(SEXP RFunVal, int nRows) {
+        if (!Rf_isNull(RFunVal)) {
+            ApplyResultSize(nRows, ApplyValueLength(RFunVal));
+        }
+    }
+}
 
 SEXP ComboApply::VecApplyReturn() {
 
@@ -140,6 +150,7 @@ SEXP ComboApply::nextNumIters(SEXP RNum) {
             numIncrement = num > dblTemp ? (nRows + 1) : nRows;
         }
 
+        CheckApplySize(RFunVal, nRows);
         if (CheckGrTSi(IsGmp, mpzIndex, dblIndex, 0)) {
             nextComb(freqs, z, n1, m1);
         }
@@ -184,6 +195,7 @@ SEXP ComboApply::prevNumIters(SEXP RNum) {
             numDecrement = num > dblTemp ? (nRows + 1) : nRows;
         }
 
+        CheckApplySize(RFunVal, nRows);
         if (CheckIndLT(IsGmp, mpzIndex, dblIndex,
                        computedRowsMpz, computedRows, true)) {
             prevComb(freqs, z, n1, m1);
@@ -224,6 +236,7 @@ SEXP ComboApply::nextGather() {
     const int nRows = IsGmp ? mpzTemp.get_si() : dblTemp;
 
     if (nRows > 0) {
+        CheckApplySize(RFunVal, nRows);
         if (CheckGrTSi(IsGmp, mpzIndex, dblIndex, 0)){
             nextComb(freqs, z, n1, m1);
         }
@@ -271,6 +284,7 @@ SEXP ComboApply::prevGather() {
     const int nRows = IsGmp ? mpzTemp.get_si() : dblTemp;
 
     if (nRows > 0) {
+        CheckApplySize(RFunVal, nRows);
         if (CheckIndLT(IsGmp, mpzIndex, dblIndex,
                        computedRowsMpz, computedRows, true)) {
             prevComb(freqs, z, n1, m1);

@@ -16,6 +16,9 @@ static_assert(MatrixOffset(155117519, 13, 155117520) == 2171645279ULL,
               "Matrix row addition must use a wide offset");
 static_assert(MatrixOffset(0, 14, 155117520) == 2171645280ULL,
               "Matrix column multiplication must use a wide offset");
+static_assert(sizeof(std::size_t) < 8 ||
+              MatrixOffset(0, 100000, 50000) == 5000000000ULL,
+              "Matrix offsets must support more than 32 bits");
 
 template <typename T>
 void PopulateVector(const std::vector<T> &v,
