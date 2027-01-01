@@ -306,6 +306,45 @@ directions. Compare copying each row with the current path for small
 callbacks before choosing a fix. [Issue #16](https://github.com/jwood000/RcppAlgos/issues/16)
 covers adding `FUN.VALUE`. The issue search found no report of this behavior.
 
+## Duplicate values can corrupt iterator positions
+
+An ordinary iterator without `FUN` can lose its position after a forward
+batch. This forward-only example gives `B C` instead of `C C` on
+`c2e309a3` and with the factor callback fix.
+
+```r
+v <- ordered(c("B", "C", "A", "B"))
+it <- comboIter(v, 2L, repetition = TRUE)
+it@nextNIter(4L)
+it@nextIter()
+```
+
+`Combo::MatForward` in `src/ComboClass.cpp` calls `zUpdateIndex` in
+`src/ClassUtils.cpp`. Matching each returned value to its first occurrence
+reconstructs the fourth row as indices (0, 0) instead of (0, 3). A guarded
+build confirmed this state for factors and integers before reversing.
+`prevCombRepCpp` in `src/PrevCombinatorics.cpp` can then decrement the
+first index to -1. A separate mixed traversal check with duplicate factor
+values crashed in `prevNIter()` in an isolated R process. Avoid reversing
+from this state until fixed.
+
+Investigate restoring positions from rank or retaining the exact indices,
+including the remaining permutation indices. The callback batch path
+already restores its position by rank. A GitHub issue search found no
+matching report.
+
+## One-element factors can be expanded as integer sequences
+
+On `c2e309a3`, for `v <- factor("c", levels = letters[1:3])`,
+`comboCount(v, 1L)` returns 3 and
+`comboGeneral(v, 1L, FUN = as.character, FUN.VALUE = "")` returns all
+three labels. With `freqs = 1L`, only the supplied value is used.
+`SetBasic` and `GetLength` in `src/SetUpUtils.cpp` treat the factor code
+as a numeric endpoint. `CopyRv` in `src/GetClassVals.cpp` retains the
+original length-one factor. Check counting, ranking and iterator sizing
+together before changing singleton handling. [Issue #71](https://github.com/jwood000/RcppAlgos/issues/71)
+concerns skipped callbacks. The issue search found no singleton factor report.
+
 ## Unsafe floating-point to integer conversions
 
 Status: Resolved; reviewed by the maintainer and merged into `main`

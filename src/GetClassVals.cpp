@@ -76,7 +76,7 @@ SEXP GetClassVals(
     INTEGER(bVec)[6] = CppConvert::convertFlag(RIsComposition, "IsComposition");
     INTEGER(bVec)[7] = CppConvert::convertFlag(RIsWeak, "weak");
 
-    const bool applyFun = !Rf_isNull(stdFun) && !IsFactor;
+    const bool applyFun = !Rf_isNull(stdFun);
 
     if (applyFun && !Rf_isFunction(stdFun)) {
         cpp11::stop("FUN must be a function!");

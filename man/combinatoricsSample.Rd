@@ -141,7 +141,10 @@ Joseph Wood
             }
         }
         \item \code{n} and \code{sampleVec} cannot both be \code{NULL}.
-        \item Factor vectors are accepted. Class and level attributes are preserved except when \code{FUN} is used.
+        \item If \code{v} is a factor, each row keeps its class and all its
+        levels, including unused levels. If you supply \code{FUN}, it
+        receives that factor. For example, \code{FUN = as.character}
+        returns the level labels.
     }
 }
 

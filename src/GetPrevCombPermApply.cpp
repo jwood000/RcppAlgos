@@ -169,6 +169,7 @@ SEXP GetPrevCombPermApply(SEXP Rv, const std::vector<double> &vNum,
             return res;
         } case VecType::Integer: {
             cpp11::sexp vectorPass = Rf_allocVector(INTSXP, m);
+            if (Rf_isFactor(Rv)) SetApplyFactor(vectorPass, Rv);
             int* ptr_vec = INTEGER(vectorPass);
             cpp11::sexp res = ApplyFunPrev(vInt, vectorPass, ptr_vec,
                                            freqs, z, stdFun, myEnv,

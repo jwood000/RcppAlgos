@@ -156,7 +156,10 @@ Once you initialize a new iterator, the following methods are available via \cod
         }
         \item If either \code{constraintFun}, \code{comparisonFun} or \code{limitConstraints} is \code{NULL} --or-- if the class of the vector passed is \code{logical}, \code{character}, \code{raw}, \code{factor}, or \code{complex}, the constraint check will not be carried out. This is equivalent to simply finding all combinations/permutations of \eqn{v} choose \eqn{m}.
         \item The maximum number of combinations/permutations that can be generated at one time is \eqn{2^{31} - 1}{2^31 - 1}.
-        \item Factor vectors are accepted. Class and level attributes are preserved except when \code{FUN} is used.
+        \item If \code{v} is a factor, each row keeps its class and all its
+        levels, including unused levels. If you supply \code{FUN}, it
+        receives that factor. For example, \code{FUN = as.character}
+        returns the level labels.
         \item Lexicographical ordering isn't guaranteed for permutations if the output is constrained.
         \item \code{FUN} will be ignored if the constraint check is satisfied.
         \item If an error occurs while generating results, the iterator's internal state is not guaranteed to remain at its previous position. Call \code{startOver()} before continuing to use the iterator.

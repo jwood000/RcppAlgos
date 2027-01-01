@@ -217,7 +217,10 @@ When there are any negative values in \code{v}, \code{constraintFun = "prod"}, a
         }
         \item If either \code{constraintFun}, \code{comparisonFun} or \code{limitConstraints} is \code{NULL} --or-- if the class of the vector passed is \code{logical}, \code{character}, \code{raw}, \code{factor}, or \code{complex}, the constraint check will not be carried out. This is equivalent to simply finding all combinations/permutations of \eqn{v} choose \eqn{m}.
         \item The maximum number of combinations/permutations that can be generated at one time is \eqn{2^{31} - 1}{2^31 - 1}. Utilizing \code{lower} and \code{upper} makes it possible to generate additional combinations/permutations.
-        \item Factor vectors are accepted. Class and level attributes are preserved except when \code{FUN} is used.
+        \item If \code{v} is a factor, each row keeps its class and all its
+        levels, including unused levels. If you supply \code{FUN}, it
+        receives that factor. For example, \code{FUN = as.character}
+        returns the level labels.
         \item Constrained \code{permuteGeneral} uses ordinary candidate ranks
         when \code{lower} is supplied. Without \code{lower}, supported
         sum/equality cases use partition-then-permute order. See

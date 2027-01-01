@@ -1247,6 +1247,26 @@ arguments, 433 failed on `73c5ee42`. All 494 passed with the fix,
 including delayed evaluation and GMP sample indices. Another 3,768
 comparisons matched `73c5ee42` exactly, including attributes and errors.
 
+### Factor inputs to callbacks
+
+Compare the input to `FUN` with a subset of the original factor selected
+by position. Nonalphabetical levels distinguish labels from integer codes.
+Unused levels, missing values and ordered factors check that building a row
+does not silently rebuild the factor. Sampling must call `FUN` once per
+requested position, including duplicates. A one-row forward batch followed
+by `currIter()` must give the callback the same input both times.
+
+Of the 20 new expectations, 17 failed on `c2e309a3` and all passed after
+the fix. The isolated build passed 5,148 expectations across 23 files with
+one existing skip and no warnings. All 880 independent factor comparisons
+passed across combinations and permutations, including repeated and
+multiset inputs, saved closures, named samples and GMP positions.
+Another 624 comparisons matched the previous build for ordinary factor
+operations with distinct input values, forward callback attributes and
+direct non-factor iterator calls. The separate [duplicate-value iterator
+issue](DEFERRED_ISSUES.md#duplicate-values-can-corrupt-iterator-positions)
+affects traversal without `FUN`.
+
 ## Full-suite timing and CRAN test workloads
 
 Use the isolated library above to time the complete test suite. For test-only

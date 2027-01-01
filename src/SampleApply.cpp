@@ -208,6 +208,7 @@ SEXP SampleCombPermApply(SEXP Rv, const std::vector<int> &vInt,
             return res;
         } case VecType::Integer: {
             cpp11::sexp vectorPass = Rf_allocVector(INTSXP, m);
+            if (Rf_isFactor(Rv)) SetApplyFactor(vectorPass, Rv);
             int* ptr_vec = INTEGER(vectorPass);
 
             cpp11::sexp res = ApplyFunction(

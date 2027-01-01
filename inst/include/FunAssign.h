@@ -3,6 +3,12 @@
 #include "cpp11/protect.hpp"
 #include <limits>
 
+inline void SetApplyFactor(SEXP vectorPass, SEXP Rv) {
+    // Keep the attribute order that FUN sees in comboGeneral and permuteGeneral.
+    Rf_setAttrib(vectorPass, R_LevelsSymbol, Rf_getAttrib(Rv, R_LevelsSymbol));
+    Rf_setAttrib(vectorPass, R_ClassSymbol, Rf_getAttrib(Rv, R_ClassSymbol));
+}
+
 inline int ApplyValueLength(SEXP RFunVal) {
     // Rf_isVector accepts expressions, but vapply does not support them.
     if (TYPEOF(RFunVal) == EXPRSXP) {

@@ -14,14 +14,10 @@ SEXP SampleCombPerm(SEXP Rv, SEXP Rm, SEXP RisRep, SEXP RFreqs,
     int m = 0;
     int nThreads = 1;
     int maxThreads = 1;
-    bool applyFun = false;
+    const bool applyFun = !Rf_isNull(stdFun);
 
-    if (!Rf_isNull(stdFun) && !Rf_isFactor(Rv)) {
-        if (!Rf_isFunction(stdFun)) {
-            cpp11::stop("FUN must be a function!");
-        }
-
-        applyFun = true;
+    if (applyFun && !Rf_isFunction(stdFun)) {
+        cpp11::stop("FUN must be a function!");
     }
 
     VecType myType = VecType::Integer;

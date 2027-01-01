@@ -186,6 +186,26 @@ test_that("sampled FUN results retain duplicate rank names", {
     )
 })
 
+test_that("sampling passes factors with all their levels to FUN", {
+    v <- ordered(c("red", "blue", "green"),
+                 levels = c("blue", "green", "red", "unused"))
+    pos <- c(3L, 1L, 3L)
+    check <- function(sampleFun, third) {
+        rows <- list(third, v[1:2], third)
+        expect_identical(sampleFun(v, 2L, sampleVec = pos, FUN = identity), rows)
+
+        labels <- t(vapply(rows, as.character, character(2L)))
+        rownames(labels) <- as.character(pos)
+        expect_identical(
+            sampleFun(v, 2L, sampleVec = pos, FUN = as.character,
+                      FUN.VALUE = character(2L), namedSample = TRUE),
+            labels
+        )
+    }
+    check(comboSample, v[2:3])
+    check(permuteSample, v[2:1])
+})
+
 test_that("named FUN samples label rows of list and atomic results", {
     pos <- c(6L, 1L, 6L)
     labels <- as.character(pos)

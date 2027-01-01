@@ -52,6 +52,28 @@ test_that("FUN.VALUE dimensions follow the requested rows", {
     }
 })
 
+test_that("iterator callbacks receive the same factor at each position", {
+    v <- ordered(c("red", "blue", "green"),
+                 levels = c("blue", "green", "red", "unused"))
+    first <- v[1:2]
+    second <- v[c(1L, 3L)]
+    for (iter in list(comboIter, permuteIter)) {
+        it <- iter(v, 2L, FUN = identity)
+        expect_identical(it@nextNIter(1L), list(first))
+        expect_identical(it@currIter(), first)
+        expect_identical(it@nextIter(), second)
+        expect_identical(it@prevNIter(1L), list(first))
+        expect_identical(it[[2L]], second)
+        expect_identical(it@prevIter(), first)
+        expect_identical(it[[c(2L, 1L, 2L)]], list(second, first, second))
+    }
+
+    v <- factor(c("red", NA, "blue"))
+    it <- comboIter(v, 2L, FUN = as.character, FUN.VALUE = character(2L))
+    expect_identical(it@nextNIter(1L), matrix(c("red", NA_character_), 1L))
+    expect_identical(it@currIter(), c("red", NA_character_))
+})
+
 test_that("single-row list batches keep their matrix dimensions", {
     it <- comboIter(1:4, 2L, FUN = as.list, FUN.VALUE = vector("list", 2L))
     first <- matrix(list(1L, 2L), 1L, 2L)

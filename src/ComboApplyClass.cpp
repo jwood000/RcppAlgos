@@ -13,7 +13,6 @@ namespace {
 SEXP ComboApply::VecApplyReturn() {
 
     cpp11::sexp vectorPass = Rf_allocVector(RTYPE, m);
-    cpp11::sexp sexpFun    = Rf_lang2(stdFun, R_NilValue);
 
     switch (RTYPE) {
         case LGLSXP:
@@ -60,7 +59,9 @@ SEXP ComboApply::VecApplyReturn() {
         }
     }
 
-    SETCADR(sexpFun, Rf_duplicate(vectorPass));
+    // Each direct lookup already owns a fresh row.
+    if (IsFactor) SetApplyFactor(vectorPass, sexpVec);
+    cpp11::sexp sexpFun = Rf_lang2(stdFun, vectorPass);
     cpp11::sexp res = Rf_eval(sexpFun, rho);
     return res;
 }
