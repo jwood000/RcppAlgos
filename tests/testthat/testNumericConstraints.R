@@ -229,6 +229,35 @@ test_that("a required zero keeps multiset products exact across limit types", {
     expect_identical(it@currIter(), first)
 })
 
+test_that("candidate ranges report means for matching rows", {
+    for (generate in list(comboGeneral, permuteGeneral)) {
+        first <- generate(1:3, 2L, lower = 1L, upper = 1L,
+                          constraintFun = "mean", comparisonFun = "<=",
+                          limitConstraints = 2L, keepResults = TRUE)
+        expect_identical(first, matrix(c(1, 2, 1.5), nrow = 1L))
+
+        ## Tolerance applies to the scaled target. Of sums 3 and 4,
+        ## only 3 is within 0.375 of 2 * 1.625.
+        filtered <- generate(1:3, 2L, lower = 1L, upper = 2L,
+                             constraintFun = "mean", comparisonFun = "==",
+                             limitConstraints = 1.625, tolerance = 0.375,
+                             keepResults = TRUE)
+        expect_identical(filtered, matrix(c(1, 2, 1.5), nrow = 1L))
+
+        ## The two disjoint comparisons use a separate worker loop.
+        v <- c(-1.5, 0, 0.5, 2)
+        rows <- generate(v, 2L, lower = 2L, upper = 6L)
+        means <- rowMeans(rows)
+        keep <- means <= -0.5 | means >= 1
+        args <- list(v, 2L, lower = 2L, upper = 6L, constraintFun = "mean",
+                     comparisonFun = c("<=", ">="), limitConstraints = c(-0.5, 1))
+        expect_identical(do.call(generate, c(args, list(keepResults = TRUE))),
+                         unname(cbind(rows, means)[keep, , drop = FALSE]))
+        expect_identical(do.call(generate, c(args, list(keepResults = FALSE))),
+                         rows[keep, , drop = FALSE])
+    }
+})
+
 test_that("mean targets can scale beyond the signed 64-bit range", {
     # The finite mean limit is accepted even when conversion to a sum limit
     # crosses 2^63. The first candidate is independently known to be all ones.

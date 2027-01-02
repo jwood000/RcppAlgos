@@ -1633,6 +1633,30 @@ results for widths two through four, including both settings of
 `keepResults`. Another 24 checks used base-five digits to reconstruct
 20,003 candidates at two starting positions with one and two threads.
 
+## Means in candidate ranges
+
+On `4ee14c7f`, `comboGeneral` and `permuteGeneral` both returned
+`(1, 2, 3)` for the first candidate from `1:3` at width two with
+`lower = 1L`, `upper = 1L`, a mean at most 2 and `keepResults = TRUE`.
+The correct row is `(1, 2, 1.5)`.
+
+`ConstraintsSpecial` compares sums with scaled limits. After it returns,
+`ConstraintsVector` divides only the retained sums by the width. This
+leaves the comparisons, tolerance and worker boundaries unchanged.
+The general search already converts sums in `FilterProspects`.
+
+The regression in `testNumericConstraints.R` covers both families,
+equality with a tolerance on the scaled limit, disjoint comparisons
+and both settings of `keepResults`. All six expectations for retained
+means failed on the previous build. The two without a result column
+passed on both builds.
+
+An independent enumeration of index tuples checked 1,152 filters for
+widths one through four, including distinct, repeated and multiset
+inputs. Another 32 checks compared filtered results with `rowMeans`
+on candidate ranges of 20,003 rows using one and two threads, native
+ranks starting at 19 and GMP ranks starting at `2^53 + 19`.
+
 ## Multiset partition batches
 
 For a multiset partition, `z` contains exactly `width` source indices.

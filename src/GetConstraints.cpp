@@ -28,6 +28,12 @@ void ConstraintsVector(
                            resVec, mainFun, z, lower, lowerMpz, n, width,
                            maxRows, nThreads, IsRep, xtraCol, IsComb,
                            IsMult, IsGmp, useRangeSemantics);
+
+        // Mean filters compare sums against scaled limits. Convert only
+        // the saved sums after collecting the matches from all workers.
+        if (xtraCol && funTest == "mean") {
+            for (auto &value : resVec) value /= width;
+        }
     } else {
         PartsGenManager(cnstrntVec, v, Reps, z, width, maxRows, ptype);
     }

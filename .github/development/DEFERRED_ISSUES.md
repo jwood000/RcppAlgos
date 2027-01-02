@@ -477,9 +477,27 @@ comboGeneral(1:3, 2L, lower = 1L, upper = 1L, constraintFun = "mean",
 multiplied by the width. `ConstraintsVector` in `src/GetConstraints.cpp`
 passes only the internal operation to `ConstraintsSpecial`, so
 `CnstrntLowerWorker` in `src/ConstraintsSpecial.cpp` saves the sum.
-Compare with `ConstraintsClass::FilterProspects`, which divides by the
-width for the output column. Check both families and threaded ranges
-without changing which candidates match.
+The proposed fix divides the retained sums by the width after the
+workers finish. See the [mean range checks](testing.md#means-in-candidate-ranges).
+
+## General constraint storage and cumulative batch limits
+
+Source inspection on `4ee14c7f` identified two signed integer expressions
+in general constraints. Neither boundary case was executed.
+
+* With an explicit `upper`, `ConstraintsGeneral` in
+  `src/ConstraintsGeneral.cpp` calls `cnstrntVec.reserve(m * maxRows)`.
+  Both operands are `int`. A width and cap of 50,000 give 2,500,000,000
+  entries before the conversion to the vector's size type, even if few
+  candidates match.
+* `GetNSolutions` in `src/CnstrntsToRClass.cpp` adds `GetCount() + nRows`
+  in `int`. Once one match has been returned, requesting `INT_MAX`
+  more exceeds the range before the search checks how many remain.
+  Review the cumulative count and limit together. This is separate from
+  the [special iterator summaries](#follow-ups-from-the-combores-position-checks).
+
+The [matrix offset checks](testing.md#long-matrix-offsets) cover writes
+to allocated matrices. These calculations happen before those writes.
 
 ## GMP iterator lookups can pass an uninitialized native rank
 
