@@ -440,11 +440,28 @@ it[[2L]]
 it@nextIter()
 ```
 
-`Partitions::MoveZToIndex` in `src/PartitionsClass.cpp` replaces `z`
-but retains the frequencies left after the previous row.
-`PrepareMultisetPart` in `src/NextPartition.cpp` then subtracts the new
-row from those counts. Check restoring `rpsCnt` from `myReps` before
-preparing the new position, including after repeated lookups and `front()`.
+`Partitions::MoveZToIndex` in `src/PartitionsClass.cpp` replaced `z`
+but retained the frequencies left after the previous row.
+`PrepareMultisetPart` in `src/NextPartition.cpp` then subtracted the new
+row from those counts. The [iterator checks](testing.md#multiset-partition-rank-lookups)
+cover restoring the original frequencies on each repositioning.
+
+## The multiset partition pivot can miss a newly available copy
+
+While testing rank lookups on `9ed1ab4a` with the frequency reset,
+`nextIter()` crashed in an isolated R process. A bounds-checked copy
+of the traversal code in `src/NextPartition.cpp` identified a separate
+problem in `NextMultisetGenPart`. For `1:5`, frequencies `c(1,1,1,2,1)`,
+width 3 and target 10, the transition from `(1,4,5)` to `(2,3,5)`
+frees a 4. The second position can now increase. The old pivot remains
+at index zero, so the boundary can stay at zero and the edge becomes
+negative. The next partition should be `(2,4,4)`.
+
+With frequencies `c(2,1,1,2,1)`, width 4 and target 11, the same
+problem gives `(2,2,3,4)` instead of `(1,2,4,4)` in the checked copy.
+Guarding the negative edge alone would miss this wrong row. The
+[multiset pivot checks](testing.md#multiset-partition-pivot) cover
+iterators, generation and the brute-force count checker.
 
 ## Permutation and combination ranges can report sums for mean filters
 

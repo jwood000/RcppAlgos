@@ -3,7 +3,7 @@
 #include "Partitions/CompositionsUtils.h"
 #include "Partitions/NextComposition.h"
 #include "Partitions/NextPartition.h"
-#include <algorithm>  // std::find
+#include <algorithm>  // std::find, std::max
 #include <numeric>
 
 void NextDistinctPart(std::vector<int> &z, int &boundary,
@@ -249,10 +249,12 @@ void NextMultisetGenPart(std::vector<int> &rpsCnt,
                          std::vector<int> &z, int &e, int &b,
                          int &p, int lastCol, int lastElem) {
 
-    // vertex is the smallest index greater than edge that can be decremented
+    // On entry, no position to the right of p can increase by one.
+    // The previous balancing step may have stopped with p itself blocked.
+
+    // Find the first vertex to the right that can give one unit to the edge.
     int v = e + 1;
 
-    // Find next vertex v that can't be decremented
     while (VtxDecrementPossible(rpsCnt, z, lastCol, v, e)) {
         ++v;
     }
@@ -266,18 +268,17 @@ void NextMultisetGenPart(std::vector<int> &rpsCnt,
     --z[v];
     --rpsCnt[z[v]];
 
-    // Update boundary and pivot if vertex hits boundary
-    if (v == b) {
-        if (b < lastCol) {
-            ++b;
-        }
+    // The transfer freed a copy of z[v] + 1, so v can now increase.
+    // Positions to its right need larger values whose counts did not
+    // change. The rightmost possible increase is in [v, max(p, v)],
+    // even when v != b. Find it before advancing v. For a full
+    // mathematical proof, see:
+    //
+    //    .github/development/multiset-partitions.md
+    p = std::max(p, v);
 
-        while (BndDecrementPossible(rpsCnt, z, b)) {
-            --b;
-        }
-
-        p = (z[lastCol] < lastElem) ? lastCol :
-            GetPivotExtr(rpsCnt, z, lastCol, lastElem);
+    while (PivotDecrementPossible(rpsCnt, z, lastElem, p, v)) {
+        --p;
     }
 
     // Skip vertex forward over zones that are equal to previous
@@ -310,6 +311,9 @@ void NextMultisetGenPart(std::vector<int> &rpsCnt,
             ++v;
         }
 
+        // Increasing z[p] leaves every position to its right blocked.
+        // If the scans meet, balancing ends and p remains an upper bound.
+        // Otherwise the scan finds the exact pivot for the next move.
         while (PivotDecrementPossible(rpsCnt, z, lastElem, p, v)) {
             --p;
         }

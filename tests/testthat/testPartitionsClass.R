@@ -257,6 +257,35 @@ test_that("multiset partition batches keep the requested sum column", {
     }
 })
 
+test_that("multiset partition jumps restore the available copies", {
+    it <- partitionsIter(1:5, 3L, freqs = c(1L, 2L, 1L, 2L, 1L), target = 9L)
+    rows <- rbind(c(1L, 3L, 5L), c(1L, 4L, 4L),
+                  c(2L, 2L, 5L), c(2L, 3L, 4L))
+
+    ## Jumping to row two frees the 5 used by row one.
+    expect_identical(it[[2L]], rows[2L, ])
+    expect_identical(it@nextIter(), rows[3L, ])
+    expect_identical(it[[2L]], rows[2L, ])
+    expect_identical(it@nextNIter(2L), rows[3:4, ])
+    expect_identical(it@currIter(), rows[4L, ])
+
+    ## Returning to the front makes both copies of 4 available again.
+    expect_identical(it@back(), rows[4L, ])
+    expect_identical(it@front(), rows[1L, ])
+    expect_identical(it@nextRemaining(), rows[2:4, ])
+    it@startOver()
+    expect_identical(it@nextNIter(4L), rows)
+})
+
+test_that("multiset jumps restore frequencies with GMP counts", {
+    it <- partitionsIter(1:100, 20L, freqs = rep(2:4, length.out = 100L),
+                         target = 500L)
+    expect_s3_class(it@summary()$totalResults, "bigz")
+    prefix <- c(rep(1:5, c(2L, 3L, 4L, 2L, 3L)), 6L)
+    expect_identical(it[[2L]], c(prefix, 54L, 98L, 99L, 100L, 100L))
+    expect_identical(it@nextIter(), c(prefix, 54L, 99L, 99L, 99L, 100L))
+})
+
 test_that("partition iterator ranks follow the constrained count", {
     # Coefficients of x^(n - 30) in the product of 1/(1 - x^j), j = 1:30.
     # These totals lie below SampleLimit, between the limits, and above 2^53.

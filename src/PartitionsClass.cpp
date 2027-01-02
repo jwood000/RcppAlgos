@@ -37,6 +37,9 @@ void Partitions::SetPartValues() {
         CompsDistinctSetup(z, rpsCnt, tarDiff, edge, boundary,
                            pivot, n - 1, compZero, zeroBudget);
     } else if (part.ptype == PartitionType::Multiset) {
+        // PrepareMultisetPart subtracts the copies used by z. Start from
+        // the original frequencies even when jumping from another row.
+        rpsCnt = myReps;
         PrepareMultisetPart(
             rpsCnt, z, boundary, pivot, edge, lastCol, lastElem
         );
@@ -135,7 +138,6 @@ Partitions::Partitions(
               nullptr : GetNthPartsFunc(part.ptype, part.isGmp)) {
 
     bAddOne = (ctype == ConstraintType::PartStandard) && !part.includeZero;
-    rpsCnt  = myReps;
     IsGmp   = part.isGmp;
 
     SetPartValues();
@@ -145,7 +147,6 @@ Partitions::Partitions(
 void Partitions::startOver() {
     mpzIndex = 0;
     dblIndex = 0;
-    rpsCnt = myReps;
     z = part.startZ;
     SetPartValues();
 }

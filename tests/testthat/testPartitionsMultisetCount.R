@@ -1,5 +1,28 @@
 context("testing partitions multiset count")
 
+test_that("a multiset transfer can move the pivot to the right", {
+    ## Replacing (1, 4) with (2, 3) frees a 4. Both copies are needed
+    ## on the final row, even though the last part stayed at 5.
+    rows <- rbind(c(1L, 4L, 5L), c(2L, 3L, 5L), c(2L, 4L, 4L))
+
+    ## With an extra leading 1 the stale pivot skips a valid partition
+    ## even when the edge index stays nonnegative.
+    for (extra in 0:1) {
+        args <- list(1:5, 3L + extra, freqs = c(1L + extra, 1L, 1L, 2L, 1L),
+                     target = 10L + extra)
+        expected <- if (extra) cbind(1L, rows) else rows
+        expect_identical(do.call(partitionsGeneral, args), expected)
+        counts <- do.call(partitionsMultisetCount, args)
+        expect_identical(counts$brute, 3)
+        expect_true(counts$check)
+
+        it <- do.call(partitionsIter, args)
+        expect_identical(it[[1L]], expected[1L, ])
+        expect_identical(it@nextIter(), expected[2L, ])
+        expect_identical(it@nextIter(), expected[3L, ])
+    }
+})
+
 test_that("Double DP correctness against brute-force enumeration", {
 
     check_count <- function(x) {

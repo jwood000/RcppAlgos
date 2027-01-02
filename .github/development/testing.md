@@ -1657,6 +1657,59 @@ and current rows with explicit `partitionsSample()` ranks 1 through 8 for
 GMP counts, using `1:100`, width 20, target 500 and frequencies cycling
 through 2, 3 and 4, with and without scaling by ten million.
 
+## Multiset partition rank lookups
+
+`PrepareMultisetPart` subtracts the current row from the supplied
+multiplicities. After setup, `rpsCnt[i]` must equal `myReps[i]` minus
+the number of occurrences of index `i` in `z`. The multiset branch of
+`Partitions::SetPartValues` restores the original counts before the
+subtraction on construction, restart, single-rank lookup, `front()`
+and `back()`. Sequential steps update the remaining counts in place.
+Looking up several ranks at once leaves the current position unchanged.
+
+The tests in `testPartitionsClass.R` check repeated jumps, batches,
+restart and a GMP example in which the next row needs three copies
+of 99. An additional 25 checks compared positions and continuation
+with explicit sampling at five GMP ranks, including `2^53 + 1` and
+four rows before the end.
+
+An independent comparison with `unique(t(combn(rep(v, freqs), m)))`
+exposed a [separate pivot issue](DEFERRED_ISSUES.md#the-multiset-partition-pivot-can-miss-a-newly-available-copy)
+after the frequency reset alone. With both changes, all 43,988 checks
+passed across 2,688 cases and 4,748 nonfinal ranks. These included the
+four frequency vectors that failed in the checked traversal.
+
+## Multiset partition pivot
+
+On entry to `NextMultisetGenPart`, no position to the right of `p` can
+increase. After the transfer, the rightmost possible increase lies in
+`[v, max(p, v)]`. The [successor proof](multiset-partitions.md#the-pivot-invariant)
+explains why the search finds the exact pivot before balancing and why
+the next call needs only an upper bound.
+
+The three-row examples in `testPartitionsMultisetCount.R` cover a
+negative edge and a skipped partition. A temporary C++11 fixture used
+checked vector access and recursively enumerated all legal rows grouped
+by sum. From each starting row it verified every successor, remaining
+multiplicities and the brute-force stopping rule. It checked 6,408,896
+steps for (source size, maximum width, maximum frequency) of (5, 5, 2),
+(6, 9, 3), (8, 10, 2) and (5, 12, 4), excluding the all-one suffix
+handled separately in partition setup.
+
+In R, an independent enumeration of ordered index tuples gave 16,470
+passing generation and count checks across 3,294 datasets. Four ranges
+of 40,003 rows agreed for one and two threads, with sampled rows on
+both sides of the worker split. Integer and scaled double inputs used
+native ranks starting at 12,589 and GMP ranks starting at `2^53 + 1`.
+The isolated build passed 6,227 expectations across 30 files with no
+warnings and one existing skip for multiset compositions.
+
+For a local timing check, compare rows and remaining counts at every
+step before timing. On four matching ranges of 40,002 transitions,
+the previous step took 7.1–8.6 ns and the revised step took 6.8–7.7 ns.
+These are medians of 22 alternating runs of 12 traversals each at
+`-O3` for widths 12 and 20. They exclude lookup and R matrix writes.
+
 ## Partial permutation termination
 
 On `6fd99306`, three calls to `nextIter()` on
