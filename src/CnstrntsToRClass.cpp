@@ -192,6 +192,7 @@ CnstrntsToR::CnstrntsToR(
 
 void CnstrntsToR::startOver() {
     keepGoing = true;
+    exhaustionPending = false;
 
     if (RTYPE == INTSXP) {
         tarIntVals = origTarIntVals;

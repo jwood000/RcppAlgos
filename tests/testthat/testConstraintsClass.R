@@ -47,9 +47,9 @@ test_that("filtered batches resume after the last matching position", {
     }
 })
 
-test_that("filtered summaries count the matches returned across batches", {
-    check <- function(iter, total) {
-        it <- iter(c(-3L, -2L, 1L, 1L, 2L), 2L, constraintFun = "prod",
+test_that("filtered iterators count matches and report exhaustion once after restart", {
+    check <- function(iter, fun, total) {
+        it <- iter(c(-3L, -2L, 1L, 1L, 2L), 2L, constraintFun = fun,
                    comparisonFun = "<", limitConstraints = 0L)
         expect_identical(it@summary()$currentIndex, 0L)
         expect_identical(nrow(it@nextNIter(100L)), total)
@@ -75,9 +75,12 @@ test_that("filtered summaries count the matches returned across batches", {
         expect_identical(it@summary()$currentIndex, total)
     }
 
-    # Each match pairs one of two negative entries with one of three positives.
-    check(comboIter, 6L)
-    check(permuteIter, 12L)
+    # Negative products use the special iterator. Negative sums use the
+    # general iterator and replace (-2, 2) with (-3, -2) among the matches.
+    for (fun in c("prod", "sum")) {
+        check(comboIter, fun, 6L)
+        check(permuteIter, fun, 12L)
+    }
 })
 
 test_that("filtered summaries preserve small positions with GMP candidate counts", {

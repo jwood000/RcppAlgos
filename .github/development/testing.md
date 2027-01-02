@@ -1485,6 +1485,22 @@ went from 0.476 to 0.482 for single steps, 0.788 to 0.778 for batches
 of ten and 1.304 to 1.351 for a single step followed by a summary.
 The observed ranges overlapped in all three cases.
 
+## General constraint iterator restart
+
+A short batch defers the exhaustion message until the next access.
+If `startOver()` comes first, `CnstrntsToR` must clear that pending
+message. Otherwise the first unsuccessful single step prints the new
+message and the next access prints the old one.
+
+The filtered iterator test in `testConstraintsClass.R` uses negative
+sums for the general iterator and negative products for the special
+iterator. On `a284e2ff`, only the two silence checks for sums failed.
+All 56 expectations passed after the reset. The five focused files
+passed 1,332 expectations with no warnings or skips. An additional
+96 restart sequences checked the rows, positions and messages after
+oversized batches and `nextRemaining()`, using integer and double inputs
+and both settings of `keepResults`.
+
 ## Full permutation aggregates
 
 On `5adb2b6e`, `permuteGeneral(c(1e16, -1e16, 1), 3L, constraintFun = "sum")`

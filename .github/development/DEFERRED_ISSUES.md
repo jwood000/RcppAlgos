@@ -397,8 +397,8 @@ The GitHub issue search found no matching report.
 
 ## Restart can repeat the exhaustion message for general constraints
 
-With the special iterator summary patch, the general constraint iterator
-still prints "No more results." twice after this sequence.
+On `a284e2ff`, the general constraint iterator prints "No more results."
+twice after this sequence.
 
 ```r
 it <- comboIter(c(-3L, -2L, 1L, 1L, 2L), 2L, constraintFun = "sum",
@@ -413,8 +413,9 @@ it@nextIter()
 `CnstrntsToR::startOver` in `src/CnstrntsToRClass.cpp` resets the count
 and `keepGoing` but leaves `exhaustionPending` set from the first traversal.
 The first unsuccessful single step prints the message and the next call
-prints the pending message. The index correctly stays at six. Check the
-reset against the one-message behavior introduced in `f5cb5e22`.
+prints the pending message. The index correctly stays at six. The
+[restart patch](testing.md#general-constraint-iterator-restart) clears
+the flag to preserve the one-message behavior introduced in `f5cb5e22`.
 
 ## A zero can hide integer overflow in a product
 
