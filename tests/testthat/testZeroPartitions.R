@@ -13,6 +13,20 @@ zero_partition_cases <- list(
 )
 
 for (case in zero_partition_cases) {
+    test_that(paste("width-one", case$name, "return the target by rank"), {
+        for (v in list(0:6, 1:6)) {
+            args <- c(list(v = v, m = 1L, target = 6L), case$extra)
+            it <- do.call(case$iter, args)
+            expect_identical(it@front(), 6L)
+            expect_identical(it@back(), 6L)
+            expect_identical(it[[1L]], 6L)
+            expect_identical(
+                do.call(case$sample, c(args, list(sampleVec = 1L))),
+                matrix(6L, 1L, 1L)
+            )
+        }
+    })
+
     test_that(paste("zero-only", case$name, "retain their requested width"), {
         common <- c(list(v = 0L, repetition = TRUE, target = 0L), case$extra)
         args <- c(common, list(m = 3L))
@@ -66,6 +80,22 @@ for (case in zero_partition_cases) {
         expect_identical(do.call(case$count, args), 0L)
     })
 }
+
+test_that("width-one lookups follow the mapped origin", {
+    # The mapped target is 3 on 0:6 and 4 on 1:7. Both select the fourth value.
+    for (weak in c(FALSE, TRUE)) {
+        it <- compositionsIter(0:6, 1L, target = 3L, weak = weak)
+        expect_identical(it[[1L]], 3L)
+    }
+    expect_identical(
+        compositionsSample(as.double(0:6), 1L, target = 0L, sampleVec = 1L),
+        matrix(0, 1L, 1L)
+    )
+
+    # With inferred width, weak repetition shifts 0:1 to 1:2 before lookup.
+    it <- compositionsIter(0:1, repetition = TRUE, weak = TRUE)
+    expect_identical(it[[1L]], 1L)
+})
 
 test_that("adjacent zero domains retain their existing semantics", {
     expected <- matrix(0L, nrow = 1L, ncol = 3L)

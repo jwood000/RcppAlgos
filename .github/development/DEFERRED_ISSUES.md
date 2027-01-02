@@ -435,8 +435,8 @@ describe different cases.
   `it <- compositionsIter(0:6, 1L, target = 6L)` gives 6 from
   `it@nextIter()` but 5 from `it@front()`, `it@back()` and `it[[1L]]`.
   `compositionsSample` and `partitionsSample` also give 5 for rank 1.
-  Check how `nthLengthOne` in `src/NthPartsDispatch.cpp` translates
-  the mapped target to a source position when the source starts at zero.
+  The [width-one checks](testing.md#width-one-partition-and-composition-lookups)
+  cover both possible starting values of the mapped parts.
 * **Factorial table size for constrained permutations.** By inspection,
   `PartsPermDistinct` and `PartsGenPermDistinct` in `src/PartitionsDistinct.cpp`
   prepare all `width!` permutations even with `upper = 1L`. At width 12,

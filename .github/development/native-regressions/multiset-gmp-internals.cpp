@@ -76,7 +76,7 @@ void check_multiset_changing_reps() {
 // GMP ranking and unranking agree with double on small counts
 [[cpp11::register]]
 void check_multiset_gmp_rank_unrank() {
-    const auto nth = GetNthPartsFunc(PartitionType::Multiset, true);
+    const auto nth = GetNthPartsFunc(PartitionType::Multiset, true, false);
     NATIVE_CHECK(nth == &nthPartsMultisetGmp);
     const auto rankGmp = GetRankPartsFunc(PartitionType::Multiset, true);
     const auto rankDbl = GetRankPartsFunc(PartitionType::Multiset, false);

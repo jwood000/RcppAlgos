@@ -150,7 +150,7 @@ SEXP CombinatoricsCnstrt(SEXP Rv, SEXP Rm, SEXP RisRep, SEXP RFreqs,
                   lower, lowerMpz, IsRep, IsMult, IsGmp);
     } else if (lower > 0) {
         const nthPartsPtr nthPartFun =
-            GetNthPartsFuncOrStop(part.ptype, IsGmp);
+            GetNthPartsFuncOrStop(part.ptype, IsGmp, part.mapIncZero);
         startZ = nthPartFun(
             part.mapTar, part.width, cap, strtLen, lower, lowerMpz, myReps
         );

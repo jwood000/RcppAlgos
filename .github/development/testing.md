@@ -1593,6 +1593,28 @@ order. Entries are median paired changes in elapsed time relative to
 Two-thread mapped distinct partitions were slower in 11 of 12 pairs.
 The median session times were 0.692 ms before and 0.716 ms after.
 
+## Width-one partition and composition lookups
+
+`dc5c251e` introduced `nthLengthOne` with a fixed offset of one. At
+width one the only part equals the mapped target. If the mapped parts
+start at `a`, position `i` holds `a + i`, so the zero-based position is
+`mapTar - a`. The lookup uses `mapIncZero` to select `a = 0` or `a = 1`.
+On `6100d0c9`, rank 1 for target 6 returned 5 on `0:6` and 6 on `1:6`.
+
+The same source can use either origin. For compositions of 3 on `0:6`,
+the ordinary mapping gives `3 - 0` and the weak mapping gives `4 - 1`.
+With `compositionsIter(0:1, repetition = TRUE, weak = TRUE)`, the inferred
+width is one and the target shifts to 2. Here `includeZero` is true
+while `mapIncZero` is false. The correct position is `2 - 1 = 1`.
+
+Independent checks used the requested target as the expected value for
+864 integer and double cases, including negative values, non-unit steps,
+repetition and multiplicities. Another 78 cases checked repeated ranks
+with two threads. Both dispatch functions require `mapIncZero` explicitly.
+`testRankCoverage()` checks that a mapped target of 6 gives position 6
+on `0:6` and 5 on `1:6` in both native and GMP mode. A single solution
+never requires GMP from R, so the test calls the lookup directly.
+
 ## Standard partitions and compositions with double input
 
 On `b67d6cba`, `nextIter()` used `INTEGER()` on a double vector. For

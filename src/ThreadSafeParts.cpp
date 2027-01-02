@@ -5,8 +5,8 @@
 void StandardPartitions(
     int* mat, std::vector<int> &z, PartitionType ptype, double lower,
     mpz_class &lowerMpz, int nCols, int width, int nRows, int nThreads,
-    int lastCol, int lastElem, int tar, int strtLen, int cap, bool IsGmp,
-    bool IsComb, bool includeZero, bool IsComp, int zeroBudget
+    int lastCol, int lastElem, int tar, bool mapIncZero, int strtLen, int cap,
+    bool IsGmp, bool IsComb, bool includeZero, bool IsComp, int zeroBudget
 ) {
 
     if (nThreads > 1 && (IsComb || IsComp)) {
@@ -16,7 +16,8 @@ void StandardPartitions(
         int nextStep = stepSize;
         int step = 0;
 
-        const nthPartsPtr nthPartFun = GetNthPartsFuncOrStop(ptype, IsGmp);
+        const nthPartsPtr nthPartFun =
+            GetNthPartsFuncOrStop(ptype, IsGmp, mapIncZero);
         std::vector<std::vector<int>> zs(nThreads, z);
         const std::vector<int> Reps;
         RcppAlgos::ThreadBatch batch(nThreads);
@@ -75,7 +76,7 @@ void GeneralPartitions(
         int step = 0;
 
         const nthPartsPtr nthPartFun =
-            GetNthPartsFuncOrStop(part.ptype, part.isGmp);
+            GetNthPartsFuncOrStop(part.ptype, part.isGmp, part.mapIncZero);
         std::vector<std::vector<int>> zs(nThreads, z);
         RcppAlgos::ThreadBatch batch(nThreads);
 

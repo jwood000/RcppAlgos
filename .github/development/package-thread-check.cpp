@@ -166,7 +166,7 @@ template <typename T> using funcPtr = int;
 template <typename T> using compPtr = int;
 enum class PartitionType { Fixture };
 struct PartDesign {
-    bool isComp = false, isGmp = false;
+    bool isComp = false, isGmp = false, mapIncZero = false;
     int width = 2, mapTar = 20, maxZeros = 0;
     PartitionType ptype = PartitionType::Fixture;
 };
@@ -213,7 +213,7 @@ std::vector<int> NthParts(int, int width, int, int, double lower,
     PackageThreadFaults::Preparation();
     std::vector<int> z(width); z[0] = std::max<mpz_class>(lower, lowerMpz); return z;
 }
-nthPartsPtr GetNthPartsFuncOrStop(PartitionType, bool) { return NthParts; }
+nthPartsPtr GetNthPartsFuncOrStop(PartitionType, bool, bool) { return NthParts; }
 void GetStartProd(const std::vector<int>&, std::vector<int>& z,
                   mpz_class& lowerMpz, double& lower, int step, bool isGmp) {
     PackageThreadFaults::Preparation();
@@ -437,7 +437,7 @@ void Invoke(int fixture, int variant) {
         return;
     }
     case 8: Launcher8::StandardPartitions(matrix.data(), z, PartitionType::Fixture,
-        0, lowerMpz, 2, 2, ROWS, THREADS, 1, 1, 20, 2, 2, isGmp,
+        0, lowerMpz, 2, 2, ROWS, THREADS, 1, 1, 20, false, 2, 2, isGmp,
         true, true, false, 0); break;
     case 9: {
         PartDesign part; part.isGmp = isGmp;

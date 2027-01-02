@@ -215,13 +215,13 @@ SEXP SamplePartitions(
                                       part.startZ.cend(),
                                       [](int i){return i > 0;});
 
+    const nthPartsPtr nthPartFun = GetNthPartsFuncOrStop(
+        part.ptype, part.isGmp, part.mapIncZero
+    );
+
     if (myType == VecType::Integer) {
         cpp11::sexp res = Rf_allocMatrix(INTSXP, sampSize, part.width);
         int* matInt = INTEGER(res);
-
-        const nthPartsPtr nthPartFun = GetNthPartsFuncOrStop(
-            part.ptype, part.isGmp
-        );
 
         ThreadSafeSample(matInt, res, vInt, mySample, myVec,
                          myReps, nthPartFun, part.width, sampSize,
@@ -231,10 +231,6 @@ SEXP SamplePartitions(
     } else {
         cpp11::sexp res = Rf_allocMatrix(REALSXP, sampSize, part.width);
         double* matNum = REAL(res);
-
-        const nthPartsPtr nthPartFun = GetNthPartsFuncOrStop(
-            part.ptype, part.isGmp
-        );
 
         ThreadSafeSample(matNum, res, vNum, mySample, myVec,
                          myReps, nthPartFun, part.width, sampSize,

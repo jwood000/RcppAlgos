@@ -16,16 +16,29 @@ bool testRankCoverage() {
         for (const bool isGmp : {false, true}) {
             if (ptype == PartitionType::NoSolution) continue;
 
-            const auto nth = GetNthPartsFunc(ptype, isGmp);
             const auto rank = GetRankPartsFunc(ptype, isGmp);
             const bool advertised = HasRankAlgo(ptype);
 
-            if (static_cast<bool>(nth) != advertised) {
-                cpp11::stop(
-                    "Unranking coverage mismatch for %s (%s)",
-                    GetPTypeName(ptype).c_str(),
-                    isGmp ? "GMP" : "double"
-                );
+            for (const bool mapIncZero : {false, true}) {
+                const auto nth = GetNthPartsFunc(ptype, isGmp, mapIncZero);
+                if (static_cast<bool>(nth) != advertised) {
+                    cpp11::stop(
+                        "Unranking coverage mismatch for %s (%s)",
+                        GetPTypeName(ptype).c_str(),
+                        isGmp ? "GMP" : "double"
+                    );
+                }
+
+                if (ptype == PartitionType::LengthOne) {
+                    // The sole part, 6, has index 6 in 0:6 and 5 in 1:6.
+                    const std::vector<int> expected = {mapIncZero ? 6 : 5};
+                    if (!nth || nth(6, 1, 6, 1, 0, 0, {}) != expected) {
+                        cpp11::stop(
+                            "Incorrect width-one index (%s, mapIncZero=%d)",
+                            isGmp ? "GMP" : "double", mapIncZero
+                        );
+                    }
+                }
             }
 
             if (static_cast<bool>(rank) != advertised) {

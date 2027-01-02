@@ -5,13 +5,13 @@
 #include "cpp11/protect.hpp"
 
 namespace {
+    template <int firstPart>
     std::vector<int> nthLengthOne(
-        int n, int m, int cap, int k, double dblIdx,
-        const mpz_class &mpzIdx, const std::vector<int> & /* Reps */
+        int n, int /* m */, int /* cap */, int /* k */, double /* dblIdx */,
+        const mpz_class & /* mpzIdx */, const std::vector<int> & /* Reps */
     ) {
-
-        std::vector<int> res(m, n - 1);
-        return res;
+        // The only part is the mapped target. Return its zero-based position.
+        return {n - firstPart};
     }
 
     std::vector<int> EmptyReturn(
@@ -23,13 +23,15 @@ namespace {
     }
 } // namespace
 
-nthPartsPtr GetNthPartsFunc(PartitionType ptype, bool IsGmp) {
+nthPartsPtr GetNthPartsFunc(PartitionType ptype, bool IsGmp, bool mapIncZero) {
+
+    if (ptype == PartitionType::LengthOne) {
+        return mapIncZero ? nthLengthOne<0> : nthLengthOne<1>;
+    }
 
     if (IsGmp) {
         switch (ptype) {
-            case PartitionType::LengthOne: {
-                return nthLengthOne;
-            } case PartitionType::DistinctCapped: {
+            case PartitionType::DistinctCapped: {
                 return nthPartsDistinctCapGmp;
             } case PartitionType::DistinctCappedMZ: {
                 return nthPartsDistinctCapMZGmp;
@@ -87,9 +89,7 @@ nthPartsPtr GetNthPartsFunc(PartitionType ptype, bool IsGmp) {
         }
     } else {
         switch (ptype) {
-            case PartitionType::LengthOne: {
-                return nthLengthOne;
-            } case PartitionType::DistinctCapped: {
+            case PartitionType::DistinctCapped: {
                 return nthPartsDistinctCap;
             } case PartitionType::DistinctCappedMZ: {
                 return nthPartsDistinctCapMZ;
@@ -148,8 +148,9 @@ nthPartsPtr GetNthPartsFunc(PartitionType ptype, bool IsGmp) {
     }
 }
 
-nthPartsPtr GetNthPartsFuncOrStop(PartitionType ptype, bool IsGmp) {
-    if (auto res = GetNthPartsFunc(ptype, IsGmp)) {
+nthPartsPtr GetNthPartsFuncOrStop(PartitionType ptype, bool IsGmp,
+                                  bool mapIncZero) {
+    if (auto res = GetNthPartsFunc(ptype, IsGmp, mapIncZero)) {
         return res;
     }
 

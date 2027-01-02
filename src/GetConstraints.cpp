@@ -136,8 +136,9 @@ SEXP ConstraintsReturn(
         if (ctype == ConstraintType::PartStandard) {
             StandardPartitions(
                 matInt, z, part.ptype, lower, lowerMpz, nCols, width, nRows,
-                nThreads, lastCol, lastElem, part.mapTar, strtLen, cap,
-                IsGmp, IsComb, part.includeZero, part.isComp, part.maxZeros
+                nThreads, lastCol, lastElem, part.mapTar, part.mapIncZero,
+                strtLen, cap, IsGmp, IsComb, part.includeZero, part.isComp,
+                part.maxZeros
             );
         } else {
             GeneralPartitions(matInt, vInt, Reps, z, part, lower, lowerMpz,

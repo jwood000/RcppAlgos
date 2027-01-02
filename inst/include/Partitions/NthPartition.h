@@ -20,8 +20,10 @@ using nthPartsPtr = nthPartsFunc *const;
 // Their final element is (target - width) - sum(res). Zero-based algorithms
 // instead use target - sum(res). Both families share these conventions.
 
-nthPartsPtr GetNthPartsFunc(PartitionType ptype, bool IsGmp);
-nthPartsPtr GetNthPartsFuncOrStop(PartitionType ptype, bool IsGmp);
+// LengthOne can use either mapped origin. Other types determine it directly.
+nthPartsPtr GetNthPartsFunc(PartitionType ptype, bool IsGmp, bool mapIncZero);
+nthPartsPtr GetNthPartsFuncOrStop(PartitionType ptype, bool IsGmp,
+                                  bool mapIncZero);
 
 // Partition implementations, with double/GMP counterparts paired.
 nthPartsFunc nthPartsRepLen;

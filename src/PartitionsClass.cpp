@@ -136,7 +136,7 @@ Partitions::Partitions(
     // N.B. We are calling GetNthPartsFunc directly. If there is no algorithm
     // we want to return a nullptr and not throw an error.
     nthParts(CheckEqSi(part.isGmp, cnstrtCountMpz, cnstrtCount, 0) ?
-              nullptr : GetNthPartsFunc(part.ptype, part.isGmp)) {
+              nullptr : GetNthPartsFunc(part.ptype, part.isGmp, part.mapIncZero)) {
 
     bAddOne = (ctype == ConstraintType::PartStandard) && !part.includeZero;
     IsGmp   = part.isGmp;
