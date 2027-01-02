@@ -166,7 +166,8 @@ template <typename T> using funcPtr = int;
 template <typename T> using compPtr = int;
 enum class PartitionType { Fixture };
 struct PartDesign {
-    bool isComp = false, isGmp = false, mapIncZero = false;
+    bool isComb = true, isComp = false, isGmp = false;
+    bool includeZero = true, mapIncZero = false;
     int width = 2, mapTar = 20, maxZeros = 0;
     PartitionType ptype = PartitionType::Fixture;
 };
@@ -436,13 +437,15 @@ void Invoke(int fixture, int variant) {
         for (int i = 0; i < ROWS; ++i) Check(output[i] == i + 1, "special starting-state capture changed");
         return;
     }
-    case 8: Launcher8::StandardPartitions(matrix.data(), z, PartitionType::Fixture,
-        0, lowerMpz, 2, 2, ROWS, THREADS, 1, 1, 20, false, 2, 2, isGmp,
-        true, true, false, 0); break;
+    case 8: {
+        PartDesign part; part.isGmp = isGmp;
+        Launcher8::StandardPartitions(matrix.data(), z, part, 0, lowerMpz,
+            2, ROWS, THREADS, 1, 1, 2, 2); break;
+    }
     case 9: {
         PartDesign part; part.isGmp = isGmp;
         Launcher9::GeneralPartitions(matrix.data(), v, reps, z, part, 0,
-            lowerMpz, 2, ROWS, THREADS, 1, 1, 2, 2, true); break;
+            lowerMpz, 2, ROWS, THREADS, 1, 1, 2, 2); break;
     }
     case 10: Launcher10::ThreadSafeSample(matrix.data(), nullptr, v, sample, big,
         reps, 0, 2, ROWS, THREADS, true, true, isGmp, 2); break;

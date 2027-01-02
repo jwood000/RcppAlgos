@@ -134,16 +134,12 @@ SEXP ConstraintsReturn(
         int* matInt = INTEGER(res);
 
         if (ctype == ConstraintType::PartStandard) {
-            StandardPartitions(
-                matInt, z, part.ptype, lower, lowerMpz, nCols, width, nRows,
-                nThreads, lastCol, lastElem, part.mapTar, part.mapIncZero,
-                strtLen, cap, IsGmp, IsComb, part.includeZero, part.isComp,
-                part.maxZeros
-            );
+            StandardPartitions(matInt, z, part, lower, lowerMpz, nCols, nRows,
+                               nThreads, lastCol, lastElem, strtLen, cap);
         } else {
             GeneralPartitions(matInt, vInt, Reps, z, part, lower, lowerMpz,
                               nCols, nRows, nThreads, lastCol, lastElem,
-                              strtLen, cap, IsComb);
+                              strtLen, cap);
         }
 
         if (xtraCol) AddResultToParts(matInt, part.target, nRows, width);
@@ -157,7 +153,7 @@ SEXP ConstraintsReturn(
 
         GeneralPartitions(matDbl, vNum, Reps, z, part, lower, lowerMpz,
                           nCols, nRows, nThreads, lastCol, lastElem,
-                          strtLen, cap, IsComb);
+                          strtLen, cap);
 
         if (xtraCol) AddResultToParts(matDbl, part.target, nRows, width);
         return res;
