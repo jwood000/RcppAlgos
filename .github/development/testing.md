@@ -1450,6 +1450,41 @@ permutations with six values repeated twice, the median rose from
 [separate findings](DEFERRED_ISSUES.md#follow-ups-from-the-combores-position-checks)
 for differences in setup, summaries and floating-point arithmetic.
 
+## Filtered iterator summaries
+
+For special constraints such as products with negative factors,
+`currentIndex` counts matches delivered since construction or restart.
+On `941d91ce`, an oversized request for 100 rows among ten candidates
+advanced the parent index to 11. Subtracting the 94 unfilled rows gave
+-83 instead of six. With GMP candidate counts, the native index stayed
+at zero even as matches were returned.
+
+`CnstrntsSpecial` adds one for a successful single step or the number
+of returned rows for a batch or gather. Calls returning no matches
+leave the count unchanged. The exact counter is updated once per
+successful call. Its value determines the R type independently of the
+size of the candidate space. Restart also clears any pending exhaustion
+message from the previous traversal.
+
+Eight expectations in the new `testConstraintsClass.R` cases failed on
+`941d91ce`. All 38 passed with the patch. An independent enumeration
+of index tuples checked 4,896 summaries across 864 traversals, including
+empty and complete matches, repetition, multisets and both settings of
+`keepResults`. The isolated build passed 6,273 expectations across
+30 files with no warnings and one existing multiset composition skip.
+
+A separate temporary build initialized the match count just below
+`INT_MAX`, `2^53 - 1` and `2^64` without generating those rows. All 30
+checks passed for increments, batches and restart. Positions remained
+integers through `INT_MAX`, doubles through `2^53 - 1` and `bigz` above.
+
+Six alternating pairs of fresh R sessions timed a negative product
+filter on `comboIter(c(-1L, rep(1L, 49L)), 6L, ...)`. Each session used
+the median of three runs of 12,000 calls. Median microseconds per call
+went from 0.476 to 0.482 for single steps, 0.788 to 0.778 for batches
+of ten and 1.304 to 1.351 for a single step followed by a summary.
+The observed ranges overlapped in all three cases.
+
 ## Full permutation aggregates
 
 On `5adb2b6e`, `permuteGeneral(c(1e16, -1e16, 1), 3L, constraintFun = "sum")`

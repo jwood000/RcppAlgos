@@ -14,7 +14,12 @@
     \item{\code{currIter}}{Returns the current iteration}
     \item{\code{startOver}}{Resets the iterator}
     \item{\code{sourceVector}}{View the source vector}
-    \item{\code{summary}}{Returns a list of summary information about the iterator}
+    \item{\code{summary}}{Returns a list of summary information about the iterator.
+      When the number of matches is unknown, \code{totalResults} and
+      \code{totalRemaining} are \code{NA}. In this case, \code{currentIndex}
+      counts the matches returned so far. For example, if you request 100
+      rows from a new iterator and get six, \code{currentIndex} is six.
+      Calling \code{startOver()} resets it to zero.}
   }
 }
 \author{Joseph Wood}

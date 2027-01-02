@@ -16,14 +16,14 @@ CnstrntsSpecial::CnstrntsSpecial(
              RtarIntVals, RstartZ, RmainFun, RFunTest, RfunDbl, Rctype,
              RstrtLen, Rcap, RKeepRes, RnumUnknown, RcnstrtRows,
              RcnstrtRowsMpz) {
-    count = 0;
     keepGoing = true;
     prevIterAvailable = false;
 }
 
 void CnstrntsSpecial::startOver() {
-    count = 0;
+    matchCount = 0;
     keepGoing = true;
+    exhaustionPending = false;
     Combo::startOver();
 }
 
@@ -40,7 +40,7 @@ SEXP CnstrntsSpecial::nextIter() {
         return res;
     } else {
         if (Rf_nrows(res)) {
-            count = dblIndex;
+            ++matchCount;
             Rf_setAttrib(res, R_DimSymbol, R_NilValue);
             return res;
         } else {
@@ -74,7 +74,7 @@ SEXP CnstrntsSpecial::nextNumIters(SEXP RNum) {
             keepGoing = is_full;
             exhaustionPending = !is_full;
 
-            count = dblIndex - (num - returned_nrows);
+            matchCount += returned_nrows;
             return res;
         } else {
             keepGoing = false;
@@ -95,7 +95,7 @@ SEXP CnstrntsSpecial::nextGather() {
     if (Rf_isNull(res)) {
         return res;
     } else if (Rf_nrows(res)) {
-        count += Rf_nrows(res);
+        matchCount += Rf_nrows(res);
         exhaustionPending = true;
         return res;
     } else {
@@ -138,8 +138,12 @@ SEXP CnstrntsSpecial::summary() {
         desc += compVec.front() + " " + val1;
     }
 
+    // Even a GMP-sized candidate space can have just a few matches.
+    const bool useGmp = cmp(matchCount, Significand53) > 0;
     SET_VECTOR_ELT(res, 0, Rf_mkString(desc.c_str()));
-    SET_VECTOR_ELT(res, 1, Rf_ScalarInteger(count));
+    SET_VECTOR_ELT(res, 1, CppConvert::GetCount(
+        useGmp, matchCount, useGmp ? 0.0 : matchCount.get_d()
+    ));
     SET_VECTOR_ELT(res, 2, Rf_ScalarReal(R_NaReal));
     SET_VECTOR_ELT(res, 3, Rf_ScalarReal(R_NaReal));
     return res;

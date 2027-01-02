@@ -47,6 +47,55 @@ test_that("filtered batches resume after the last matching position", {
     }
 })
 
+test_that("filtered summaries count the matches returned across batches", {
+    check <- function(iter, total) {
+        it <- iter(c(-3L, -2L, 1L, 1L, 2L), 2L, constraintFun = "prod",
+                   comparisonFun = "<", limitConstraints = 0L)
+        expect_identical(it@summary()$currentIndex, 0L)
+        expect_identical(nrow(it@nextNIter(100L)), total)
+        info <- it@summary()
+        expect_identical(info$currentIndex, total)
+        expect_true(is.na(info$totalResults) && is.na(info$totalRemaining))
+
+        # Restart with a pending exhaustion message, then use only single
+        # steps. Exhausting the new traversal should print just once.
+        it@startOver()
+        expect_identical(it@summary()$currentIndex, 0L)
+        for (i in seq_len(total)) it@nextIter()
+        expect_identical(it@summary()$currentIndex, total)
+        expect_output(expect_null(it@nextIter()), "No more results")
+        expect_silent(expect_null(it@nextIter()))
+        expect_identical(it@summary()$currentIndex, total)
+
+        it@startOver()
+        it@nextIter()
+        it@nextNIter(2L)
+        expect_identical(it@summary()$currentIndex, 3L)
+        expect_identical(nrow(it@nextRemaining()), total - 3L)
+        expect_identical(it@summary()$currentIndex, total)
+    }
+
+    # Each match pairs one of two negative entries with one of three positives.
+    check(comboIter, 6L)
+    check(permuteIter, 12L)
+})
+
+test_that("filtered summaries preserve small positions with GMP candidate counts", {
+    # Both candidate counts exceed 2^53. The first rows all include -1.
+    v <- c(-1L, rep(1L, 59L))
+    for (iter in list(comboIter, permuteIter)) {
+        it <- iter(v, 28L, constraintFun = "prod", comparisonFun = "<",
+                   limitConstraints = 0L, keepResults = TRUE)
+        expect_identical(nrow(it@nextNIter(2L)), 2L)
+        expect_identical(it@summary()$currentIndex, 2L)
+        third <- it@nextIter()
+        expect_identical(it@currIter(), third)
+        expect_identical(it@summary()$currentIndex, 3L)
+        it@startOver()
+        expect_identical(it@summary()$currentIndex, 0L)
+    }
+})
+
 test_that("negative product iterators restart with sorted multiplicities", {
     # A negative value makes the product constraint traverse candidate rows.
     args <- list(c(2L, -1L), 2L, freqs = c(2L, 1L), constraintFun = "prod",

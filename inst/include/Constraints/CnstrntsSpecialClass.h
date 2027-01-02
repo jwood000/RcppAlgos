@@ -4,7 +4,9 @@
 
 class CnstrntsSpecial : public ComboRes {
 private:
-    int count;
+    // ComboRes can advance past the last result on an oversized request.
+    // Count only returned matches, which can span many int-sized batches.
+    mpz_class matchCount;
 
 public:
     CnstrntsSpecial(

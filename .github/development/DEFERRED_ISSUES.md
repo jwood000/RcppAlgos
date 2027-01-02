@@ -369,10 +369,11 @@ The GitHub issue search found no matching report.
 * **Filtered position summaries.** For `comboIter(c(-3L, -2L, 1L, 1L, 2L),
   2L, constraintFun = "prod", comparisonFun = "<", limitConstraints = 0L)`,
   `nextNIter(100L)` returns six matches but `summary()$currentIndex` is
-  -83. `src/CnstrntsSpecialClass.cpp` subtracts the original request
-  from a capped index. It also reads `dblIndex` for GMP counts. The same
+  -83. On `941d91ce`, `src/CnstrntsSpecialClass.cpp` subtracted the original
+  request from a capped index and read `dblIndex` for GMP counts. The same
   filter on `permuteIter(c(-1L, rep(1L, 27L), 2L), 16L, ...)` reports
-  zero after two matches.
+  zero after two matches. The [filtered summary patch](testing.md#filtered-iterator-summaries)
+  counts the rows actually returned across calls.
 * **Input order with repetition.** With the same product filter and
   `repetition = TRUE`, `comboIter` returns two matches for
   `c(-3L, -2L, 1L, 1L)` and four for `c(-3L, 1L, -2L, 1L)` at width two.
@@ -393,6 +394,27 @@ The GitHub issue search found no matching report.
   evaluates doubles as it writes each row. The checks cover individual
   rows, batch boundaries and thread counts for distinct and multiset
   permutations.
+
+## Restart can repeat the exhaustion message for general constraints
+
+With the special iterator summary patch, the general constraint iterator
+still prints "No more results." twice after this sequence.
+
+```r
+it <- comboIter(c(-3L, -2L, 1L, 1L, 2L), 2L, constraintFun = "sum",
+                comparisonFun = "<", limitConstraints = 0L)
+it@nextNIter(100L)
+it@startOver()
+for (i in 1:6) it@nextIter()
+it@nextIter()
+it@nextIter()
+```
+
+`CnstrntsToR::startOver` in `src/CnstrntsToRClass.cpp` resets the count
+and `keepGoing` but leaves `exhaustionPending` set from the first traversal.
+The first unsuccessful single step prints the message and the next call
+prints the pending message. The index correctly stays at six. Check the
+reset against the one-message behavior introduced in `f5cb5e22`.
 
 ## A zero can hide integer overflow in a product
 
