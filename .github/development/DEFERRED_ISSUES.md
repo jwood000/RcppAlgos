@@ -1,5 +1,14 @@
 # Deferred Investigations
 
+## Maintenance to revisit after the combinatorics updates
+
+* Review `tests/testthat/` for overlapping cases and unnecessary runtime
+  while retaining regression coverage.
+* Review `.github/development/` for outdated or overlapping notes and
+  supporting scripts.
+* Refresh `vignettes/HighPerformanceBenchmarks.Rmd` once the performance
+  changes have settled.
+
 ## Constrained multiset setup can use inconsistent frequencies
 
 Confirmed on `1547ce94` and `22bd25d9`. Both
@@ -420,8 +429,14 @@ describe different cases.
   freqs = c(2L, 1L, 1L, 1L), target = 3L)`. The first `it@nextIter()`
   errors because `ComboRes::VecReturn` in `src/ComboResClass.cpp` allocates
   a double vector but calls `INTEGER(res)` for `PartStandard`. The same
-  input with integer storage works. Check the shared single-row return
-  path separately from the matrix writers.
+  input with integer storage works. See the
+  [standard double checks](testing.md#standard-partitions-and-compositions-with-double-input).
+* **Width-one lookups with zero in the source.** On `b67d6cba`,
+  `it <- compositionsIter(0:6, 1L, target = 6L)` gives 6 from
+  `it@nextIter()` but 5 from `it@front()`, `it@back()` and `it[[1L]]`.
+  `compositionsSample` and `partitionsSample` also give 5 for rank 1.
+  Check how `nthLengthOne` in `src/NthPartsDispatch.cpp` translates
+  the mapped target to a source position when the source starts at zero.
 * **Factorial table size for constrained permutations.** By inspection,
   `PartsPermDistinct` and `PartsGenPermDistinct` in `src/PartitionsDistinct.cpp`
   prepare all `width!` permutations even with `upper = 1L`. At width 12,

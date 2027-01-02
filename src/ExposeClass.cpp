@@ -238,7 +238,7 @@ SEXP CombClassNew(SEXP RVals, SEXP RboolVec, SEXP freqInfo, SEXP Rparallel,
                                 (part.isPart && part.numUnknown);
 
         std::vector<int> startZ(m);
-        const int cap     = n - part.includeZero;
+        const int cap     = n - part.mapIncZero;
         const int strtLen = std::count_if(part.startZ.cbegin(),
                                           part.startZ.cend(),
                                           [](int i){return i > 0;});

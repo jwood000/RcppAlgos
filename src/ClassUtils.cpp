@@ -187,6 +187,7 @@ void zUpdateIndex(const std::vector<double> &vNum,
                         lastRow, nRows, m, n1, numAdd);
             return;
         } case REALSXP: {
+            const int numAdd = static_cast<int>(bAddOne);
             cpp11::sexp yNum = Rf_allocVector(REALSXP, m);
             double* matNum = REAL(mat);
             double* yNumPt = REAL(yNum);
@@ -204,7 +205,7 @@ void zUpdateIndex(const std::vector<double> &vNum,
                     ++ind;
                 }
 
-                z[j] = ind;
+                z[j] = ind + numAdd;
             }
 
             return;

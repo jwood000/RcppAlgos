@@ -140,7 +140,7 @@ SEXP CombinatoricsCnstrt(SEXP Rv, SEXP Rm, SEXP RisRep, SEXP RFreqs,
     }
 
     std::vector<int> startZ(m);
-    const int cap     = n - part.includeZero;
+    const int cap     = n - part.mapIncZero;
     const int strtLen = std::count_if(part.startZ.cbegin(),
                                       part.startZ.cend(),
                                       [](int i){return i > 0;});

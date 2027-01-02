@@ -212,7 +212,7 @@ SEXP RankPartitionMain(SEXP RIdx, SEXP Rv, SEXP RisRep,
 
     const int numResults  = Rf_length(RIdx) / m;
 
-    const int cap     = n - static_cast<int>(part.includeZero);
+    const int cap     = n - static_cast<int>(part.mapIncZero);
     const int strtLen = std::count_if(part.startZ.cbegin(),
                                       part.startZ.cend(),
                                       [](int i){return i > 0;});

@@ -231,6 +231,28 @@ test_that(paste("partitionsGeneral and partitionsIter produces empty",
     expect_null(noMore)
 })
 
+test_that("standard double rows keep their values across batches and jumps", {
+    v <- as.double(1:6)
+    rows <- rbind(c(1, 5), c(2, 4), c(4, 2), c(5, 1))
+    expect_identical(compositionsGeneral(v, 2L, target = 6L), rows)
+    expect_identical(partitionsGeneral(v, 2L, target = 6L), rows[1:2, ])
+
+    it <- compositionsIter(v, 2L, target = 6L)
+    expect_identical(it@nextIter(), rows[1L, ])
+    expect_identical(it@nextNIter(2L), rows[2:3, ])
+    expect_identical(it@currIter(), rows[3L, ])
+    expect_identical(it@nextIter(), rows[4L, ])
+    expect_identical(it[[2L]], rows[2L, ])
+    expect_identical(it@nextRemaining(), rows[3:4, ])
+    expect_identical(it@front(), rows[1L, ])
+    expect_identical(it@back(), rows[4L, ])
+
+    it <- comboIter(v, 2L, constraintFun = "sum", comparisonFun = "==",
+                    limitConstraints = 6L, keepResults = TRUE)
+    expect_identical(it@nextIter(), c(1, 5, 6))
+    expect_identical(it@nextRemaining(), matrix(c(2, 4, 6), 1L))
+})
+
 test_that("multiset partition batches keep the requested sum column", {
     ## Both sources map to the same two partitions. The second target is
     ## 4 billion, so the result column must use the original sum.

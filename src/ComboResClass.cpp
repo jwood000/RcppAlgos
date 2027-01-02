@@ -1,4 +1,5 @@
 #include "ClassUtils/ComboResClass.h"
+#include <algorithm>
 
 SEXP ComboRes::ApplyFun(SEXP mat) {
 
@@ -46,13 +47,16 @@ SEXP ComboRes::VecReturn() {
     cpp11::sexp res = Rf_allocVector(RTYPE, nCols);
 
     if (ctype == ConstraintType::PartStandard) {
-        int* ptrOut = INTEGER(res);
-
-        for (int j = 0; j < width; ++j) {
-          ptrOut[j] = z[j];
+        // Standard rows already contain the parts, even for double input.
+        if (RTYPE == INTSXP) {
+            int* ptrOut = INTEGER(res);
+            std::copy_n(z.cbegin(), width, ptrOut);
+            if (KeepRes) ptrOut[width] = part.target;
+        } else {
+            double* ptrOut = REAL(res);
+            std::copy_n(z.cbegin(), width, ptrOut);
+            if (KeepRes) ptrOut[width] = part.target;
         }
-
-        if (KeepRes) ptrOut[width] = part.target;
     } else if (RTYPE == INTSXP) {
         int* ptrOut = INTEGER(res);
         std::vector<int> vPass(width);

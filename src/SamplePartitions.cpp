@@ -210,7 +210,7 @@ SEXP SamplePartitions(
     SetThreads(Parallel, maxThreads, sampSize,
                myType, nThreads, RNumThreads, limit);
 
-    const int cap     = n - static_cast<int>(part.includeZero);
+    const int cap     = n - static_cast<int>(part.mapIncZero);
     const int strtLen = std::count_if(part.startZ.cbegin(),
                                       part.startZ.cend(),
                                       [](int i){return i > 0;});

@@ -1593,6 +1593,42 @@ order. Entries are median paired changes in elapsed time relative to
 Two-thread mapped distinct partitions were slower in 11 of 12 pairs.
 The median session times were 0.692 ms before and 0.716 ms after.
 
+## Standard partitions and compositions with double input
+
+On `b67d6cba`, `nextIter()` used `INTEGER()` on a double vector. For
+`as.double(1:6)`, width 2 and target 6, the batch writer used (1, 5) as
+indices and returned (2, 6). Standard `z` holds actual parts. Copy them
+into the requested R type and add one to zero-based positions after
+unranking or restoring a batch only when the standard source starts at 1.
+Zero-based standard sources can use the existing double writers for the
+types listed in `CanMapStandardParts`. Other standard doubles use the
+integer writer followed by `Rf_coerceVector`.
+
+The cap for ranking and unranking depends on `mapIncZero`. For distinct
+weak compositions of 4 into two parts, shifting `0:4` to `1:5` raises the
+target to 6. A cap of 4 drops (1, 5) and (5, 1), leaving only two of four
+rows. An isolated R process crashed during `back()` in the restricted
+count used by `nthCompsDistinct`. The regression checks all four ranks
+through sampling and ranking, a slice, and the final iterator position.
+
+The clean build passed 6,402 expectations across 30 files with one
+existing multiset composition skip and no warnings. Independent R
+enumeration matched 1,611 rows across 130 cases, including their ranks.
+Separate checks covered six two-thread ranges and GMP lookups at both
+ends of 19! compositions.
+
+For 150,001 rows, converting every standard double matrix added 90–91%
+to serial times on two zero-based inputs. Retaining direct writes for
+distinct `0:45` at width 10 and repeated `0:30` at width 8 kept median
+times within 2% of `b67d6cba` with one and two threads. For positive
+sources the old rows were incorrect. Relative to integer output, double
+output cost 0.92–0.98 ms for distinct `1:45` at width 9 and 0.79–0.80 ms
+for repeated `1:30` at width 8. Each target was the source maximum.
+The final comparisons used 11 pairs of fresh R sessions with alternating
+build order and 21 timed calls per case per session in shuffled order.
+`Rprofmem` confirmed the temporary integer matrix costs four bytes per
+cell plus its header. Direct writes avoid that allocation.
+
 ## Padded distinct compositions
 
 In `src/CompositionsDistinct.cpp`, a block with `nz` padding zeros and

@@ -98,7 +98,7 @@ test_that("distinct compositions permute the parts after the padding", {
     freqs <- c(2L, 1L, 1L, 1L)
     expected <- rbind(c(0L, 0L, 1L, 2L), c(0L, 0L, 2L, 1L))
 
-    for (scale in list(1L, 2)) {
+    for (scale in list(1L, 1, 2)) {
         v <- scale * (0:3)
         target <- scale * 3L
         expect_identical(
@@ -118,6 +118,25 @@ test_that("distinct compositions permute the parts after the padding", {
     weak <- compositionsGeneral(0:3, 4L, freqs = freqs, target = 3L, weak = TRUE)
     expect_identical(nrow(weak), 12L)
     expect_identical(weak[8L, ], c(1L, 0L, 2L, 0L))
+})
+
+test_that("weak distinct lookups can use the largest part after mapping", {
+    # Shifting 0:4 to positive parts raises the target to 6 and the cap to 5.
+    for (v in list(0:4, as.double(0:4))) {
+        rows <- cbind(v[-3L], rev(v[-3L]))
+        expect_identical(
+            compositionsGeneral(v, 2L, target = 4L, weak = TRUE, lower = 3L),
+            rows[3:4, ]
+        )
+        expect_identical(
+            compositionsSample(v, 2L, target = 4L, weak = TRUE, sampleVec = 1:4),
+            rows
+        )
+        expect_identical(compositionsRank(rows, v = v, target = 4L, weak = TRUE),
+                         1:4)
+        it <- compositionsIter(v, 2L, target = 4L, weak = TRUE)
+        expect_identical(it@back(), rows[4L, ])
+    }
 })
 
 test_that("distinct composition slices change padding at block boundaries", {

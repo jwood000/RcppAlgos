@@ -6,6 +6,21 @@
 #include "Partitions/ThreadSafeParts.h"
 #include "CombinatoricsResGlue.h"
 
+namespace {
+    // Standard rows contain the parts themselves. For a source starting
+    // at zero they are also valid indices, so the general writers can
+    // fill double matrices directly for the types they support.
+    bool CanMapStandardParts(const PartDesign &part) {
+        return part.includeZero && (
+            IsCompDistinct(part.ptype) ||
+            part.ptype == PartitionType::CompRepZero ||
+            part.ptype == PartitionType::DistinctMZ ||
+            part.ptype == PartitionType::PrmDstPartMZ ||
+            part.ptype == PartitionType::LengthOne
+        );
+    }
+}
+
 template <typename T>
 void ConstraintsVector(
     const std::vector<int> &freqs, std::vector<T> &cnstrntVec,
@@ -56,6 +71,8 @@ SEXP ConstraintsReturn(
     const int width    = (part.isPart) ? part.width : m;
     const int lastCol  = width - 1;
     const int nCols    = (xtraCol) ? width + 1 : width;
+    const bool convertStandard = myType == VecType::Numeric &&
+        ctype == ConstraintType::PartStandard && !CanMapStandardParts(part);
 
     if (part.isPart && !part.solnExist) {
         if (myType == VecType::Integer) {
@@ -112,7 +129,7 @@ SEXP ConstraintsReturn(
                        part.target, numResult, width,
                        upperBound, xtraCol, part.isPart);
         return res;
-    } else if (myType == VecType::Integer) {
+    } else if (myType == VecType::Integer || convertStandard) {
         cpp11::sexp res = Rf_allocMatrix(INTSXP, nRows, nCols);
         int* matInt = INTEGER(res);
 
@@ -129,6 +146,9 @@ SEXP ConstraintsReturn(
         }
 
         if (xtraCol) AddResultToParts(matInt, part.target, nRows, width);
+        if (convertStandard) {
+            return cpp11::safe[Rf_coerceVector](res, REALSXP);
+        }
         return res;
     } else {
         cpp11::sexp res = Rf_allocMatrix(REALSXP, nRows, nCols);

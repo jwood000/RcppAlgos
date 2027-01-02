@@ -57,9 +57,10 @@ void Partitions::MoveZToIndex() {
         part.mapTar, width, cap, strtLen, dblTemp, mpzTemp, myReps
     );
 
-    if (ctype == ConstraintType::PartStandard) {
+    // nthParts returns zero-based indices. Standard parts start at 0 or 1.
+    if (bAddOne) {
         for (auto &z_i: z) {
-            z_i = vInt[z_i];
+            ++z_i;
         }
     }
 
