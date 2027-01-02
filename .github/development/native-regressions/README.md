@@ -1,7 +1,8 @@
 # Optional native regression checks
 
 Run these checks from the repository root when changing GMP conversion,
-multiset counting/ranking/unranking, or native primality:
+multiset counting/ranking/unranking, partition or composition writers,
+or native primality.
 
 ```sh
 Rscript --vanilla .github/development/native-regressions/run.R
@@ -30,6 +31,7 @@ case counts are retained:
 | Fixture | Retained coverage |
 | --- | --- |
 | `gmp-convert.cpp` | Scalar/vector raw `bigz` conversion of zero, negative values, and signed values beyond `2^53`, with `negPoss = true` |
+| `partition-writers.cpp` | Output and final indices of 14 serial and worker writers for empty, one-row and two-row ranges, including zero padding |
 | `primality.cpp` | Native `IsPrime` at `INT_MAX`, a large prime square, and exceptions beyond its supported range |
 | `multiset-gmp-buffers.cpp` | 5,000 seeded cases through four counters, independent multiplicity enumeration, poisoned/reused buffer contents and storage, and `ResetP2D` shape preservation |
 | `multiset-gmp-internals.cpp` | 58,032 changing-multiplicity counting checks plus stored-multiplicity checks; 45,659 forced-GMP ranking/unranking cases compared with native-double implementations |

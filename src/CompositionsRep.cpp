@@ -5,16 +5,19 @@ template <int one_or_zero, typename T>
 int CompsGenRepCapped(T* mat, const std::vector<T> &v, std::vector<int> &z,
                       std::size_t width, std::size_t nRows) {
 
+    if (!nRows) return 1;
+
     const int cap = v.size() - 1;
 
     // z already holds the first row. The capped step requires a successor,
     // and at width two stepping past the final row would access z[-1].
-    for (std::size_t count = 0; count < nRows; ++count) {
-        if (count > 0) NextCompositionRep<one_or_zero>(z, width - 1, cap);
-
+    for (std::size_t count = 0;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat[count + nRows * k] = v[z[k]];
         }
+
+        if (++count == nRows) break;
+        NextCompositionRep<one_or_zero>(z, width - 1, cap);
     }
 
     return 1;
@@ -24,12 +27,15 @@ template <int one_or_zero, typename T>
 int CompsGenRep(T* mat, const std::vector<T> &v, std::vector<int> &z,
                 std::size_t width, std::size_t nRows) {
 
-    for (std::size_t count = 0, lastCol = width - 1; count < nRows; ++count,
-         NextCompositionRep<one_or_zero>(z, lastCol)) {
+    if (!nRows) return 1;
 
+    for (std::size_t count = 0;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat[count + nRows * k] = v[z[k]];
         }
+
+        if (++count == nRows) break;
+        NextCompositionRep<one_or_zero>(z, width - 1);
     }
 
     return 1;
@@ -40,15 +46,18 @@ int CompsGenRepCapped(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
                       std::vector<int> &z, std::size_t strt,
                       std::size_t width, std::size_t nRows) {
 
+    if (strt >= nRows) return 1;
+
     const int cap = v.size() - 1;
 
     // Each worker starts on its first row, just like the serial writer.
-    for (std::size_t count = strt; count < nRows; ++count) {
-        if (count > strt) NextCompositionRep<one_or_zero>(z, width - 1, cap);
-
+    for (std::size_t count = strt;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat(count, k) = v[z[k]];
         }
+
+        if (++count == nRows) break;
+        NextCompositionRep<one_or_zero>(z, width - 1, cap);
     }
 
     return 1;
@@ -59,12 +68,15 @@ int CompsGenRep(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
                 std::vector<int> &z, std::size_t strt,
                 std::size_t width, std::size_t nRows) {
 
-    for (std::size_t count = strt, lastCol = width - 1; count < nRows; ++count,
-         NextCompositionRep<one_or_zero>(z, lastCol)) {
+    if (strt >= nRows) return 1;
 
+    for (std::size_t count = strt;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat(count, k) = v[z[k]];
         }
+
+        if (++count == nRows) break;
+        NextCompositionRep<one_or_zero>(z, width - 1);
     }
 
     return 1;
@@ -74,12 +86,15 @@ template <int one_or_zero>
 int CompsRep(int* mat, std::vector<int> &z,
              std::size_t width, std::size_t nRows) {
 
-    for (std::size_t count = 0, lastCol = width - 1; count < nRows; ++count,
-         NextCompositionRep<one_or_zero>(z, lastCol)) {
+    if (!nRows) return 1;
 
+    for (std::size_t count = 0;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat[count + nRows * k] = z[k];
         }
+
+        if (++count == nRows) break;
+        NextCompositionRep<one_or_zero>(z, width - 1);
     }
 
     return 1;
@@ -89,12 +104,15 @@ template <int one_or_zero>
 int CompsRep(RcppParallel::RMatrix<int> &mat, std::vector<int> &z,
              std::size_t strt, std::size_t width, std::size_t nRows) {
 
-    for (std::size_t count = strt, lastCol = width - 1; count < nRows; ++count,
-         NextCompositionRep<one_or_zero>(z, lastCol)) {
+    if (strt >= nRows) return 1;
 
+    for (std::size_t count = strt;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat(count, k) = z[k];
         }
+
+        if (++count == nRows) break;
+        NextCompositionRep<one_or_zero>(z, width - 1);
     }
 
     return 1;

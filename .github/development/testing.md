@@ -1551,6 +1551,48 @@ Additional checks on the same sources passed.
   had the same 19 existing `checkRd` lost-braces diagnostics as the
   baseline after accounting for shifted line numbers.
 
+## Final row of partition and composition batches
+
+The 14 serial and worker matrix writers in `PartitionsRep.cpp`,
+`PartitionsDistinct.cpp` and `CompositionsRep.cpp` start with `z` on the
+first requested row. Each worker owns `[strt, nRows)`, where `nRows` is
+the exclusive end of its range. Empty ranges return before setup. Each
+nonempty range of N rows needs N - 1 advances. After writing a row,
+`if (++count == nRows) break;` leaves `z` on the last row written.
+The iterator still reconstructs its position because parallel writers
+have independent copies of `z`.
+
+The [native regression](native-regressions/partition-writers.cpp) checks
+both the output and the final indices, including empty ranges, single
+rows, padded compositions and workers starting at a nonzero offset.
+On `22dc5ea7` the first single-row check failed because `PartsRep`
+advanced after writing. The patched build passed all eight native
+checks and 6,360 R expectations across 30 files. There was one existing
+multiset composition skip and no test warnings. Independent enumeration
+passed 576 filtered cases and 1,116 partition and composition cases.
+A separate native check verified 2,856 capped pair ranges in both writers.
+
+For each case below, the first 150,001 rows at width six were identical
+on both builds with one and two threads. An initial `microbenchmark`
+run warned about reduced timer precision. The table uses a separate
+`Sys.time()` run with 12 pairs of fresh R sessions, alternating the build
+order. Each session timed 31 calls per case and thread count in shuffled
+order. Entries are median paired changes in elapsed time relative to
+`22dc5ea7`. Positive values indicate slower generation.
+
+| Case | Source | Target | One thread | Two threads |
+| --- | --- | ---: | ---: | ---: |
+| Distinct partitions | `1:180` | 180 | -0.5% | -1.6% |
+| Mapped distinct partitions | `1:50` | 150 | -0.8% | +2.3% |
+| Repeated partitions | `1:120` | 120 | +0.2% | +1.6% |
+| Mapped repeated partitions | `1:45` | 130 | -1.4% | +1.2% |
+| Repeated compositions | `1:36` | 36 | -1.7% | +0.3% |
+| Mapped repeated compositions | `1:50` | 36 | +0.2% | -1.8% |
+| Capped repeated compositions | `1:20` | 36 | +0.7% | -0.6% |
+
+Two-thread mapped distinct partitions were slower in 11 of 12 pairs.
+The median session times were 0.692 ms before and 0.716 ms after.
+
 ## Full permutation aggregates
 
 On `5adb2b6e`, `permuteGeneral(c(1e16, -1e16, 1), 3L, constraintFun = "sum")`
@@ -2058,7 +2100,8 @@ The direct C++ regressions live in
 [native-regressions/](native-regressions/README.md), excluded from package
 archives by `.Rbuildignore`. They preserve the raw GMP conversion, poisoned
 buffer/storage reuse, forced-GMP counting/ranking, and native primality guard
-checks. Run them explicitly when changing these internals and before release:
+checks. They also check final indices in partition and composition writers.
+Run them explicitly when changing these internals and before release.
 
 ```sh
 Rscript --vanilla .github/development/native-regressions/run.R

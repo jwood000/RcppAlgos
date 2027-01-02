@@ -427,14 +427,15 @@ describe different cases.
   `nextRemaining()` returned 1, 2, 3. The same happened with `permuteIter`.
   `ConstraintsClass::GetSolutions` in `src/ConstraintsClass.cpp` initializes
   the width-one cursor to zero for every batch.
-* **Unnecessary final advances.** The eight known-count partition writers
+* **Unnecessary final advances.** On `22dc5ea7` the eight known-count partition writers
   in `src/PartitionsRep.cpp` and `src/PartitionsDistinct.cpp` and four
-  uncapped writers in `src/CompositionsRep.cpp` advance after the last row.
+  uncapped writers in `src/CompositionsRep.cpp` advanced after the last row.
   Direct calls showed `PartsGenRep` changing indices (2, 2) to (3, 1)
   for `v = 1:3` and `CompsGenRep<1>` changing (0, 0, 1, 1) to
   (1, 1, 1, -1) for `v = 0:3`. The current callers discard or rebuild
   this state. No subsequent invalid access was observed in these cases.
-  For a range of N positive rows the writer needs only N - 1 advances.
+  The [writer patch](testing.md#final-row-of-partition-and-composition-batches)
+  checks the end of each range before taking another step.
 
 ## Restart can repeat the exhaustion message for general constraints
 

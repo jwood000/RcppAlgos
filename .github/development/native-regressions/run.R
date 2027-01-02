@@ -27,16 +27,19 @@ main <- function() {
         "BigComboCount.cpp", "BigPartsCountDistinct.cpp",
         "BigPartsCountMultiset.cpp", "BigPartsCountRep.cpp",
         "BigPartsCountSection.cpp", "BigPermuteCount.cpp", "ComboCount.cpp",
-        "ConvertUtils.cpp", "GmpConvert.cpp", "MultisetCountEngine.cpp",
+        "CompositionsRep.cpp", "CompositionsUtils.cpp", "ConvertUtils.cpp",
+        "GmpConvert.cpp", "MultisetCountEngine.cpp",
+        "NextComposition.cpp", "NextPartition.cpp",
         "NthCombination.cpp", "NthComposition.cpp", "NthPartition.cpp",
         "NthPartsDispatch.cpp", "NthPermutation.cpp", "PartitionsCount.cpp",
         "PartitionsCountDistinct.cpp", "PartitionsCountMultiset.cpp",
         "PartitionsCountRep.cpp", "PartitionsCountSection.cpp",
-        "PartitionsUtils.cpp", "PermuteCount.cpp", "PollardRhoUtils.cpp",
+        "PartitionsDistinct.cpp", "PartitionsRep.cpp", "PartitionsUtils.cpp",
+        "PermuteCount.cpp", "PollardRhoUtils.cpp", "PopulateUtils.cpp",
         "RankComposition.cpp", "RankPartition.cpp", "RankPartsDispatch.cpp",
         "SetUpUtils.cpp", "StdConvert.cpp"
     )
-    fixture_names <- c("gmp-convert.cpp", "primality.cpp",
+    fixture_names <- c("gmp-convert.cpp", "primality.cpp", "partition-writers.cpp",
                        "multiset-gmp-buffers.cpp", "multiset-gmp-internals.cpp")
     stopifnot(all(file.copy(file.path(repository, "src", source_names),
                            file.path(snapshot, "src"))),
@@ -75,7 +78,8 @@ main <- function() {
         cxx_std = "CXX14", dir = build
     )
 
-    checks <- c("check_signed_gmp_conversions", "check_multiset_buffer_reuse",
+    checks <- c("check_partition_writers",
+                "check_signed_gmp_conversions", "check_multiset_buffer_reuse",
                 "check_reset_p2d", "check_multiset_changing_reps",
                 "check_multiset_gmp_rank_unrank", "check_primality_upper_bound",
                 "check_primality_out_of_range")

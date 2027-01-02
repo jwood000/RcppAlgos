@@ -11,6 +11,8 @@ int PartsGenDistinct(T* mat, const std::vector<T> &v,
                      std::vector<int> &z, std::size_t width,
                      int lastElem, int lastCol, std::size_t nRows) {
 
+    if (!nRows) return 1;
+
     int edge = 0;
     int pivot = 0;
     int boundary = 0;
@@ -19,13 +21,14 @@ int PartsGenDistinct(T* mat, const std::vector<T> &v,
     PrepareDistinctPart(z, boundary, pivot, edge,
                         tarDiff, lastElem, lastCol);
 
-    for (std::size_t count = 0; count < nRows; ++count,
-         NextDistinctGenPart(z, boundary, edge, pivot,
-                             tarDiff, lastCol, lastElem)) {
-
+    for (std::size_t count = 0;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat[count + nRows * k] = v[z[k]];
         }
+
+        if (++count == nRows) break;
+        NextDistinctGenPart(z, boundary, edge, pivot,
+                            tarDiff, lastCol, lastElem);
     }
 
     return 1;
@@ -37,6 +40,8 @@ int PartsGenDistinct(RcppParallel::RMatrix<T> &mat,
                      int strt, std::size_t width, int lastElem,
                      int lastCol, std::size_t nRows) {
 
+    if (static_cast<std::size_t>(strt) >= nRows) return 1;
+
     int edge = 0;
     int pivot = 0;
     int boundary = 0;
@@ -45,13 +50,14 @@ int PartsGenDistinct(RcppParallel::RMatrix<T> &mat,
     PrepareDistinctPart(z, boundary, pivot, edge,
                         tarDiff, lastElem, lastCol);
 
-    for (std::size_t count = strt; count < nRows; ++count,
-         NextDistinctGenPart(z, boundary, edge, pivot,
-                             tarDiff, lastCol, lastElem)) {
-
+    for (std::size_t count = strt;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat(count, k) = v[z[k]];
         }
+
+        if (++count == nRows) break;
+        NextDistinctGenPart(z, boundary, edge, pivot,
+                            tarDiff, lastCol, lastElem);
     }
 
     return 1;
@@ -160,6 +166,8 @@ int PartsGenPermZeroDistinct(T* mat, const std::vector<T> &v,
 int PartsDistinct(int* mat, std::vector<int> &z, std::size_t width,
                   int lastElem, int lastCol, std::size_t nRows) {
 
+    if (!nRows) return 1;
+
     int edge = 0;
     int pivot = 0;
     int boundary = 0;
@@ -168,12 +176,13 @@ int PartsDistinct(int* mat, std::vector<int> &z, std::size_t width,
     PrepareDistinctPart(z, boundary, pivot, edge,
                         tarDiff, lastElem, lastCol);
 
-    for (std::size_t count = 0; count < nRows; ++count,
-         NextDistinctPart(z, boundary, edge, tarDiff, lastCol)) {
-
+    for (std::size_t count = 0;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat[count + nRows * k] = z[k];
         }
+
+        if (++count == nRows) break;
+        NextDistinctPart(z, boundary, edge, tarDiff, lastCol);
     }
 
     return 1;
@@ -183,6 +192,8 @@ int PartsDistinct(RcppParallel::RMatrix<int> &mat, std::vector<int> &z,
                   int strt, std::size_t width, int lastElem,
                   int lastCol, std::size_t nRows) {
 
+    if (static_cast<std::size_t>(strt) >= nRows) return 1;
+
     int edge = 0;
     int pivot = 0;
     int boundary = 0;
@@ -191,12 +202,13 @@ int PartsDistinct(RcppParallel::RMatrix<int> &mat, std::vector<int> &z,
     PrepareDistinctPart(z, boundary, pivot, edge,
                         tarDiff, lastElem, lastCol);
 
-    for (std::size_t count = strt; count < nRows; ++count,
-         NextDistinctPart(z, boundary, edge, tarDiff, lastCol)) {
-
+    for (std::size_t count = strt;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat(count, k) = z[k];
         }
+
+        if (++count == nRows) break;
+        NextDistinctPart(z, boundary, edge, tarDiff, lastCol);
     }
 
     return 1;

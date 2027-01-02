@@ -8,18 +8,21 @@ int PartsGenRep(T* mat, const std::vector<T> &v, std::vector<int> &z,
                 std::size_t width, int lastElem,
                 int lastCol, std::size_t nRows) {
 
+    if (!nRows) return 1;
+
     int edge = 0;
     int pivot = 0;
     int boundary = 0;
 
     PrepareRepPart(z, boundary, pivot, edge, lastElem, lastCol);
 
-    for (std::size_t count = 0; count < nRows; ++count,
-         NextRepGenPart(z, boundary, edge, pivot, lastCol, lastElem)) {
-
+    for (std::size_t count = 0;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat[count + nRows * k] = v[z[k]];
         }
+
+        if (++count == nRows) break;
+        NextRepGenPart(z, boundary, edge, pivot, lastCol, lastElem);
     }
 
     return 1;
@@ -30,18 +33,21 @@ int PartsGenRep(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
                 std::vector<int> &z, int strt, std::size_t width,
                 int lastElem, int lastCol, std::size_t nRows) {
 
+    if (static_cast<std::size_t>(strt) >= nRows) return 1;
+
     int edge = 0;
     int pivot = 0;
     int boundary = 0;
 
     PrepareRepPart(z, boundary, pivot, edge, lastElem, lastCol);
 
-    for (std::size_t count = strt; count < nRows; ++count,
-         NextRepGenPart(z, boundary, edge, pivot, lastCol, lastElem)) {
-
+    for (std::size_t count = strt;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat(count, k) = v[z[k]];
         }
+
+        if (++count == nRows) break;
+        NextRepGenPart(z, boundary, edge, pivot, lastCol, lastElem);
     }
 
     return 1;
@@ -129,18 +135,21 @@ int PartsGenRep(std::vector<T> &partsVec, const std::vector<T> &v,
 int PartsRep(int* mat, std::vector<int> &z, std::size_t width,
              int lastElem, int lastCol, std::size_t nRows) {
 
+    if (!nRows) return 1;
+
     int edge = 0;
     int pivot = 0;
     int boundary = 0;
 
     PrepareRepPart(z, boundary, pivot, edge, lastElem, lastCol);
 
-    for (std::size_t count = 0; count < nRows; ++count,
-         NextRepPart(z, boundary, edge, lastCol)) {
-
+    for (std::size_t count = 0;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat[count + nRows * k] = z[k];
         }
+
+        if (++count == nRows) break;
+        NextRepPart(z, boundary, edge, lastCol);
     }
 
     return 1;
@@ -150,18 +159,21 @@ int PartsRep(RcppParallel::RMatrix<int> &mat, std::vector<int> &z,
              int strt, std::size_t width, int lastElem,
              int lastCol, std::size_t nRows) {
 
+    if (static_cast<std::size_t>(strt) >= nRows) return 1;
+
     int edge = 0;
     int pivot = 0;
     int boundary = 0;
 
     PrepareRepPart(z, boundary, pivot, edge, lastElem, lastCol);
 
-    for (std::size_t count = strt; count < nRows; ++count,
-         NextRepPart(z, boundary, edge, lastCol)) {
-
+    for (std::size_t count = strt;;) {
         for (std::size_t k = 0; k < width; ++k) {
             mat(count, k) = z[k];
         }
+
+        if (++count == nRows) break;
+        NextRepPart(z, boundary, edge, lastCol);
     }
 
     return 1;
