@@ -8,84 +8,47 @@
 
 constexpr int max_int = std::numeric_limits<int>::max();
 
-// If complement has fewer than 2 elements, there is no distinct "outside"
-// element-pair available to swap into z. Since NextCompositionDistinct only
-// advances by swapping the last two positions of z with values drawn from
-// complement, complement.size() < 2 implies there is no valid swap step.
-// In that case, the remaining results in this block are exactly the
-// permutations of the current z, so we enumerate via next_permutation.
-//
-// NOTE: This branch enumerates permutations starting from the current ordering
-// using std::next_permutation. We intentionally DO NOT sort `z` here.
-// In parallel mode, each thread is seeded with the first permutation of its
-// assigned lexicographic rank interval (via unrank), so starting
-// "in the middle" is required to avoid overlap/duplication.
-
+// With fewer than two unused values, the sum fixes the set of parts.
+// Start from the supplied permutation, which may be midway through a block.
+// For padded rows, z retains one leading zero and the caller fills all nz
+// padding columns. For weak compositions zero is a part and nz is zero.
 void PermutationsOnlyBranch(
     int* mat, std::vector<int> &z, std::size_t strt,
-    std::size_t width, std::size_t rowLimit, std::size_t nRows
+    std::size_t rowLimit, std::size_t nRows, std::size_t nz = 0
 ) {
 
+    const auto first = z.begin() + (nz ? 1 : 0);
+    const std::size_t width = z.end() - first;
+    mat += nz * nRows;
     std::size_t count = strt;
 
     do {
         for (std::size_t k = 0; k < width; ++k) {
-            mat[count + nRows * k] = z[k];
+            mat[count + nRows * k] = first[k];
         }
 
         ++count;
-    } while (std::next_permutation(z.begin(), z.end()) && count < rowLimit);
+    } while (count < rowLimit && std::next_permutation(first, z.end()));
 }
 
 template <typename T>
 void PermutationsOnlyBranch(
     T* mat, const std::vector<T> &v, std::vector<int> &z, std::size_t strt,
-    std::size_t width, std::size_t rowLimit, std::size_t nRows
+    std::size_t rowLimit, std::size_t nRows, std::size_t nz = 0
 ) {
 
+    const auto first = z.begin() + (nz ? 1 : 0);
+    const std::size_t width = z.end() - first;
+    mat += nz * nRows;
     std::size_t count = strt;
 
     do {
         for (std::size_t k = 0; k < width; ++k) {
-            mat[count + nRows * k] = v[z[k]];
+            mat[count + nRows * k] = v[first[k]];
         }
 
         ++count;
-    } while (std::next_permutation(z.begin(), z.end()) && count < rowLimit);
-}
-
-void PermutationsOnlyBranch(
-    RcppParallel::RMatrix<int> &mat, std::vector<int> &z,
-    std::size_t strt, std::size_t width, std::size_t rowLimit
-) {
-
-    std::size_t count = strt;
-
-    do {
-        for (std::size_t k = 0; k < width; ++k) {
-            mat(count, k) = z[k];
-        }
-
-        ++count;
-    } while (std::next_permutation(z.begin(), z.end()) && count < rowLimit);
-}
-
-template <typename T>
-void PermutationsOnlyBranch(
-    RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
-    std::vector<int> &z, std::size_t strt, std::size_t width,
-    std::size_t rowLimit
-) {
-
-    std::size_t count = strt;
-
-    do {
-        for (std::size_t k = 0; k < width; ++k) {
-            mat(count, k) = v[z[k]];
-        }
-
-        ++count;
-    } while (std::next_permutation(z.begin(), z.end()) && count < rowLimit);
+    } while (count < rowLimit && std::next_permutation(first, z.end()));
 }
 
 void CompsDistStdWorker(
@@ -95,7 +58,7 @@ void CompsDistStdWorker(
 ) {
 
     if (complement.size() < 2) {
-        PermutationsOnlyBranch(mat, z, strt, width, nRows, nRows);
+        PermutationsOnlyBranch(mat, z, strt, nRows, nRows);
         return;
     }
 
@@ -127,7 +90,7 @@ void CompsDistStdWorker(
 ) {
 
     if (complement.size() < 2) {
-        PermutationsOnlyBranch(mat, v, z, strt, width, nRows, nRows);
+        PermutationsOnlyBranch(mat, v, z, strt, nRows, nRows);
         return;
     }
 
@@ -158,7 +121,7 @@ void CompsDistStdWorker(
 ) {
 
     if (complement.size() < 2) {
-        PermutationsOnlyBranch(mat, z, strt, width, nRows);
+        PermutationsOnlyBranch(mat.begin(), z, strt, nRows, mat.nrow());
         return;
     }
 
@@ -191,7 +154,7 @@ void CompsDistStdWorker(
 ) {
 
     if (complement.size() < 2) {
-        PermutationsOnlyBranch(mat, v, z, strt, width, nRows);
+        PermutationsOnlyBranch(mat.begin(), v, z, strt, nRows, mat.nrow());
         return;
     }
 
@@ -215,6 +178,9 @@ void CompsDistStdWorker(
     }
 }
 
+// A range can start midway through a block, so the full block count is
+// only an upper bound. The block ends when the leading zero moves, even
+// if the next composition has no zero at all.
 void CompsDistMZWorker(
     int* mat, std::vector<int> &z, std::vector<int> &complement,
     int i1, int i2, int myMax, int tar, std::size_t nz, std::size_t strt,
@@ -222,7 +188,7 @@ void CompsDistMZWorker(
 ) {
 
     if (complement.size() < 2) {
-        PermutationsOnlyBranch(mat, z, strt, width, rowLimit, nRows);
+        PermutationsOnlyBranch(mat, z, strt, rowLimit, nRows, nz);
         return;
     }
 
@@ -231,7 +197,7 @@ void CompsDistMZWorker(
     std::size_t count = strt;
 
     for (std::size_t m = width - 1, q = complement.size() - 1,
-         lastRow = rowLimit - 1; count < lastRow && z[1]; ++count) {
+         lastRow = rowLimit - 1; count < lastRow && z[0] == 0; ++count) {
 
         for (std::size_t k = 1; k < width; ++k) {
             mat[count + nRows * (k + nz - 1)] = z[k];
@@ -242,7 +208,7 @@ void CompsDistMZWorker(
         );
     }
 
-    if (z[1]) {
+    if (z[0] == 0) {
         for (std::size_t k = 1; k < width; ++k) {
             mat[rowLimit - 1 + nRows * (k + nz - 1)] = z[k];
         }
@@ -260,7 +226,7 @@ void CompsDistMZWorker(
 ) {
 
     if (complement.size() < 2) {
-        PermutationsOnlyBranch(mat, v, z, strt, width, rowLimit, nRows);
+        PermutationsOnlyBranch(mat, v, z, strt, rowLimit, nRows, nz);
         return;
     }
 
@@ -269,7 +235,7 @@ void CompsDistMZWorker(
     std::size_t count = strt;
 
     for (std::size_t m = width - 1, q = complement.size() - 1,
-         lastRow = rowLimit - 1; count < lastRow && z[1]; ++count) {
+         lastRow = rowLimit - 1; count < lastRow && z[0] == 0; ++count) {
 
         for (std::size_t k = 1; k < width; ++k) {
             mat[count + nRows * (k + nz - 1)] = v[z[k]];
@@ -280,7 +246,7 @@ void CompsDistMZWorker(
         );
     }
 
-    if (z[1]) {
+    if (z[0] == 0) {
         for (std::size_t k = 1; k < width; ++k) {
             mat[rowLimit - 1 + nRows * (k + nz - 1)] = v[z[k]];
         }
@@ -296,7 +262,7 @@ void CompsDistMZWorker(
 ) {
 
     if (complement.size() < 2) {
-        PermutationsOnlyBranch(mat, z, strt, width, nRows);
+        PermutationsOnlyBranch(mat.begin(), z, strt, nRows, mat.nrow(), nz);
         return;
     }
 
@@ -305,7 +271,7 @@ void CompsDistMZWorker(
     std::size_t count = strt;
 
     for (std::size_t m = width - 1, q = complement.size() - 1,
-         lastRow = nRows - 1; count < lastRow && z[1]; ++count) {
+         lastRow = nRows - 1; count < lastRow && z[0] == 0; ++count) {
 
         for (std::size_t k = 1; k < width; ++k) {
             mat(count, k + nz - 1) = z[k];
@@ -316,7 +282,7 @@ void CompsDistMZWorker(
         );
     }
 
-    if (z[1]) {
+    if (z[0] == 0) {
         for (std::size_t k = 1; k < width; ++k) {
             mat(nRows - 1, k + nz - 1) = z[k];
         }
@@ -334,7 +300,7 @@ void CompsDistMZWorker(
 ) {
 
     if (complement.size() < 2) {
-        PermutationsOnlyBranch(mat, v, z, strt, width, nRows);
+        PermutationsOnlyBranch(mat.begin(), v, z, strt, nRows, mat.nrow(), nz);
         return;
     }
 
@@ -343,7 +309,7 @@ void CompsDistMZWorker(
     std::size_t count = strt;
 
     for (std::size_t m = width - 1, q = complement.size() - 1,
-         lastRow = nRows - 1; count < lastRow && z[1]; ++count) {
+         lastRow = nRows - 1; count < lastRow && z[0] == 0; ++count) {
 
         for (std::size_t k = 1; k < width; ++k) {
             mat(count, k + nz - 1) = v[z[k]];
@@ -354,7 +320,7 @@ void CompsDistMZWorker(
         );
     }
 
-    if (z[1]) {
+    if (z[0] == 0) {
         for (std::size_t k = 1; k < width; ++k) {
             mat(nRows - 1, k + nz - 1) = v[z[k]];
         }
@@ -365,6 +331,8 @@ void CompsDistMZWorker(
 
 int CompsDistinct(int* mat, std::vector<int> &z, std::size_t width,
                   std::size_t nRows, bool keepMappedZeros, int zeroBudget) {
+
+    if (!nRows) return 1;
 
     int tar = 0;
     int idx_1 = 0;
@@ -378,7 +346,7 @@ int CompsDistinct(int* mat, std::vector<int> &z, std::size_t width,
     if (!keepMappedZeros && nz) {
         if (nz > 1) z.erase(z.begin(), z.begin() + (nz - 1));
 
-        for (std::size_t i = width - nz, j = nz, nextStep = 0;
+        for (std::size_t i = width - nz, j = nz, nextStep = strt;
              i < width; ++i, --j) {
 
             CompsDistinctSetup(
@@ -437,6 +405,8 @@ int CompsGenDistinct(
     std::size_t width, std::size_t nRows, bool keepMappedZeros, int zeroBudget
 ) {
 
+    if (!nRows) return 1;
+
     int tar = 0;
     int idx_1 = 0;
     int idx_2 = 0;
@@ -452,7 +422,7 @@ int CompsGenDistinct(
         std::vector<int> allowed(idx_max);
         std::iota(allowed.begin(), allowed.end(), 1);
 
-        for (std::size_t i = width - nz, j = nz, nextStep = 0;
+        for (std::size_t i = width - nz, j = nz, nextStep = strt;
              i < width; ++i, --j) {
 
             CompsDistinctSetup(
@@ -520,6 +490,8 @@ int CompsDistinct(
     bool keepMappedZeros, int zeroBudget
 ) {
 
+    if (strt >= nRows) return 1;
+
     int tar = 0;
     int idx_1 = 0;
     int idx_2 = 0;
@@ -531,7 +503,7 @@ int CompsDistinct(
     if (!keepMappedZeros && nz) {
         if (nz > 1) z.erase(z.begin(), z.begin() + (nz - 1));
 
-        for (std::size_t i = width - nz, j = nz, nextStep = 0;
+        for (std::size_t i = width - nz, j = nz, nextStep = strt;
              i < width; ++i, --j) {
 
             CompsDistinctSetup(
@@ -590,6 +562,8 @@ int CompsGenDistinct(
     std::size_t nRows, bool keepMappedZeros, int zeroBudget
 ) {
 
+    if (strt >= nRows) return 1;
+
     int tar = 0;
     int idx_1 = 0;
     int idx_2 = 0;
@@ -604,7 +578,7 @@ int CompsGenDistinct(
         std::vector<int> allowed(idx_max);
         std::iota(allowed.begin(), allowed.end(), 1);
 
-        for (std::size_t i = width - nz, j = nz, nextStep = 0;
+        for (std::size_t i = width - nz, j = nz, nextStep = strt;
              i < width; ++i, --j) {
 
             CompsDistinctSetup(

@@ -412,8 +412,16 @@ describe different cases.
   row to (0, 1, 2). When the complement is empty, `CompsDistMZWorker`
   calls `PermutationsOnlyBranch` without the column offset for the removed
   padding. A direct call to the serial writer with a buffer initialized
-  to -99 gave (0, 0, 2, -99) and (0, 0, 1, -99). Check all four worker
-  overloads, including ranges that start partway through a block.
+  to -99 gave (0, 0, 2, -99) and (0, 0, 1, -99). The
+  [padded composition checks](testing.md#padded-distinct-compositions)
+  cover all four writers, including ranges starting partway through a block.
+* **Single rows from standard composition iterators with double input.**
+  On `a52b94f7`, create `it <- compositionsIter(as.numeric(0:3), 4L,
+  freqs = c(2L, 1L, 1L, 1L), target = 3L)`. The first `it@nextIter()`
+  errors because `ComboRes::VecReturn` in `src/ComboResClass.cpp` allocates
+  a double vector but calls `INTEGER(res)` for `PartStandard`. The same
+  input with integer storage works. Check the shared single-row return
+  path separately from the matrix writers.
 * **Factorial table size for constrained permutations.** By inspection,
   `PartsPermDistinct` and `PartsGenPermDistinct` in `src/PartitionsDistinct.cpp`
   prepare all `width!` permutations even with `upper = 1L`. At width 12,

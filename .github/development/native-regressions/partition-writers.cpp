@@ -1,3 +1,4 @@
+#include "Partitions/CompositionsDistinct.h"
 #include "Partitions/CompositionsRep.h"
 #include "Partitions/PartitionsDistinct.h"
 #include "Partitions/PartitionsRep.h"
@@ -11,11 +12,15 @@ namespace {
     // Check z directly for empty, single-row and two-row ranges.
     template <typename Serial, typename Worker>
     void CheckRows(const Row &first, const Row &second,
-                   Serial serial, Worker worker) {
+                   Serial serial, Worker worker, int removedZeros = 0) {
         const std::size_t width = first.size();
 
         for (int n = 0; n <= 2; ++n) {
-            const Row &last = n == 2 ? second : first;
+            Row last = n == 2 ? second : first;
+            // Padded distinct writers retain a single zero in the working row.
+            if (n && removedZeros) {
+                last.erase(last.begin(), last.begin() + removedZeros);
+            }
             Row z = first;
             Row buffer(n * width + 1, -1);
             serial(buffer.data(), z, n);
@@ -68,4 +73,17 @@ void check_partition_writers() {
     CheckRows({3, 4}, {4, 3},
         [&](int* m, Row &z, int n) { CompsGenRepCapped<0>(m, v, z, 2, n); },
         [&](Matrix &m, Row &z, int end) { CompsGenRepCapped<0>(m, v, z, 1, 2, end); });
+
+    // The positive parts have only two permutations. The second worker row
+    // is at offset two, so the exclusive block end must include the start.
+    CheckRows({0, 0, 1, 2}, {0, 0, 2, 1},
+        [](int* m, Row &z, int n) { CompsDistinct(m, z, 4, n, false, 2); },
+        [](Matrix &m, Row &z, int end) {
+            CompsDistinct(m, z, 1, 4, end, false, 2);
+        }, 1);
+    CheckRows({0, 0, 0, 1, 3}, {0, 0, 0, 3, 1},
+        [&](int* m, Row &z, int n) { CompsGenDistinct(m, v, z, 5, n, false, 3); },
+        [&](Matrix &m, Row &z, int end) {
+            CompsGenDistinct(m, v, z, 1, 5, end, false, 3);
+        }, 2);
 }

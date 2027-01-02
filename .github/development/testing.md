@@ -1593,6 +1593,57 @@ order. Entries are median paired changes in elapsed time relative to
 Two-thread mapped distinct partitions were slower in 11 of 12 pairs.
 The median session times were 0.692 ms before and 0.716 ms after.
 
+## Padded distinct compositions
+
+In `src/CompositionsDistinct.cpp`, a block with `nz` padding zeros and
+`r` positive parts uses a working row of length `r + 1`. It keeps just
+one leading zero. The caller fills columns `[0, nz)`. The writer must
+copy `z[1]` through `z[r]` into columns `[nz, nz + r)`, including when
+the only remaining steps are permutations. A weak composition treats
+zero as a part and permutes the entire row.
+
+For positive width `r`, the largest candidate is
+`M = min(cap, target - r * (r - 1) / 2)`. If fewer than two candidates
+are unused, then `M` is `r` or `r + 1`. The sum determines the omitted
+value, if any. A longer block is impossible. If the cap binds, there
+are either too few values or taking all of them exceeds the target.
+Otherwise the target is at most `r * (r + 1) / 2 + 1`, below the minimum
+sum for `r + 1` parts. Permuting the positive suffix from its supplied
+order therefore suffices through the last requested row.
+
+Each worker starts counting from its own `strt`. A full block count
+only bounds the rows remaining when the range starts inside a block.
+In the general step the block ends as soon as `z[0]` changes. On
+`a52b94f7`, ranks 4 and 5 of `compositionsGeneral(0:5, 3L, target = 7L)`
+requested together gave (0, 5, 2) and (0, 2, 4). The next working row
+was (1, 2, 4), so testing `z[1]` incorrectly kept the old padding.
+
+The [native checks](native-regressions/partition-writers.cpp) prefill
+the matrix with -1 and check both the requested cells and the untouched
+rows around a worker's range. The R regressions cover weak zeros, slices,
+iterator batches and an 80,001-row slice split inside the final block.
+An independent R enumeration used `combn` to select positive parts,
+permuted them recursively, prepended zeros and sorted the rows. For
+caps 3 through 7 and widths 3 through 6, 1,899 cases (191,748 rows),
+9,240 slices and 1,539 pairs of iterator batches matched. Separate checks
+covered 18 weak composition cases, capped two-thread slices of 150,001
+rows and the first and last two rows of blocks with 19! permutations
+using GMP ranks. All eight native checks and 6,378 R expectations across
+30 files passed, with one existing multiset composition skip and no
+test warnings.
+
+Timings compare only cases with identical output on `a52b94f7` and the
+patch. Each size used ten pairs of fresh R sessions, alternating build
+order. Each session timed the first 150,001 or 300,001 rows with
+`Sys.time()` in shuffled order, 21 or 25 calls per case respectively.
+Entries are median paired changes in elapsed time. Negative means faster.
+
+| Source, width, target | 150,001 serial | 150,001 two threads | 300,001 serial | 300,001 two threads |
+| --- | ---: | ---: | ---: | ---: |
+| `1:45`, 9, 45 | +1.0% | -1.7% | -1.1% | -0.7% |
+| `0:45`, 10, 45 | -8.5% | -11.0% | -8.5% | -11.1% |
+| `2 * (0:45)`, 10, 90 | -4.6% | -29.1% | -0.3% | -15.9% |
+
 ## Full permutation aggregates
 
 On `5adb2b6e`, `permuteGeneral(c(1e16, -1e16, 1), 3L, constraintFun = "sum")`

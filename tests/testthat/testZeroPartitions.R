@@ -94,6 +94,52 @@ test_that("adjacent zero domains retain their existing semantics", {
     )
 })
 
+test_that("distinct compositions permute the parts after the padding", {
+    freqs <- c(2L, 1L, 1L, 1L)
+    expected <- rbind(c(0L, 0L, 1L, 2L), c(0L, 0L, 2L, 1L))
+
+    for (scale in list(1L, 2)) {
+        v <- scale * (0:3)
+        target <- scale * 3L
+        expect_identical(
+            compositionsGeneral(v, 4L, freqs = freqs, target = target),
+            scale * expected
+        )
+        expect_identical(
+            compositionsGeneral(v, 4L, freqs = freqs, target = target, lower = 2L),
+            scale * expected[2L, , drop = FALSE]
+        )
+        it <- compositionsIter(v, 4L, freqs = freqs, target = target)
+        expect_identical(it@nextNIter(1L), scale * expected[1L, , drop = FALSE])
+        expect_identical(it@nextIter(), scale * expected[2L, ])
+    }
+
+    # In weak compositions the zeros can move to any position.
+    weak <- compositionsGeneral(0:3, 4L, freqs = freqs, target = 3L, weak = TRUE)
+    expect_identical(nrow(weak), 12L)
+    expect_identical(weak[8L, ], c(1L, 0L, 2L, 0L))
+})
+
+test_that("distinct composition slices change padding at block boundaries", {
+    # The first row with three positive parts has no zero in its second column.
+    expect_identical(
+        compositionsGeneral(0:5, 3L, target = 7L, lower = 4L, upper = 5L),
+        rbind(c(0L, 5L, 2L), c(1L, 2L, 4L))
+    )
+
+    freqs <- c(3L, rep(1L, 6L))
+    expected <- rbind(c(0L, 0L, 0L, 5L, 1L), c(0L, 0L, 1L, 2L, 3L),
+                      c(0L, 0L, 1L, 3L, 2L))
+    expect_identical(
+        compositionsGeneral(0:6, 5L, freqs = freqs, target = 6L,
+                            lower = 4L, upper = 6L),
+        expected
+    )
+    it <- compositionsIter(0:6, 5L, freqs = freqs, target = 6L)
+    expect_identical(it@nextNIter(4L)[4L, ], expected[1L, ])
+    expect_identical(it@nextNIter(2L), expected[2:3, ])
+})
+
 test_that("constrained combinations and permutations retain repeated zeros", {
     expected <- matrix(0L, nrow = 1L, ncol = 3L)
     for (fun in list(comboGeneral, permuteGeneral)) {

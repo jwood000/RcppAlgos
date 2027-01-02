@@ -1,5 +1,24 @@
 context("testing partitionGeneral Parallel")
 
+test_that("padded composition workers finish a block at a nonzero offset", {
+    # There are 21 * 7! + 8! = 146,160 rows. Request the last 80,001
+    # so the second worker starts inside the final block of 8! rows,
+    # each a permutation of 1:8 after two zeros.
+    freqs <- c(3L, rep(1L, 36L))
+    for (scale in list(1L, 2)) {
+        v <- scale * (0:36)
+        target <- scale * 36L
+        rows <- compositionsGeneral(v, 10L, freqs = freqs, target = target,
+                                    lower = 66160L, nThreads = 2L)
+        expect_identical(
+            rows,
+            compositionsGeneral(v, 10L, freqs = freqs, target = target,
+                                lower = 66160L, nThreads = 1L)
+        )
+        expect_identical(rows[80001L, ], scale * c(0L, 0L, 8:1))
+    }
+})
+
 test_that("partitions/compositionsGeneral Distinct Parallel", {
 
     ## N.B. Parallel has no effect when number of results is less than 40000
