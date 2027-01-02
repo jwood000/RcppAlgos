@@ -8,7 +8,7 @@
 #include <cmath>
 
 void CheckPartition(const std::vector<std::string> &compFunVec,
-                    const std::vector<double> &v, const std::string &mainFun,
+                    const std::vector<double> &v, const std::string &funTest,
                     const std::vector<double> &target, PartDesign &part,
                     int lenV, int m, double tolerance,
                     bool IsBetween);

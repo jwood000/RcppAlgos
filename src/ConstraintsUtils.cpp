@@ -292,7 +292,7 @@ bool CheckIsInteger(const std::string &funPass, int n,
                     int m, const std::vector<double> &vNum,
                     const std::vector<double> &targetVals,
                     const funcPtr<double> myFunDbl, bool checkLim,
-                    bool IsRep, bool IsMult, bool IsPart) {
+                    bool IsRep, bool IsMult) {
 
     if (funPass == "mean") {
         return false;
@@ -315,8 +315,7 @@ bool CheckIsInteger(const std::string &funPass, int n,
         }
     }
 
-    const double testIfInt = IsPart ? targetVals.front() :
-        myFunDbl(rowVec, static_cast<std::size_t>(m));
+    const double testIfInt = myFunDbl(rowVec, m);
 
     if (!std::isfinite(testIfInt) || testIfInt > dblIntMax) {
         return false;
@@ -352,7 +351,7 @@ void ConstraintSetup(const std::vector<double> &vNum,
                      std::vector<std::string> &compFunVec,
                      const std::string &mainFun, const std::string &funTest,
                      VecType &myType, SEXP Rtarget, SEXP RcompFun,
-                     SEXP Rtolerance, SEXP Rlow) {
+                     SEXP Rtolerance, SEXP Rlow, bool isIterator) {
 
     // numOnly = true, checkWhole = false, negPoss = true
     CppConvert::convertVector(Rtarget, targetVals, VecType::Numeric,
@@ -374,13 +373,11 @@ void ConstraintSetup(const std::vector<double> &vNum,
 
     const VecType origType = myType;
 
-    // Here we want to checkLim. We currently don't know whether we
-    // have partitions, so we will need to check again after
-    // CheckPartition. We must have this here as AdjustTargetVals
-    // relies on an accurate setting of VecType.
+    // Choose the arithmetic for evaluating candidates before preparing
+    // the comparison limits. A matching sum can have larger partial sums.
     if (myType == VecType::Integer &&
         !CheckIsInteger(funTest, lenV, m, vNum, targetVals, funDbl,
-                        true, part.isRep, part.isMult, false)) {
+                        true, part.isRep, part.isMult)) {
         myType = VecType::Numeric;
     }
 
@@ -390,15 +387,6 @@ void ConstraintSetup(const std::vector<double> &vNum,
 
     CheckPartition(compFunVec, vNum, funTest, targetVals,
                    part, lenV, m, tolerance, IsBetweenComp);
-
-    // Only partitions can replace the row bound with a fixed target.
-    // Adjusted double limits can be whole even when the originals were not.
-    if (part.isPart && myType == VecType::Numeric && origType == VecType::Integer &&
-        CheckIsInteger(funTest, lenV, m, vNum, targetVals, funDbl,
-                       true, part.isRep, part.isMult, part.isPart)) {
-        vInt.assign(vNum.cbegin(), vNum.cend());
-        myType = VecType::Integer;
-    }
 
     // An explicit lower, including 1, requests a candidate range for the
     // fallback cases in CheckSpecialCase. Validate it before dispatch.
@@ -411,6 +399,19 @@ void ConstraintSetup(const std::vector<double> &vNum,
 
     if (part.isPart) SetPartitionDesign(Reps, vNum, part, ctype, lenV, m);
     SetConstraintType(vNum, funTest, part, ctype, bLower);
+
+    // Partition writers can use the known sum directly. An explicit lower
+    // can switch permutations to a candidate search, and permutation
+    // iterators also recompute sums. Both need the original row bound.
+    const bool fixedTarget = part.ptype == PartitionType::NoSolution ||
+        (part.isPart && !(isIterator && part.isPerm));
+    constexpr int intMax = std::numeric_limits<int>::max();
+
+    if (fixedTarget && origType == VecType::Integer && myType == VecType::Numeric &&
+        part.target >= -intMax && part.target <= intMax) {
+        vInt.assign(vNum.cbegin(), vNum.cend());
+        myType = VecType::Integer;
+    }
 }
 
 template void AddResultToParts(int*, std::int64_t, std::size_t, std::size_t);

@@ -1604,6 +1604,35 @@ full permutations of `0:8`. The simpler version was faster in five
 of the twelve rounds for that workload. The other medians differed
 by at most 1.5% between the two fixes.
 
+## Partial sums in permutation searches
+
+On `43b93a99`, `ConstraintSetup` could restore integer arithmetic for
+a partition before deciding whether to evaluate candidate rows. For
+`c(-1800000000L, -600000000L, 600000000L, 1800000000L)`, the first three
+values sum to -1,800,000,000 but the first two sum to -2,400,000,000.
+The original bound on the sum of magnitudes selects doubles, so only
+the double comparison limits have been prepared. Switching back to
+integers leaves the candidate search without integer limits as well.
+
+`CheckIsInteger` now always checks the row bound. After dispatch, a
+partition writer that uses the known target directly can return integers
+when the source was integer and the target is in
+`[-.Machine$integer.max, .Machine$integer.max]`. Known-empty results
+preserve the same convention. An explicit `lower` on permutations and
+nonempty permutation partition iterators retain the original bound
+because they evaluate candidates.
+
+The regression cases in `testNumericConstraints.R` include candidate
+ranges, iterator batches and restart, fixed-target generation, empty
+results and both integer boundaries. Candidate 24 has a partial sum of
+2,400,000,000 with `keepResults = FALSE`. The isolated build passed 6,175
+expectations across 30 files with no warnings and one existing skip for
+multiset compositions. A separate `expand.grid` enumeration filtered
+index tuples by multiplicity and checked 2,400 generation and iterator
+results for widths two through four, including both settings of
+`keepResults`. Another 24 checks used base-five digits to reconstruct
+20,003 candidates at two starting positions with one and two threads.
+
 ## Partial permutation termination
 
 On `6fd99306`, three calls to `nextIter()` on

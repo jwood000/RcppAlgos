@@ -190,7 +190,7 @@ SEXP CombClassNew(SEXP RVals, SEXP RboolVec, SEXP freqInfo, SEXP Rparallel,
             ConstraintSetup(vNum, myReps, tarVals, vInt, tarIntVals,
                             funDbl, part, ctype, n, m, compVec, mainFun,
                             funTest, myType, Rtarget, RcompFun,
-                            Rtolerance, R_NilValue);
+                            Rtolerance, R_NilValue, /* isIterator = */ true);
 
             ValidatePartitionDesign(part);
 
@@ -254,7 +254,7 @@ SEXP CombClassNew(SEXP RVals, SEXP RboolVec, SEXP freqInfo, SEXP Rparallel,
         if (ctype == ConstraintType::NoConstraint) {
             if (myType == VecType::Integer) {
                 if (!CheckIsInteger(funTest, n, m, vNum, vNum, funDbl,
-                                    false, IsRep, IsMult, false)) {
+                                    false, IsRep, IsMult)) {
                     myType = VecType::Numeric;
                 }
             }

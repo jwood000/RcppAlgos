@@ -155,7 +155,7 @@ SEXP GetConstraints(
 
         if (myType == VecType::Integer) {
             if (!CheckIsInteger(funTest, n, m, vNum, vNum, funDbl,
-                                false, IsRep, IsMult, false)) {
+                                false, IsRep, IsMult)) {
                 myType = VecType::Numeric;
             }
         }

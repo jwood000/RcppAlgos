@@ -140,6 +140,10 @@ If you use \code{constraintFun = "prod"} with integer input and every
 row must include a zero, the product is always zero. The result stays
 integer unless the comparison limits require double precision.
 
+When filtering permutations by sum, \code{permuteIter} adds up
+candidate rows. It can return doubles even if the requested sum fits
+in an integer, since a partial sum can be larger than the final sum.
+
 Once you initialize a new iterator, the following methods are available via \code{@} (\emph{e.g.} \code{a@nextIter()}) or \code{$} (\emph{e.g.} \code{a$nextIter()}). The preferred practice is to use \code{@} as it is much more efficient (See examples below). Also note that not all of the methods below are available in all cases. See \code{\link{Combo-class}}, \code{\link{Constraints-class}}, and \code{\link{Partitions-class}}:
   \describe{
     \item{\code{nextIter}}{Retrieve the \bold{next} lexicographical result}

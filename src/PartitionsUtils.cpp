@@ -890,12 +890,13 @@ void StandardDesign(const std::vector<int> &Reps,
  * This function identifies the problem category; it does not determine
  * whether a particular counting, generation, or ranking algorithm exists.
  *
+ * @param funTest    Original constraint name, before mapping mean to sum.
  * @param part       Partition design updated with the classification.
  * @param tolerance  Tolerance used when checking arithmetic progression.
  * @param IsBetween  Whether the constraint represents a between comparison.
  */
 void CheckPartition(const std::vector<std::string> &compFunVec,
-                    const std::vector<double> &v, const std::string &mainFun,
+                    const std::vector<double> &v, const std::string &funTest,
                     const std::vector<double> &target, PartDesign &part,
                     int lenV, int m, double tolerance, bool IsBetween) {
 
@@ -903,7 +904,7 @@ void CheckPartition(const std::vector<std::string> &compFunVec,
     part.ptype = PartitionType::NotPartition;
     bool IsPartition = false;
 
-    if (compFunVec.front() == "==" && mainFun == "sum") {
+    if (compFunVec.front() == "==" && funTest == "sum") {
         if (CppConvert::IsInt64(v[0])) {
 
             IsPartition = true;
@@ -958,8 +959,8 @@ void CheckPartition(const std::vector<std::string> &compFunVec,
 
     if (!IsPartition &&
         (compFunVec.front() == "==" || IsBetween) &&
-        mainFun != "max" &&
-        mainFun != "min" &&
+        funTest != "max" &&
+        funTest != "min" &&
         !part.mIsNull) {
 
         // N.B. When we arrive here, the user must provide the width.

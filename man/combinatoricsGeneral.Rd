@@ -180,6 +180,11 @@ If you use \code{constraintFun = "prod"} with integer input and every
 row must include a zero, the product is always zero. The result stays
 integer unless the comparison limits require double precision.
 
+When filtering permutations by sum, \code{permuteGeneral} can return
+a double matrix even if the requested sum fits in an integer. For
+example, supplying \code{lower} makes it add up candidate rows, and
+a partial sum can be larger than the final sum.
+
 \subsection{Ordering and bounds}{
 Without constraints, \code{permuteGeneral} generates ordinary permutations
 in lexicographical order, and \code{lower} and \code{upper} index that order.

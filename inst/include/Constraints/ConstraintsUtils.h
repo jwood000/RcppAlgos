@@ -67,7 +67,7 @@ bool CheckIsInteger(const std::string &funPass, int n,
                     int m, const std::vector<double> &vNum,
                     const std::vector<double> &targetVals,
                     const funcPtr<double> myFunDbl, bool checkLim,
-                    bool IsRep, bool IsMult, bool IsPart);
+                    bool IsRep, bool IsMult);
 
 void ConstraintSetup(const std::vector<double> &vNum,
                      const std::vector<int> &Reps,
@@ -78,4 +78,4 @@ void ConstraintSetup(const std::vector<double> &vNum,
                      std::vector<std::string> &compFunVec,
                      const std::string &mainFun, const std::string &funTest,
                      VecType &myType, SEXP Rtarget, SEXP RcompFun,
-                     SEXP Rtolerance, SEXP Rlow);
+                     SEXP Rtolerance, SEXP Rlow, bool isIterator = false);

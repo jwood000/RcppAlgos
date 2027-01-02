@@ -412,6 +412,40 @@ equality and range searches. This is separate from floating-point
 caching and the input conversions in
 [issue #89](https://github.com/jwood000/RcppAlgos/issues/89).
 
+## Multiset partition batches can read past the last index
+
+Source inspection on `43b93a99` found that `Partitions::MultisetMatrix`
+in `src/PartitionsClass.cpp` reads `z[j]` for every output column.
+With `keepResults = TRUE`, `ComboRes` sets `nCols = width + 1`, but
+`z` holds only `width` indices. The last read is out of bounds for
+both integer and double inputs. This can corrupt the result or crash R.
+
+For `comboIter(1:3, 2L, freqs = c(1L, 2L, 1L), constraintFun = "sum",
+comparisonFun = "==", limitConstraints = 4L, keepResults = TRUE)`,
+either `nextNIter(2L)` or `nextRemaining()` on a fresh iterator should
+return `(1, 3, 4)` and `(2, 2, 4)`. The design reports `Multiset` with
+two indices and two solutions, and `comboGeneral()` returns those rows.
+The unsafe batch calls were not run. Check that batches write only
+`width` source columns and append `part.target` as `VecReturn` does.
+
+## Permutation and combination ranges can report sums for mean filters
+
+With the candidate filter from `43b93a99`, the following call returns
+`(1, 2, 3)`. Omitting `lower` gives the expected `(1, 2, 1.5)`.
+
+```r
+comboGeneral(1:3, 2L, lower = 1L, upper = 1L, constraintFun = "mean",
+             comparisonFun = "<=", limitConstraints = 2L, keepResults = TRUE)
+```
+
+`GetMainFun` and `AdjustTargetVals` compare each sum with the limit
+multiplied by the width. `ConstraintsVector` in `src/GetConstraints.cpp`
+passes only the internal operation to `ConstraintsSpecial`, so
+`CnstrntLowerWorker` in `src/ConstraintsSpecial.cpp` saves the sum.
+Compare with `ConstraintsClass::FilterProspects`, which divides by the
+width for the output column. Check both families and threaded ranges
+without changing which candidates match.
+
 ## GMP iterator lookups can pass an uninitialized native rank
 
 Source inspection on `16872942` found that `Iterator::dblTemp` in

@@ -92,6 +92,62 @@ test_that("constraint targets preserve the integer output boundary", {
     }
 })
 
+test_that("permutation searches allow partial sums larger than the target", {
+    v <- c(-1800000000L, -600000000L, 600000000L, 1800000000L)
+    args <- list(v, 3L, constraintFun = "sum", comparisonFun = "==",
+                 limitConstraints = v[1L], keepResults = TRUE)
+
+    ## Only the first three values sum to the target. The first two
+    ## sum to -2,400,000,000, outside the integer range.
+    expected <- cbind(permuteGeneral(v[1:3], 3L), v[1L])
+    expect_identical(do.call(permuteGeneral, args), expected)
+    expect_identical(do.call(comboGeneral, c(args, list(lower = 1L))),
+                     expected[1L, , drop = FALSE])
+
+    ## An explicit lower bound selects candidate ranks, even for lower = 1.
+    storage.mode(expected) <- "double"
+    expect_identical(do.call(permuteGeneral, c(args, list(lower = 1L))), expected)
+    expect_identical(do.call(permuteGeneral, c(args, list(lower = 2L, upper = 4L))),
+                     expected[2L, , drop = FALSE])
+
+    ## The last candidate starts with a sum of 2,400,000,000.
+    ## Filtering still needs doubles when the result column is omitted.
+    expect_identical(
+        permuteGeneral(v, 3L, lower = 24L, upper = 24L,
+                       constraintFun = "sum", comparisonFun = "==",
+                       limitConstraints = v[4L], keepResults = FALSE),
+        matrix(as.double(v[4:2]), 1L)
+    )
+
+    it <- do.call(permuteIter, args)
+    expect_identical(it@nextNIter(2L), expected[1:2, ])
+    expect_identical(it@currIter(), expected[2L, ])
+    expect_identical(it@nextRemaining(), expected[3:6, ])
+    it@startOver()
+    expect_identical(it@nextIter(), expected[1L, ])
+
+    ## A known-empty partition skips the search altogether.
+    args$limitConstraints <- 1L
+    expect_identical(do.call(permuteGeneral, c(args, list(lower = 1L))),
+                     matrix(integer(), 0L, 4L))
+})
+
+test_that("fixed partition targets respect both R integer boundaries", {
+    for (sign in c(-1L, 1L)) {
+        v <- sign * c(1073741823L, 1073741824L, 1073741825L)
+        fixed <- function(target) {
+            comboGeneral(v, 2L, constraintFun = "sum", comparisonFun = "==",
+                         limitConstraints = target, keepResults = TRUE)
+        }
+        target <- sign * .Machine$integer.max
+        expect_identical(fixed(target), matrix(c(sort(v[1:2]), target), 1L))
+
+        ## -2^31 is reserved for NA_integer_.
+        target <- sign * 2^31
+        expect_identical(fixed(target), matrix(c(sort(v[c(1L, 3L)]), target), 1L))
+    }
+})
+
 test_that("integer product filters handle rows that must contain zero", {
     check <- function(v, m, freqs = NULL, repetition = FALSE) {
         expected <- cbind(permuteGeneral(v, m, repetition, freqs = freqs), 0L)
