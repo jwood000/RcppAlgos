@@ -231,6 +231,32 @@ test_that(paste("partitionsGeneral and partitionsIter produces empty",
     expect_null(noMore)
 })
 
+test_that("multiset partition batches keep the requested sum column", {
+    ## Both sources map to the same two partitions. The second target is
+    ## 4 billion, so the result column must use the original sum.
+    for (v in list(1:3, (1:3) * 1e9)) {
+        target <- 2L * v[2L]
+        rows <- rbind(v[c(1L, 3L)], v[c(2L, 2L)])
+
+        for (keep in c(FALSE, TRUE)) {
+            expected <- if (keep) unname(cbind(rows, target)) else rows
+            it <- comboIter(v, 2L, freqs = c(1L, 2L, 1L),
+                            constraintFun = "sum", comparisonFun = "==",
+                            limitConstraints = target, keepResults = keep)
+
+            expect_identical(it@nextNIter(2L), expected)
+            expect_identical(it@currIter(), expected[2L, ])
+            it@startOver()
+            expect_identical(it@nextNIter(1L), expected[1L, , drop = FALSE])
+            expect_identical(it@currIter(), expected[1L, ])
+            expect_identical(it@nextRemaining(), expected[2L, , drop = FALSE])
+            expect_null(it@nextIter())
+            it@startOver()
+            expect_identical(it@nextRemaining(), expected)
+        }
+    }
+})
+
 test_that("partition iterator ranks follow the constrained count", {
     # Coefficients of x^(n - 30) in the product of 1/(1 - x^j), j = 1:30.
     # These totals lie below SampleLimit, between the limits, and above 2^53.

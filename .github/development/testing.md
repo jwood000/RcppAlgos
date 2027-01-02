@@ -1633,6 +1633,30 @@ results for widths two through four, including both settings of
 `keepResults`. Another 24 checks used base-five digits to reconstruct
 20,003 candidates at two starting positions with one and two threads.
 
+## Multiset partition batches
+
+For a multiset partition, `z` contains exactly `width` source indices.
+`Partitions::MultisetMatrix` allocates `nCols` columns but only looks up
+the first `width` columns. With `keepResults = TRUE`, `AddResultToParts`
+writes the original target into the last column. It needs no extra
+iterator step. The final row remains available through `currIter()`
+after an exact-size batch.
+
+The regression in `testPartitionsClass.R` covers the two partitions
+of 4 from `c(1L, 2L, 2L, 3L)`, then scales the inputs by a billion
+to distinguish the mapped target from the requested sum. Both settings
+of `keepResults` exercise full and single-row batches, continuation,
+restart and exhaustion. The isolated build passed 6,203 expectations
+across 30 files with no warnings and one existing multiset composition skip.
+
+For an independent reference, enumerate `unique(t(combn(rep(v, freqs), m)))`
+and select rows by sum. Widths two through five, three frequency vectors,
+signed and positive integers, scaled doubles and both output shapes gave
+4,674 passing checks across 666 cases. Another 16 checks compared batches
+and current rows with explicit `partitionsSample()` ranks 1 through 8 for
+GMP counts, using `1:100`, width 20, target 500 and frequencies cycling
+through 2, 3 and 4, with and without scaling by ten million.
+
 ## Partial permutation termination
 
 On `6fd99306`, three calls to `nextIter()` on

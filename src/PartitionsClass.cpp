@@ -68,13 +68,15 @@ SEXP Partitions::MultisetMatrix(int nRows) {
     cpp11::sexp res = Rf_allocMatrix(RTYPE, nRows, nCols);
     const std::size_t lastRow = nRows - 1;
     const std::size_t unRows  = nRows;
-    const std::size_t unCols  = nCols;
+
+    // z has one index per part. The optional last column holds the target.
+    const std::size_t u_width = width;
 
     if (RTYPE == INTSXP) {
         int* ptrOut = INTEGER(res);
 
         for (std::size_t i = 0; i < lastRow; ++i) {
-            for (std::size_t j = 0; j < unCols; ++j) {
+            for (std::size_t j = 0; j < u_width; ++j) {
                 ptrOut[i + j * unRows] = vInt[z[j]];
             }
 
@@ -82,14 +84,16 @@ SEXP Partitions::MultisetMatrix(int nRows) {
                       tarDiff, lastCol, lastElem);
         }
 
-        for (std::size_t j = 0; j < unCols; ++j) {
+        for (std::size_t j = 0; j < u_width; ++j) {
             ptrOut[lastRow + j * unRows] = vInt[z[j]];
         }
+
+        if (KeepRes) AddResultToParts(ptrOut, part.target, unRows, u_width);
     } else {
         double* ptrOut = REAL(res);
 
         for (std::size_t i = 0; i < lastRow; ++i) {
-            for (std::size_t j = 0; j < unCols; ++j) {
+            for (std::size_t j = 0; j < u_width; ++j) {
                 ptrOut[i + j * unRows] = vNum[z[j]];
             }
 
@@ -97,9 +101,11 @@ SEXP Partitions::MultisetMatrix(int nRows) {
                       tarDiff, lastCol, lastElem);
         }
 
-        for (std::size_t j = 0; j < unCols; ++j) {
+        for (std::size_t j = 0; j < u_width; ++j) {
             ptrOut[lastRow + j * unRows] = vNum[z[j]];
         }
+
+        if (KeepRes) AddResultToParts(ptrOut, part.target, unRows, u_width);
     }
 
     return res;

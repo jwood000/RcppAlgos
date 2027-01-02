@@ -425,8 +425,26 @@ comparisonFun = "==", limitConstraints = 4L, keepResults = TRUE)`,
 either `nextNIter(2L)` or `nextRemaining()` on a fresh iterator should
 return `(1, 3, 4)` and `(2, 2, 4)`. The design reports `Multiset` with
 two indices and two solutions, and `comboGeneral()` returns those rows.
-The unsafe batch calls were not run. Check that batches write only
-`width` source columns and append `part.target` as `VecReturn` does.
+The original unsafe batch calls were not run. The [batch checks](testing.md#multiset-partition-batches)
+cover writing `width` source columns and appending `part.target` separately.
+
+## Multiset partition traversal can lose its place after a rank lookup
+
+On `4c837102`, the lookup below returns `(1, 4, 4)` as expected.
+The next row is `(2, 4, 3)`, but enumerating the available copies
+with `combn()` gives `(2, 2, 5)` as the third partition.
+
+```r
+it <- partitionsIter(1:5, 3L, freqs = c(1L, 2L, 1L, 2L, 1L), target = 9L)
+it[[2L]]
+it@nextIter()
+```
+
+`Partitions::MoveZToIndex` in `src/PartitionsClass.cpp` replaces `z`
+but retains the frequencies left after the previous row.
+`PrepareMultisetPart` in `src/NextPartition.cpp` then subtracts the new
+row from those counts. Check restoring `rpsCnt` from `myReps` before
+preparing the new position, including after repeated lookups and `front()`.
 
 ## Permutation and combination ranges can report sums for mean filters
 
