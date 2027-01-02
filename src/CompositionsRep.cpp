@@ -7,8 +7,10 @@ int CompsGenRepCapped(T* mat, const std::vector<T> &v, std::vector<int> &z,
 
     const int cap = v.size() - 1;
 
-    for (std::size_t count = 0, lastCol = width - 1; count < nRows; ++count,
-         NextCompositionRep<one_or_zero>(z, lastCol, cap)) {
+    // z already holds the first row. The capped step requires a successor,
+    // and at width two stepping past the final row would access z[-1].
+    for (std::size_t count = 0; count < nRows; ++count) {
+        if (count > 0) NextCompositionRep<one_or_zero>(z, width - 1, cap);
 
         for (std::size_t k = 0; k < width; ++k) {
             mat[count + nRows * k] = v[z[k]];
@@ -40,8 +42,9 @@ int CompsGenRepCapped(RcppParallel::RMatrix<T> &mat, const std::vector<T> &v,
 
     const int cap = v.size() - 1;
 
-    for (std::size_t count = strt, lastCol = width - 1; count < nRows; ++count,
-         NextCompositionRep<one_or_zero>(z, lastCol, cap)) {
+    // Each worker starts on its first row, just like the serial writer.
+    for (std::size_t count = strt; count < nRows; ++count) {
+        if (count > strt) NextCompositionRep<one_or_zero>(z, width - 1, cap);
 
         for (std::size_t k = 0; k < width; ++k) {
             mat(count, k) = v[z[k]];

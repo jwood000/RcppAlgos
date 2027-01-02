@@ -21,7 +21,9 @@ void SetUpRank(SEXP RIdx, SEXP Rv, SEXP RisRep, SEXP RFreqs, SEXP Rm,
         }
     }
 
-    n = GetLength(Rv, myType);
+    // GetV() expands scalar inputs before R matches the rows to Rv.
+    // Removing duplicates can leave a single value, e.g. c(3, 3) -> 3.
+    n = Rf_length(Rv);
     SetFreqsAndM(myReps, freqs, RFreqs, Rm, n, m, IsMult, IsRep);
 
     if (IsMult) {

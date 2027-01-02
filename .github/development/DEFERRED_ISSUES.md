@@ -374,12 +374,14 @@ The GitHub issue search found no matching report.
   filter on `permuteIter(c(-1L, rep(1L, 27L), 2L), 16L, ...)` reports
   zero after two matches. The [filtered summary patch](testing.md#filtered-iterator-summaries)
   counts the rows actually returned across calls.
-* **Input order with repetition.** With the same product filter and
-  `repetition = TRUE`, `comboIter` returns two matches for
+* **Input order with repetition.** On `6f838a92`, with the same product
+  filter and `repetition = TRUE`, `comboIter` returned two matches for
   `c(-3L, -2L, 1L, 1L)` and four for `c(-3L, 1L, -2L, 1L)` at width two.
-  `SetFinalValues` in `src/SetUpUtils.cpp` calls `std::unique` before
-  sorting, so only adjacent duplicates disappear. Clarify whether to
-  keep or collapse equal values consistently.
+  `SetFinalValues` in `src/SetUpUtils.cpp` called `std::unique` before
+  sorting, so only adjacent duplicates disappeared. The
+  [constrained repetition patch](testing.md#constrained-repetition-and-duplicate-values)
+  sorts first and matches partition and composition ranks against the same
+  choices. The notes also cover the extra step after the last capped pair.
 * **Full permutation aggregates.** With `v <- c(1e16, -1e16, 1)` and
   `constraintFun = "sum"`, the second permutation has sum 1 in a
   three-row batch and 0 when evaluated by the second `nextIter()`.
@@ -394,6 +396,45 @@ The GitHub issue search found no matching report.
   evaluates doubles as it writes each row. The checks cover individual
   rows, batch boundaries and thread counts for distinct and multiset
   permutations.
+
+## Follow-ups from the capped composition writer review
+
+Checked against `6f838a92` with the constrained repetition patch applied.
+The related [upper bound issue](https://github.com/jwood000/RcppAlgos/issues/9),
+[zero handling issue](https://github.com/jwood000/RcppAlgos/issues/41) and
+[parallel iterator issue](https://github.com/jwood000/RcppAlgos/issues/70)
+describe different cases.
+
+* **Unwritten columns in padded distinct compositions.** For
+  `compositionsGeneral(0:3, 4L, freqs = c(2L, 1L, 1L, 1L), target = 3L)`,
+  the expected rows are (0, 0, 1, 2) and (0, 0, 2, 1). In
+  `src/CompositionsDistinct.cpp`, `CompsDistinct` shortens the working
+  row to (0, 1, 2). When the complement is empty, `CompsDistMZWorker`
+  calls `PermutationsOnlyBranch` without the column offset for the removed
+  padding. A direct call to the serial writer with a buffer initialized
+  to -99 gave (0, 0, 2, -99) and (0, 0, 1, -99). Check all four worker
+  overloads, including ranges that start partway through a block.
+* **Factorial table size for constrained permutations.** By inspection,
+  `PartsPermDistinct` and `PartsGenPermDistinct` in `src/PartitionsDistinct.cpp`
+  prepare all `width!` permutations even with `upper = 1L`. At width 12,
+  the table has 5,748,019,200 entries and the signed `myRow` offset cannot
+  span it. At width 13, the count 6,227,020,800 itself exceeds `int`.
+  No large allocation was attempted. Check the table bound and consider
+  generating just the requested permutations when the table is too large.
+* **Width-one filtered iterators.** For `comboIter(1:3, 1L, constraintFun =
+  "sum", comparisonFun = "<", limitConstraints = 4L, keepResults = FALSE)`,
+  three calls to `nextIter()` returned 1, 1, 1. After restart,
+  `nextRemaining()` returned 1, 2, 3. The same happened with `permuteIter`.
+  `ConstraintsClass::GetSolutions` in `src/ConstraintsClass.cpp` initializes
+  the width-one cursor to zero for every batch.
+* **Unnecessary final advances.** The eight known-count partition writers
+  in `src/PartitionsRep.cpp` and `src/PartitionsDistinct.cpp` and four
+  uncapped writers in `src/CompositionsRep.cpp` advance after the last row.
+  Direct calls showed `PartsGenRep` changing indices (2, 2) to (3, 1)
+  for `v = 1:3` and `CompsGenRep<1>` changing (0, 0, 1, 1) to
+  (1, 1, 1, -1) for `v = 0:3`. The current callers discard or rebuild
+  this state. No subsequent invalid access was observed in these cases.
+  For a range of N positive rows the writer needs only N - 1 advances.
 
 ## Restart can repeat the exhaustion message for general constraints
 

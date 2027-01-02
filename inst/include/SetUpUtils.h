@@ -19,7 +19,6 @@ bool IsBeyondBound(double value, double bound = Significand53);
 
 void SetType(VecType &myType, SEXP Rv);
 void SetFactorClass(SEXP res, SEXP Rv);
-int GetLength(SEXP Rv, VecType myType);
 
 void SetFreqsAndM(std::vector<int> &Reps,
                   std::vector<int> &freqs, SEXP RFreqs, SEXP Rm,

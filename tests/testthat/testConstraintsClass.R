@@ -47,6 +47,38 @@ test_that("filtered batches resume after the last matching position", {
     }
 })
 
+test_that("filtered repetition uses each distinct value regardless of input order", {
+    rows <- rbind(c(-3L, 1L), c(-2L, 1L))
+    for (v in list(c(-3L, -2L, 1L, 1L), c(-3L, 1L, -2L, 1L))) {
+        args <- list(v, repetition = TRUE, constraintFun = "prod",
+                     comparisonFun = "<", limitConstraints = 0L,
+                     keepResults = FALSE)
+        check <- function(general, iter, expected) {
+            inputs <- c(args, list(m = 2L))
+            expect_identical(do.call(general, inputs), expected)
+            it <- do.call(iter, inputs)
+            expect_identical(it@sourceVector(), c(-3L, -2L, 1L))
+            expect_identical(it@nextIter(), expected[1L, ])
+            expect_identical(it@nextRemaining(), expected[-1L, , drop = FALSE])
+        }
+
+        check(comboGeneral, comboIter, rows)
+        check(permuteGeneral, permuteIter, rbind(rows, rows[, 2:1]))
+
+        # The default width still comes from the original input.
+        expect_identical(do.call(comboGeneral, c(args, list(upper = 1L))),
+                         matrix(c(-3L, -3L, -3L, 1L), nrow = 1L))
+
+        # Supplying frequencies or just computing sums retains both copies.
+        expect_identical(
+            do.call(comboGeneral, c(args, list(m = 2L, freqs = rep(1L, 4L)))),
+            rows[c(1L, 1L, 2L, 2L), ]
+        )
+        it <- comboIter(v, 2L, TRUE, constraintFun = "sum")
+        expect_identical(it@sourceVector(), v)
+    }
+})
+
 test_that("filtered iterators count matches and report exhaustion once after restart", {
     check <- function(iter, fun, total) {
         it <- iter(c(-3L, -2L, 1L, 1L, 2L), 2L, constraintFun = fun,

@@ -176,6 +176,11 @@ permuteGeneral(v, m = NULL, ...)
     }
 }
 \details{
+When filtering rows with \code{repetition = TRUE} and \code{freqs = NULL},
+each distinct non-missing value in \code{v} is one choice. For example,
+at a fixed width, \code{c(1, 2, 1, 3)} gives the same results as \code{1:3}.
+Without a filter, both copies of \code{1} count as separate choices.
+
 If you use \code{constraintFun = "prod"} with integer input and every
 row must include a zero, the product is always zero. The result stays
 integer unless the comparison limits require double precision.

@@ -1,5 +1,47 @@
 context("testing partitionsSample and compositionsSample")
 
+test_that("repeated partitions and compositions use the same choices for every operation", {
+    rows <- rbind(c(1L, 3L), c(2L, 2L))
+    check <- function(general, count, sample, iter, rank, expected) {
+        pos <- seq_len(nrow(expected))
+        for (v in list(c(1L, 1L, 2L, 3L), c(3L, 1L, 3L, 2L),
+                       c(2L, NA_integer_, 3L, 1L, 2L))) {
+            expect_identical(general(v, 2L, TRUE, target = 4L), expected)
+            expect_identical(count(v, 2L, TRUE, target = 4L), nrow(expected))
+            expect_identical(sample(v, 2L, TRUE, target = 4L, sampleVec = pos),
+                             expected)
+            it <- iter(v, 2L, TRUE, target = 4L)
+            expect_identical(it@nextRemaining(), expected)
+            expect_identical(rank(expected, v = v, repetition = TRUE, target = 4L),
+                             pos)
+        }
+
+        # After removing duplicates, the sole choice is 3e9. Expanding
+        # that value as a scalar sequence would exceed the length limit.
+        expect_identical(rank(c(3e9, 3e9), v = c(3e9, 3e9),
+                              repetition = TRUE, target = 6e9), 1L)
+    }
+
+    check(partitionsGeneral, partitionsCount, partitionsSample,
+          partitionsIter, partitionsRank, rows)
+    check(compositionsGeneral, compositionsCount, compositionsSample,
+          compositionsIter, compositionsRank, rbind(rows, c(3L, 1L)))
+})
+
+test_that("capped compositions stop at the final pair", {
+    v <- c(1L, 2L, 1L, 3L)
+    pairs <- rbind(c(2L, 3L), c(3L, 2L))
+    expect_identical(compositionsGeneral(v, 2L, TRUE, target = 5L), pairs)
+    expect_identical(compositionsRank(pairs, v = v, repetition = TRUE,
+                                      target = 5L), 1:2)
+
+    it <- compositionsIter(v, 2L, TRUE, target = 5L)
+    expect_identical(it@nextNIter(1L), pairs[1L, , drop = FALSE])
+    expect_identical(it@nextRemaining(), pairs[2L, , drop = FALSE])
+    it@startOver()
+    expect_identical(it@nextRemaining(), pairs)
+})
+
 test_that("parttionsSample and compositionsSample produces correct results", {
 
     expect_identical(partitionsRank(v = 100), integer(0))

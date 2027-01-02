@@ -135,6 +135,15 @@ GetRankPart <- function(
         stop("v must be of class numeric or integer")
     }
 
+    ## Match rows against the same choices, in the same order, as generation.
+    ## Supplied frequencies take precedence over repetition.
+    if (isTRUE(repetition) && is.null(freqs) && !is.matrix(v)) {
+        if (anyNA(v) || is.unsorted(v, strictly = TRUE)) {
+            v <- sort(unique(v))
+            if (!length(v)) stop("v must contain at least one non-missing value")
+        }
+    }
+
     if (is.list(input)) {
         return(
             Map(function(obj) {

@@ -1501,6 +1501,56 @@ passed 1,332 expectations with no warnings or skips. An additional
 oversized batches and `nextRemaining()`, using integer and double inputs
 and both settings of `keepResults`.
 
+## Constrained repetition and duplicate values
+
+With unlimited repetition, the choices for a filtered row are the
+distinct non-missing values in increasing order. On `6f838a92`, the
+negative product test in `testConstraintsClass.R` gave two combinations
+and four permutations when the two copies of 1 were adjacent, but four
+and eight when separated. Sorting before `std::unique` puts every copy
+in the same run. The default width is still set before filtering.
+Supplying `freqs` disables unlimited repetition. Unfiltered calls,
+including those that only append an aggregate, keep the original positions.
+
+`GetRankPart()` must put the source in the same order before `match()`.
+Changing the source after matching would change what the indices mean.
+Both R ranking wrappers already expand scalar inputs with `GetV()`, so
+native ranking uses the matched vector directly. In particular, removing
+duplicates from `c(3e9, 3e9)` leaves one choice. Treating it as a new
+scalar request would try to expand a sequence of length three billion.
+
+The first independent enumeration crashed R during the composition checks.
+With `v = c(1L, 2L, 1L, 3L)`, width two and target five, the sorted choices
+now select the capped writer. Its two rows are (2, 3) and (3, 2). After
+the second row, the old loop called `NextCompositionRep` with the first
+index already at its cap. The fallback sets `j = lastCol - 2`, which
+is -1 at width two, then increments `z[j]`. This extra step was also
+possible with `v = 1:3`. Both writers start on a valid row and now take
+exactly one step between successive rows in their own range.
+
+The isolated build passed 6,360 expectations in 30 files with one existing
+multiset composition skip and no warnings. The two focused regression
+files are `testConstraintsClass.R` and `testPartitionsSampleRank.R`.
+Additional checks on the same sources passed.
+
+* Base R Cartesian products supplied independent rows for 576 filtered
+  cases and 1,116 partition, composition and weak composition cases.
+  These included all 12 orders of each four-element source with one
+  duplicate, missing values, candidate ranges, batch restarts, counts,
+  reverse-order samples, matrix ranks and separate row arguments.
+* A temporary C++11 driver checked both capped writers over 2,856
+  contiguous intervals of pairs, including single rows. It compared
+  the output and final `z` against the expected pairs for caps 2 through
+  10, both minimum values and integer and double matrices.
+* Serial and two-thread generation agreed on the last 150,001 rows for
+  each capped composition type at width six and target 36. Samples and
+  ranks agreed around the worker boundary and at both ends. GMP samples
+  from repeated partitions of 500 and compositions of 65 at width 30
+  ranked back to 1, `2^53 + 1` and the final rank.
+* `tools::codoc()` reported no mismatches. The four edited help pages
+  had the same 19 existing `checkRd` lost-braces diagnostics as the
+  baseline after accounting for shifted line numbers.
+
 ## Full permutation aggregates
 
 On `5adb2b6e`, `permuteGeneral(c(1e16, -1e16, 1), 3L, constraintFun = "sum")`

@@ -157,14 +157,14 @@ SEXP RankPartitionMain(SEXP RIdx, SEXP Rv, SEXP RisRep,
     std::vector<int> freqs;
     std::vector<int> myReps;
     std::vector<int> vInt;
-    std::vector<double> vNum;
 
     const std::string mainFun = "sum";
     bool IsComp = CppConvert::convertFlag(RIsComposition, "IsComposition");
 
     SetUpRank(RIdx, Rv, RisRep, RFreqs, Rm, idx, freqs, myReps,
               myType, n, m, !IsComp, IsMult, IsRep);
-    SetBasic(Rv, RFreqs, vNum, vInt, n, myType);
+    // Use the exact vector matched by GetRankPart(), even at length one.
+    const auto vNum = CppConvert::GetVec<double>(Rv);
 
     // Must be defined inside IsInteger check as targetVals could be
     // outside integer data type range which causes undefined behavior

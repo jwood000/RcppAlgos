@@ -136,6 +136,10 @@ permuteIter(v, m = NULL, ...)
     }
 }
 \details{
+When filtering rows with \code{repetition = TRUE} and \code{freqs = NULL},
+\code{sourceVector()} shows the distinct non-missing values in increasing
+order. Without a filter it keeps the original order and any duplicates.
+
 If you use \code{constraintFun = "prod"} with integer input and every
 row must include a zero, the product is always zero. The result stays
 integer unless the comparison limits require double precision.

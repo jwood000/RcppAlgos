@@ -84,37 +84,6 @@ bool IsDecimal(SEXP Rv) {
     }
 }
 
-int GetLength(SEXP Rv, VecType myType) {
-
-    if (myType >= VecType::Logical || Rf_isFactor(Rv)) {
-        return(Rf_length(Rv));
-    } else if (IsDecimal(Rv)) {
-        return(1);
-    } else if (Rf_length(Rv) == 1) {
-        int seqEnd = 0;
-
-        // numOnly = true, checkWhole = true, negPoss = true
-        CppConvert::convertPrimitive(Rv, seqEnd, myType,
-                                       "v, if v is not a character"
-                                       " and of length 1,",
-                                       true, true, true);
-
-        const int first = (seqEnd < 0) ? -1 : ((seqEnd == 0) ? 0 : 1);
-        std::pair<int, int> mnmx = std::minmax(first, seqEnd);
-        const int n = mnmx.second - mnmx.first + 1;
-
-        if (n >= maxVecSize) {
-            cpp11::stop("Not enough memory! The vector you have"
-                            " requested is larger than %s",
-                            std::to_string(maxVecSize).c_str());
-        }
-
-        return(n);
-    } else {
-        return(Rf_length(Rv));
-    }
-}
-
 // Keep multiplicities compact until the values are in their final order.
 static int SetRepsAndM(std::vector<int> &Reps, SEXP RFreqs, SEXP Rm,
                        int n, int &m, bool &IsMult, bool &IsRep) {
@@ -205,8 +174,14 @@ static void SetFinalValues(VecType &myType, std::vector<int> &Reps,
             }
         }
 
-        if (IsRep) {
-            vNum.erase(std::unique(vNum.begin(), vNum.end()), vNum.end());
+        if (!IsMult) {
+            std::sort(vNum.begin(), vNum.end());
+
+            // With repetition each value is one choice. Sorting first
+            // brings all copies together for std::unique.
+            if (IsRep) {
+                vNum.erase(std::unique(vNum.begin(), vNum.end()), vNum.end());
+            }
         }
 
         n = vNum.size();
@@ -220,8 +195,6 @@ static void SetFinalValues(VecType &myType, std::vector<int> &Reps,
                     }
                 }
             }
-        } else {
-            std::sort(vNum.begin(), vNum.end());
         }
     }
 

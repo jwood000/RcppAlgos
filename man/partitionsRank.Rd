@@ -19,7 +19,7 @@ compositionsRank(..., v, repetition = FALSE, freqs = NULL,
 }
 \arguments{
   \item{...}{vectors or matrices to be ranked.}
-  \item{v}{Source vector. If \code{v} is a positive integer, it will be converted to the sequence \code{1:v}. If \code{v} is a negative integer, it will be converted to the sequence \code{v:-1}. All atomic types are supported (See \code{\link{is.atomic}}).}
+  \item{v}{Integer or numeric source vector. If \code{v} is a positive integer, it will be converted to the sequence \code{1:v}. If \code{v} is a negative integer, it will be converted to the sequence \code{v:-1}.}
   \item{repetition}{Logical value indicating whether partitions/compositions should be with or without repetition. The default is \code{FALSE}.}
   \item{freqs}{A vector of frequencies used for producing all partitions of a multiset of \code{v}. Each element of \code{freqs} represents how many times each element of the source vector, \code{v}, is repeated. It is analogous to the \code{times} argument in \code{\link[base]{rep}}. The default value is \code{NULL}.}
   \item{target}{Number to be partitioned. If \code{NULL}, \code{max(v)} will be used.}
@@ -30,6 +30,10 @@ compositionsRank(..., v, repetition = FALSE, freqs = NULL,
   may use fewer threads.}
  }
 \details{
+With \code{repetition = TRUE} and \code{freqs = NULL}, ranks use the
+distinct non-missing values in \code{v} in increasing order, just as
+\code{\link{partitionsGeneral}} and \code{\link{compositionsGeneral}} do.
+
 These algorithms rely on efficiently ranking the \eqn{n^{th}}{nth} lexicographical partition.
 Supported multiset partitions can be ranked using \code{freqs}, including
 cases with GMP-sized ranks. General multiset compositions can be counted with
