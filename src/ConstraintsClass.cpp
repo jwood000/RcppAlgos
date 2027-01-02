@@ -176,36 +176,26 @@ void ConstraintsClass<T>::GetSolutions(
     std::vector<T> &cnstrntVec, std::vector<T> &resVec, int limit
 ) {
 
-    check_1 = count < limit;
-
     // No row can match this comparison if zero itself fails it.
     if (fun == ZeroProduct<T> && !compOne(0, targetVals)) return;
 
     if (m == 1) {
-        int ind = 0;
-        T testVal = v[ind];
-        check_0 = compTwo(testVal, targetVals);
+        // Prepare resets z[0] for each comparison. Between batches it
+        // points to the next value to test, including after skipped values.
+        int &ind = z.front();
 
-        while (check_0 && check_1) {
+        while (ind < n && count < limit) {
+            const T testVal = v[ind++];
+            if (!compTwo(testVal, targetVals)) break;
+
             if (compOne(testVal, targetVals)) {
-                for (int k = 0; k < m; ++k) {
-                    cnstrntVec.push_back(v[ind]);
-                }
-
+                cnstrntVec.push_back(testVal);
+                if (xtraCol) resVec.push_back(testVal);
                 ++count;
-                check_1 = (count < limit);
-                if (xtraCol) {resVec.push_back(testVal);}
-            }
-
-            check_0 = ind != maxZ;
-
-            if (check_0) {
-                ++ind;
-                testVal = v[ind];
-                check_0 = compTwo(testVal, targetVals);
             }
         }
     } else {
+        check_1 = count < limit;
         auto check_point_1 = std::chrono::steady_clock::now();
 
         while (check_0 && check_1) {
@@ -250,8 +240,11 @@ std::unique_ptr<ConstraintsClass<T>> MakeConstraints(
     int m, bool IsComb, bool xtraCol, bool IsMult, bool IsRep
 ) {
 
-    // The lower-bound search removes factors by division.
-    if (ctype == ConstraintType::PartitionEsque && myFun != zeroProductName) {
+    // At width one, scan from the start. The lower-bound search can
+    // skip earlier copies of an inclusive endpoint. It also divides
+    // out factors, so it cannot be used for a guaranteed zero product.
+    if (m > 1 && ctype == ConstraintType::PartitionEsque &&
+        myFun != zeroProductName) {
         if (IsMult) {
             return std::make_unique<PartitionsEsqueMultiset<T>>(
                 comparison, myFun, myFunTest, n, m,

@@ -1,5 +1,40 @@
 context("testing ConstraintsClass")
 
+test_that("width-one filters resume across calls and restart after exhaustion", {
+    for (iter in list(comboIter, permuteIter)) {
+        it <- iter(1:3, 1L, constraintFun = "sum", comparisonFun = "<",
+                   limitConstraints = 4L, keepResults = FALSE)
+        expect_identical(c(it@nextIter(), it@nextIter(), it@nextIter()), 1:3)
+        expect_identical(it@currIter(), 3L)
+        expect_output(expect_null(it@nextIter()), "No more results")
+
+        it@startOver()
+        expect_identical(it@nextNIter(2L), matrix(1:2, ncol = 1L))
+        expect_identical(it@nextRemaining(), matrix(3L, 1L, 1L))
+    }
+})
+
+test_that("width-one filters preserve duplicates and switch comparisons", {
+    for (iter in list(comboIter, permuteIter)) {
+        # Skip 1 and keep both copies of the inclusive lower bound.
+        it <- iter(c(1L, 2L, 2L, 3L, 4L), 1L, constraintFun = "sum",
+                   comparisonFun = c(">=", "<="), limitConstraints = 2:3,
+                   keepResults = FALSE)
+        expect_identical(it@nextIter(), 2L)
+        expect_identical(it@nextRemaining(), matrix(2:3, ncol = 1L))
+
+        # The second comparison scans the source in descending order.
+        it <- iter(as.double(1:6), 1L, freqs = c(2L, rep(1L, 5L)),
+                   constraintFun = "sum", comparisonFun = c("<", ">"),
+                   limitConstraints = c(3, 4), keepResults = TRUE)
+        expect_identical(it@nextNIter(3L), matrix(c(1, 2, 6), 3L, 2L))
+        expect_identical(it@nextIter(), c(5, 5))
+        expect_identical(it@summary()$currentIndex, 4L)
+        it@startOver()
+        expect_identical(it@nextRemaining(), matrix(c(1, 2, 6, 5), 4L, 2L))
+    }
+})
+
 test_that("partial permutations stop at the final candidate when filtering", {
     v <- c(-2L, 1L, 3L)
     f <- rep(1L, 3L)

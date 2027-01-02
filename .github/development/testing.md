@@ -1485,6 +1485,28 @@ went from 0.476 to 0.482 for single steps, 0.788 to 0.778 for batches
 of ten and 1.304 to 1.351 for a single step followed by a summary.
 The observed ranges overlapped in all three cases.
 
+## Width-one filtered iterators
+
+`50c0e81f` introduced a local index in `ConstraintsClass::GetSolutions`.
+The iterator added in `4896386e` calls this function for each request.
+On `1e86c0e4`, three single steps over `1:3` with a sum below 4 gave
+1, 1, 1 even though one batch returned 1, 2, 3.
+
+At width one, `z[0]` records the next position in the sorted source.
+It advances for each value examined, while `count` advances only for
+matches. `Prepare()` resets the position on restart and when switching
+to the second of two disjoint comparisons. Use ordinary preparation at
+width one because the partition-style lower-bound search can place
+`z[0]` at the last copy of an inclusive endpoint. Filtering 1, 2, 2, 3, 4
+to the closed interval [2, 3] must retain both copies of 2.
+
+Fourteen of the 24 new expectations failed on `1e86c0e4`. All passed
+with the fix. Independent R filters matched 5,240 rows in 1,560 cases
+across both iterator families, all five aggregates, distinct inputs,
+repetition and multisets. One-shot generation was identical across
+builds. The 30-file run passed 6,454 expectations with one existing
+multiset composition skip and no warnings.
+
 ## General constraint iterator restart
 
 A short batch defers the exhaustion message until the next access.

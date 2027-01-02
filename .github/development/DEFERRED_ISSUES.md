@@ -448,8 +448,18 @@ describe different cases.
   "sum", comparisonFun = "<", limitConstraints = 4L, keepResults = FALSE)`,
   three calls to `nextIter()` returned 1, 1, 1. After restart,
   `nextRemaining()` returned 1, 2, 3. The same happened with `permuteIter`.
-  `ConstraintsClass::GetSolutions` in `src/ConstraintsClass.cpp` initializes
-  the width-one cursor to zero for every batch.
+  On `1e86c0e4`, `ConstraintsClass::GetSolutions` in `src/ConstraintsClass.cpp`
+  initialized the width-one cursor to zero for every batch. The
+  [width-one filter checks](testing.md#width-one-filtered-iterators)
+  cover resuming at the next source position.
+* **Description after switching comparisons.** On `1e86c0e4` and with the
+  width-one fix, call `it <- comboIter(1:6, 1L, constraintFun = "sum",
+  comparisonFun = c("<", ">"), limitConstraints = c(3L, 4L),
+  keepResults = FALSE)` and then `it@nextNIter(3L)`. The rows are 1, 2, 6
+  and the index is 3, but `it@summary()$description` changes from
+  "< 3 or > 4" to "equal to 4". In `src/CnstrntsToRClass.cpp`,
+  `GetNSolutions` removes the first limit and `summary` reads the
+  remaining limit twice. Review using the original limits for display.
 * **Unnecessary final advances.** On `22dc5ea7` the eight known-count partition writers
   in `src/PartitionsRep.cpp` and `src/PartitionsDistinct.cpp` and four
   uncapped writers in `src/CompositionsRep.cpp` advanced after the last row.
